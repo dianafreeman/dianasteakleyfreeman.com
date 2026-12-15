@@ -9,6 +9,17 @@ export default {
 		extend: {
       colors: {
         "dark-gray": "#222222",
+        gray: {
+          DEFAULT: "#474747",
+          200: "#e5e7eb",
+          400: "#9ca3af",
+          500: "#6b7280",
+          600: "#4b5563",
+          700: "#374151",
+          900: "#111827"
+        },
+        "light-gray": "#808080",
+        "lightest-gray": "#a3a3a3",
         black: "#090A0B",
         navy: "#3C6997",
         "sky-blue":"#5ADBFF",
@@ -17,7 +28,7 @@ export default {
       },
       fontFamily: {
         code: ["VT323"], 
-        montserrat: ["Monserrat"],
+        montserrat: ["Montserrat"],
         dyslexic: ["OpenDyslexic"],
         monospace: ["Inconsolata"],
         base: ["Karla"]

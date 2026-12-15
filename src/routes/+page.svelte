@@ -7,6 +7,7 @@
 	import { fade } from 'svelte/transition';
 	import { onDestroy } from 'svelte';
 	import LandingSection from '$lib/components/LandingPage/LandingSection.svelte';
+	import { reveal } from '$lib/actions/reveal';
 
 	let coderInView = false;
 	let creatorInView = false;
@@ -17,10 +18,7 @@
 		const link = event.currentTarget;
 		const anchorId = new URL(link.href).hash.replace('#', '');
 		const anchor = document.getElementById(anchorId);
-		window.scrollTo({
-			top: anchor.offsetTop,
-			behavior: 'smooth'
-		});
+		anchor?.scrollIntoView({ behavior: 'smooth' });
 	}
 
 	function onIntroEnd() {
@@ -30,7 +28,19 @@
 	}
 </script>
 
-<Section class="flex h-screen">
+<Section class="relative isolate flex h-[100svh] overflow-hidden">
+	<!-- Ambient glow: slow-drifting brand-colored light behind the intro -->
+	<div aria-hidden="true" class="pointer-events-none absolute inset-0 -z-10">
+		<div class="glow-blob left-[8%] top-[18%] h-[38vmax] w-[38vmax] bg-sky-blue/20"></div>
+		<div
+			class="glow-blob bottom-[-10%] right-[5%] h-[32vmax] w-[32vmax] bg-yellow/10"
+			style="animation-delay: -8s; animation-duration: 28s;"
+		></div>
+		<div
+			class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_30%,#090A0B_80%)]"
+		></div>
+	</div>
+
 	<div class="relative m-auto flex flex-col items-center">
 		<Intro
 			on:animationEnd={onIntroEnd}
@@ -41,15 +51,26 @@
 		<div class="md:m-h-[5em] my-10 min-h-[3.25em] w-full text-right md:text-left">
 			{#if introComplete}
 				<h1
-					transition:fade
 					style="letter-spacing: -2px"
-					class="tracking-tightest w-full text-4xl font-black text-yellow md:text-5xl lg:text-6xl"
+					class="rise-in text-glow-yellow w-full text-4xl font-black text-yellow md:text-5xl lg:text-6xl"
 				>
 					Hi. I'm Diana.
 				</h1>
 			{/if}
 		</div>
 	</div>
+
+	{#if introComplete}
+		<a
+			href="#coder"
+			on:click={handleAnchorClick}
+			in:fade={{ delay: 900, duration: 800 }}
+			class="group absolute bottom-10 left-1/2 flex -translate-x-1/2 flex-col items-center gap-2 text-xs uppercase tracking-[0.3em] text-light-gray outline-none transition-colors duration-300 hover:text-sky-blue focus-visible:text-sky-blue"
+		>
+			<span>scroll</span>
+			<span class="bob block h-10 w-px bg-gradient-to-b from-sky-blue to-transparent"></span>
+		</a>
+	{/if}
 </Section>
 <LandingSection
 	id="coder"
@@ -58,11 +79,11 @@
 	on:sectionEnteredView={() => (coderInView = true)}
 	on:sectionExitedView={() => (coderInView = false)}
 >
-	<div slot="content" class="mx-auto md:w-2/3 md:px-10">
+	<div slot="content" class="mx-auto">
 		<Typewriter inView={coderInView}>
 			<h2
 				aria-label="Coder"
-				class="mx-auto mb-4 pt-7 text-center font-code text-9xl font-bold text-sky-blue"
+				class="heading-code text-glow-blue mx-auto text-center font-code font-bold text-sky-blue"
 			>
 				Coder_
 			</h2>
@@ -76,14 +97,18 @@
 </LandingSection>
 <LandingSection
 	id="creator"
+	glow="bg-yellow/[0.07]"
 	buttonLabel="View Creative Projects"
 	buttonTarget="/projects/art-and-design"
 	on:sectionEnteredView={() => (creatorInView = true)}
 	on:sectionExitedView={() => (creatorInView = false)}
 >
-	<div slot="content" class="mx-auto mb-10 w-3/4 md:w-2/3 md:px-10">
+	<div slot="content" class="mx-auto">
 		<h2 class="sr-only">Creator</h2>
-		<Creator isDrawing={creatorInView} class="mx-auto stroke-sky-blue md:w-3/4 md:max-w-[30vw]" />
+		<Creator
+			isDrawing={creatorInView}
+			class="heading-script mx-auto stroke-sky-blue drop-shadow-[0_0_18px_rgba(90,219,255,0.45)]"
+		/>
 	</div>
 	<div slot="description">
 		<p>
@@ -95,11 +120,15 @@
 
 <LandingSection
 	id="communicator"
+	glow="bg-navy/30"
 	buttonLabel="View Publications & Posters"
 	buttonTarget="/projects/science"
 >
 	<div slot="content">
-		<h2 class="text-center text-6xl mb-10 font-black tracking-tighter text-sky-blue lg:text-8xl">
+		<h2
+			use:reveal={{ y: 0 }}
+			class="heading-display text-glow-blue text-center font-black tracking-tighter text-sky-blue"
+		>
 			Communicator
 		</h2>
 	</div>

@@ -4,7 +4,7 @@
   export let inView;
 </script>
 
-<div class="min-h-[200px]">
+<div class="min-h-[calc(var(--heading-size)*1.19)]">
   {#if inView}
     <Typewriter interval={90} on:done={onComplete}>
       <slot />

@@ -4,7 +4,7 @@
   import { menuIsOpen, _menuIsOpen } from "$stores/LayoutStore";
   import { page } from "$app/stores";
 
-  const navItemClasses = `outline-none hover:text-sky-blue focus:text-sky-blue active:text-sky-blue  hover:underline active:underline focus:underline font-bold text-xl flex items-center p-5 w-full `;
+  const navItemClasses = `outline-none transition-colors duration-300 hover:text-sky-blue focus:text-sky-blue active:text-sky-blue  hover:underline active:underline focus:underline font-bold text-xl flex items-center p-5 w-full `;
 
   export let items;
 
@@ -20,7 +20,7 @@
 </script>
 
 <nav aria-label="Main Navigation">
-  <div class="fixed bg-black z-50 w-screen flex flex-row justify-center md:flex border-dark-gray border-b">
+  <div class="fixed z-50 flex w-screen flex-row justify-center border-b border-white/5 bg-black/70 backdrop-blur-xl backdrop-saturate-150 md:flex">
     
     <!-- <div> -->
       <!-- nav brand wrapper for flex-->
@@ -47,7 +47,7 @@
               class="w-full text-white list-none"
               aria-hidden={!$menuIsOpen}
               class:hidden={!$menuIsOpen}>
-              <a href={item.url} class={`${activePath === item.url ? "underline text-yellow" : ""} animate-borders ${navItemClasses}`}>{item.label}</a>
+              <a href={item.url} class={`${activePath === item.url ? "underline decoration-2 underline-offset-8 text-yellow" : ""} animate-borders ${navItemClasses}`}>{item.label}</a>
             </li>
           {/each}
         </ul>

@@ -1,7 +1,7 @@
 <script>
 	import { writable } from 'svelte/store';
-	import { crossfade, fade } from 'svelte/transition';
-	import { cubicOut } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
+	import { expoOut } from 'svelte/easing';
 	import { createEventDispatcher, onMount } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import { isMobile } from '$stores/isMobile';
@@ -61,14 +61,20 @@
 		{#each $activeWords as word, idx (idx)}
 			<li
 				class="flex items-baseline pt-2"
-				animate:flip
-				transition:fade={{ duration: idx === words.length - 1 ? interval * 2 : interval }}
+				animate:flip={{ duration: 600, easing: expoOut }}
+				in:fly={{ y: 24, duration: idx === words.length - 1 ? interval * 1.6 : interval, easing: expoOut, opacity: 0 }}
 			>
-				<span class="md:ml-2 text-sky-blue {idx === words.length - 1 ? 'font-black' : 'font-thin'}">
+				<span
+					class="text-sky-blue transition-opacity duration-700 md:ml-2 {idx === words.length - 1
+						? 'text-glow-blue font-black'
+						: 'font-thin'} {$activeWords.length === words.length && idx !== words.length - 1
+						? 'opacity-50'
+						: ''}"
+				>
 					{word}.
 				</span>
 			</li>
 		{/each}
 	</ul>
 </div>
-<button on:click={skip} disabled={!skippable} class="disabled:text-dark-gray disabled:cursor-disabled self-end text-sm font-thin text-gray-500 underline hover:text-white active:text-white focus:text-white">skip intro</button>
+<button on:click={skip} disabled={!skippable} class="self-end text-sm font-light tracking-wide text-light-gray underline-offset-4 transition-all duration-500 hover:text-white hover:underline focus:text-white active:text-white disabled:pointer-events-none disabled:opacity-0">skip intro</button>

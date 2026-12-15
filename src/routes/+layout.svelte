@@ -8,6 +8,8 @@
   import { page } from "$app/stores";
   import { _menuIsOpen } from "$stores/LayoutStore";
   import { afterNavigate } from "$app/navigation";
+  import { fly } from "svelte/transition";
+  import { expoOut } from "svelte/easing";
   /** @type {import('./$types').LayoutData} */
 
   initializeMobileCheck();
@@ -33,10 +35,18 @@
 <div id="spacer" class="h-[50px]"></div>
 
 <main>
-  <slot />
+  <!-- Re-mount on route change so each page glides in -->
+  {#key $page.url.pathname}
+    <div in:fly={{ y: 16, duration: 700, easing: expoOut }}>
+      <slot />
+    </div>
+  {/key}
 </main>
 <footer
-  class="flex flex-row flex-wrap justify-between border-t border-dark-gray p-5 mt-5">
+  class="relative mt-5 flex flex-row flex-wrap justify-between p-5 pt-10">
+  <div
+    aria-hidden="true"
+    class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
   <FooterNav />
 
   <!-- TODO: settings panel management -->

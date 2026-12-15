@@ -68,7 +68,7 @@
     <ul class={menu.class}>
       {#each menu.items as item}
         <li class="lowercase font-extralight text-lightest-gray">
-          <a href={item.href} class="hover:underline focus:underline active:underline hover:text-sky-blue active:text-sky-blue focus:text-sky-blue outline-none">
+          <a href={item.href} class="transition-colors duration-300 hover:underline focus:underline active:underline hover:text-sky-blue active:text-sky-blue focus:text-sky-blue outline-none">
             {item.text}
           </a>
         </li>
@@ -82,7 +82,7 @@
 
   <a
     href="https://github.com/dianafreeman/dianasteakleyfreeman.com"
-    class="font-thin text-lightest-gray hover:underline focus:underline active:underline hover:text-sky-blue active:text-sky-blue focus:text-sky-blue outline-none">
+    class="font-thin text-lightest-gray transition-colors duration-300 hover:underline focus:underline active:underline hover:text-sky-blue active:text-sky-blue focus:text-sky-blue outline-none">
     View this site on github.
   </a>
 </div>

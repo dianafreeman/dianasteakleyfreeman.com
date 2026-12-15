@@ -51,7 +51,7 @@
   id="script"
   class={clazz}
   xmlns="http://www.w3.org/2000/svg"
-  viewBox="0 0 264.96 150">
+  viewBox="2 26 263 113">
   <path
     id="Cr"
     bind:this={ref1}
