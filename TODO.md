@@ -22,7 +22,7 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Check the car drive and L ride on a real phone and desktop (only tested frame by frame so far)
 - [ ] Decide whether the City Hall sign keeps "· 311"
 - [ ] Decide whether Home gets a sign
-- [ ] Decide whether to keep the bloom pass
+- [x] Decide whether to keep the bloom pass (removed)
 - [ ] Style the root error page (a broken in-site link shows it without the site's styles)
 - [ ] Blurred lazy loading of images on the site pages
 - [ ] cars drive through the bridges -- they should bump up a little bit
@@ -30,7 +30,7 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 
 ## Backend and code
 
-- [ ] Move the screenshot and ride test scripts into the repo as `npm test`
+- [x] Move the screenshot and ride test scripts into the repo as `npm test` (now `yarn test:city`)
 - [ ] Put real text in the city page's server-sent HTML (21 ESLint warnings: buttons and headings are empty until the script fills them)
 - [ ] Split `src/lib/city/app/experience.js` into camera, focus, hop, rail and render-loop modules
 - [ ] Keep the ride test hooks (`rideState`, `keys`) out of production builds
@@ -42,5 +42,10 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Run Prettier over the older site files (only the city files are formatted)
 - [ ] Self-host the city fonts (Google Fonts can be slow on first load)
 - [ ] Decide on TypeScript for the city code
-- [ ] Port the scene to Threlte
+- [ ] Port the scene to Threlte, in stages:
+  - [ ] `<Canvas>` and Threlte's scheduler own the renderer and the loop, drawing only when something changes
+  - [ ] `<CameraControls>` replaces `flyTo`, the orbit setup and `clampTarget`
+  - [ ] `interactivity()` replaces the hand-written raycasting, and `<HTML>` replaces the projected labels
+  - [ ] The rail, room menu, intro, ride dialogs and HUD become Svelte components over a small state module
+  - [ ] The model builders stay plain functions, mounted with `<T is={...}>`
 - [ ] Swagger docs for the API

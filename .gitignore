@@ -8,6 +8,7 @@ node_modules
 /.svelte-kit
 /build
 /tests/city/out
+/storybook-static
 
 # OS
 .DS_Store
