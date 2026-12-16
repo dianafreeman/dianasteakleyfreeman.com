@@ -1,9 +1,6 @@
 import { THREE } from '../core/three.js';
+import { reduce } from './motion.js';
 
-// ?reduce forces reduced motion, for checking it without changing the system setting.
-const reduce =
-	matchMedia('(prefers-reduced-motion: reduce)').matches ||
-	new URLSearchParams(location.search).has('reduce');
 const $ = (id) => document.getElementById(id);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);

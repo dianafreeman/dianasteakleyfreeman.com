@@ -1,6 +1,6 @@
 import { $, V, reduce, typing } from '../core/env.js';
 import { camera, scene } from '../core/renderer.js';
-import { CONTENT } from '../content/places.js';
+import { CONTENT, active } from '../content/places.js';
 import RIDE from '../content/ride.json';
 import { CAR_GAP, movers, place, poseAt, train } from '../city/traffic.js';
 import { car } from '../city/vehicles.js';
@@ -8,21 +8,12 @@ import { bridges } from '../city/bridges.js';
 import { BRANCH_X, pads } from '../city/terrain.js';
 import { DECK_Y, STATIONS, pillars } from '../city/elevated.js';
 import { contentGroups } from '../buildings/build.js';
-import {
-	OV_DIR,
-	active,
-	beginRide,
-	endRide,
-	focus,
-	lens,
-	mode,
-	ride,
-	rideInto,
-	veil
-} from './experience.js';
+import { OV_DIR, beginRide, endRide, lens, ride, rideInto, veil } from './experience.js';
+import { act, ui } from './state.svelte.js';
 
 // The ride easter egg. After the visitor has hopped between places RIDE.afterHops times (src/content/ride.json),
 // an offer appears: drive a car through the streets, or ride the L from one station to the next.
+// Its screens are ui/Ride.svelte, shown from ui.ride.
 
 const say = (t, vars = {}) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -34,17 +25,10 @@ const towards = (a, b) => {
 };
 const touchy = () => matchMedia('(hover: none), (pointer: coarse)').matches;
 const live = (t) => {
-	$('live').textContent = t;
+	ui.live = t;
 };
 
 // ---------- The offer ----------
-const ask = $('ride-ask');
-$('ask-title').textContent = RIDE.title;
-$('ask-car').querySelector('b').textContent = RIDE.car.label;
-$('ask-car').querySelector('small').textContent = RIDE.car.sub;
-$('ask-train').querySelector('b').textContent = RIDE.train.label;
-$('ask-train').querySelector('small').textContent = RIDE.train.sub;
-$('ask-no').textContent = RIDE.decline;
 let hops = 0,
 	lastPlace = 'home',
 	offered = false,
@@ -65,7 +49,7 @@ document.addEventListener('city:hop', (e) => {
 });
 const openAsk = () => {
 	// If they've gone inside a building meanwhile, wait for the next run of hops.
-	if (document.body.classList.contains('riding') || mode !== 'city' || focus) {
+	if (ui.riding || ui.mode !== 'city' || ui.focus) {
 		offered = false;
 		hops = 0;
 		return;
@@ -76,42 +60,25 @@ const openAsk = () => {
 		// Storage can be blocked (private mode); the offer may then repeat.
 	}
 	askFrom = document.activeElement;
-	document.body.classList.add('modal');
-	ask.hidden = false;
-	ask.classList.remove('out', 'play');
-	void ask.offsetWidth;
-	ask.classList.add('play');
+	ui.ride.askRun++;
+	ui.ride.ask = 'play';
 	setTimeout(() => $('ask-title').focus({ preventScroll: true }), 50);
 };
 const closeAsk = (then) => {
-	ask.classList.add('out');
-	document.body.classList.remove('modal');
+	if (ui.ride.ask !== 'play') return;
+	ui.ride.ask = 'out';
 	setTimeout(
 		() => {
-			ask.hidden = true;
-			ask.classList.remove('out');
+			ui.ride.ask = null;
 			then();
 		},
 		reduce ? 0 : 500
 	);
 };
-$('ask-no').addEventListener('click', () =>
-	closeAsk(() => askFrom && askFrom.focus && askFrom.focus({ preventScroll: true }))
-);
-$('ask-car').addEventListener('click', () => closeAsk(() => startDrive(lastPlace)));
-$('ask-train').addEventListener('click', () => closeAsk(() => startTrain(lastPlace)));
-ask.addEventListener('keydown', (e) => {
-	if (e.key !== 'Tab') return;
-	const stops = [$('ask-car'), $('ask-train'), $('ask-no')],
-		i = stops.indexOf(document.activeElement);
-	e.preventDefault();
-	stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
-});
+const decline = () =>
+	closeAsk(() => askFrom && askFrom.focus && askFrom.focus({ preventScroll: true }));
 
 // ---------- Shared ride frame ----------
-const hud = $('ride-hud'),
-	stop = $('ride-stop'),
-	pedals = $('pedals');
 let current = null; // { kind, back, view, ... }
 const keys = { gas: false, back: false, left: false, right: false };
 const KEYMAP = {
@@ -125,21 +92,25 @@ const KEYMAP = {
 	KeyD: 'right'
 };
 const showHud = (title, sub, exit) => {
-	$('rh-title').textContent = title;
-	$('rh-sub').textContent = sub;
-	$('rh-exit').textContent = exit;
-	hud.hidden = false;
+	ui.ride.hud = { title, sub, exit };
+};
+const setSub = (sub) => {
+	if (ui.ride.hud) ui.ride.hud.sub = sub;
 };
 const showStop = (k, name, go, off) => {
-	stop.classList.toggle('slim', !k);
-	$('rs-k').textContent = k || '';
-	$('rs-name').textContent = name || '';
-	$('rs-go').textContent = go;
-	$('rs-off').textContent = off || '';
-	stop.hidden = false;
+	ui.ride.stop = { k: k || '', name: name || '', go, off: off || '' };
 };
 const hideStop = () => {
-	stop.hidden = true;
+	ui.ride.stop = null;
+};
+// Hides the ride's screens and lets go of the keys.
+const clearScreens = () => {
+	ui.ride.hud = null;
+	hideStop();
+	ui.ride.pedals = false;
+	Object.keys(keys).forEach((k) => {
+		keys[k] = false;
+	});
 };
 const setLens = (view) => {
 	const tall = camera.aspect < 0.8;
@@ -165,31 +136,23 @@ const finish = (far) => {
 	const c = current;
 	if (!c) return;
 	current = null;
-	hud.hidden = true;
-	hideStop();
-	pedals.hidden = true;
-	document.body.classList.remove('has-pedals');
-	Object.keys(keys).forEach((k) => {
-		keys[k] = false;
-	});
+	clearScreens();
 	c.teardown();
 	endRide({ p: camera.position.clone(), t: c.look.clone() }, far || c.back);
 };
-$('rh-exit').addEventListener('click', () => finish());
-$('rh-view').addEventListener('click', () => {
+const switchView = () => {
 	if (!current) return;
 	current.view = current.view === 'cab' ? 'out' : 'cab';
 	setLens(current.view);
 	current.snap = true;
-});
-$('rs-go').addEventListener('click', () => current && current.go());
-$('rs-off').addEventListener('click', () => current && current.off && current.off());
+};
+const go = () => current && current.go();
 addEventListener(
 	'keydown',
 	(e) => {
-		if (!ask.hidden && e.key === 'Escape') {
+		if (ui.ride.ask && e.key === 'Escape') {
 			e.stopPropagation();
-			$('ask-no').click();
+			decline();
 			return;
 		}
 		if (!current) return;
@@ -202,12 +165,12 @@ addEventListener(
 			return;
 		if (typing(e)) return;
 		if (e.code === 'KeyC') {
-			$('rh-view').click();
+			switchView();
 			return;
 		}
-		if (e.key === 'Enter' && !stop.hidden) {
+		if (e.key === 'Enter' && ui.ride.stop) {
 			e.preventDefault();
-			$('rs-go').click();
+			go();
 			return;
 		}
 		const k = KEYMAP[e.code];
@@ -231,24 +194,6 @@ addEventListener('blur', () =>
 		keys[k] = false;
 	})
 );
-pedals.querySelectorAll('[data-k]').forEach((b) => {
-	const set = (on) => (e) => {
-		keys[b.dataset.k] = on;
-		b.classList.toggle('down', on);
-		if (on)
-			try {
-				b.setPointerCapture(e.pointerId);
-			} catch {
-				// Capture is a nicety; the pedal still works without it.
-			}
-		e.preventDefault();
-	};
-	b.addEventListener('pointerdown', set(true));
-	['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) =>
-		b.addEventListener(t, set(false))
-	);
-	b.addEventListener('contextmenu', (e) => e.preventDefault());
-});
 
 // ---------- Driving ----------
 // Roads are whatever isn't a block, the river or the lake. Bridges count as road only while they're down.
@@ -386,10 +331,7 @@ const startDrive = (id) =>
 					close = { p: camera.position.clone(), t: this.look.clone() };
 				const c = current;
 				current = null;
-				hud.hidden = true;
-				hideStop();
-				pedals.hidden = true;
-				document.body.classList.remove('has-pedals');
+				clearScreens();
 				c.teardown();
 				rideInto(id, close, back2);
 			},
@@ -401,8 +343,7 @@ const startDrive = (id) =>
 		};
 		const t = touchy();
 		showHud(RIDE.drive.title, t ? RIDE.drive.hintTouch : RIDE.drive.hint, RIDE.drive.exit);
-		pedals.hidden = !t;
-		document.body.classList.toggle('has-pedals', t);
+		ui.ride.pedals = t;
 		live(RIDE.drive.title);
 		return drive;
 	});
@@ -460,7 +401,7 @@ const startTrain = (id) =>
 					if (d < 0.01) d += L;
 					this.target = lead.t + d;
 					this.state = 'run';
-					$('rh-sub').textContent = say(RIDE.l.next, { name: STATIONS[to].name });
+					setSub(say(RIDE.l.next, { name: STATIONS[to].name }));
 				} else if (this.state === 'run') {
 					const rem = this.target - lead.t,
 						ACC = 0.9;
@@ -504,7 +445,7 @@ const startTrain = (id) =>
 					say(RIDE.l.rideOn, { name: STATIONS[nextOf(at)].name }),
 					RIDE.l.getOff
 				);
-				$('rh-sub').textContent = STATIONS[at].name;
+				setSub(STATIONS[at].name);
 				live(RIDE.l.arriving + ': ' + STATIONS[at].name);
 				setTimeout(() => $('rs-go').focus({ preventScroll: true }), 50);
 			},
@@ -527,6 +468,20 @@ const startTrain = (id) =>
 		live(RIDE.l.title);
 		return T;
 	});
+
+// What ui/Ride.svelte's buttons do.
+Object.assign(act, {
+	rideNo: decline,
+	rideCar: () => closeAsk(() => startDrive(lastPlace)),
+	rideTrain: () => closeAsk(() => startTrain(lastPlace)),
+	rideExit: () => finish(),
+	rideView: switchView,
+	rideGo: go,
+	rideOff: () => current && current.off && current.off(),
+	pedal: (k, on) => {
+		keys[k] = on;
+	}
+});
 
 // rideState and keys are exported for the headless checks, which step the ride by hand, and
 // for the dev panel.

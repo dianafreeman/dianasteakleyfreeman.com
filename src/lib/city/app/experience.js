@@ -4,28 +4,39 @@ import { camera, renderer, scene } from '../core/renderer.js';
 import { roomLights } from '../core/scene.js';
 import { TEX, ctx, geoCache } from '../core/materials.js';
 import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
-import { CONTENT, DISTRICTS } from '../content/places.js';
+import { CONTENT, active } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
 import { canMove, updateBridges } from '../city/bridges.js';
 import { contentGroups, doorLight } from '../buildings/build.js';
-import { RAILC, bulbOff, bulbOn, pins } from '../buildings/signs.js';
+import { bulbOff, bulbOn, pins } from '../buildings/signs.js';
 import { skylineTex } from '../rooms/textures.js';
 import { DATA } from '../content/entries.js';
 import { roomCtx, roomShadows } from '../rooms/kit.js';
 import { ROOMS } from '../rooms/index.js';
+import { centerCard, placeCard } from '../ui/cards.js';
 import { rig } from './rig.js';
+import { act, input, ui, world } from './state.svelte.js';
 
-let lakeFrame = 0;
-const isMobile = () => innerWidth <= 760;
-// The card a scripted scroll of the phone card strip is heading for. The caller has already
-// previewed it, so ui/mobile.js skips the cards the scroll passes on the way (on a slow phone a
-// smooth scroll can pause long enough on each to look settled) and doesn't preview it again.
-const steer = { to: null };
-const centerCard = (b) => {
-	if (!isMobile()) return;
-	steer.to = b;
-	b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+// The city's behaviour: where the camera goes, going in and out of places and rooms, the
+// welcome, and each frame. What the page shows is `ui` (app/state.svelte.js), drawn by the
+// components in src/lib/city/ui/; they call back through `act`, filled in at the end of this file.
+
+// What this module keeps between events and frames that the page doesn't show.
+const st = {
+	previewHome: null, // the city view to return to when a preview ends
+	leaveT: null, // the short pause before a preview ends
+	saved: null, // the city view to return to when leaving a room
+	openDoor: null, // the door opening: { k, start }
+	roomFocusItem: null, // the room item open as a card or page
+	roomPreview: null, // the room item framed from the rail
+	roomLeaveT: null,
+	hoverItem: null, // the room item pointed at
+	pendingItem: null, // an item to open on arriving in a room (the Contact link)
+	introDrift: false // the view turns slowly behind the welcome
 };
+const isMobile = () => innerWidth <= 760;
+const items = () => world.roomItems;
+
 // The city camera (see app/rig.js). The visitor can pan the view's center over the board only.
 const city = rig(camera, renderer.domElement, {
 	minPolarAngle: 0.72,
@@ -43,7 +54,7 @@ const OV_DIR = OVERVIEW.p.clone().sub(OVERVIEW.t),
 	OV_D = OV_DIR.length();
 OV_DIR.normalize();
 const fitOverview = () => {
-	const railW = innerWidth > 760 ? ($('rail') ? $('rail').offsetWidth : 0) : 0,
+	const railW = innerWidth > 760 ? ui.rail.w : 0,
 		avail = Math.max(320, innerWidth - railW),
 		aspect = avail / innerHeight;
 	const k = THREE.MathUtils.clamp(1.2 / aspect, 0.82, 1.8),
@@ -52,112 +63,28 @@ const fitOverview = () => {
 	OVERVIEW.p.copy(OVERVIEW.t).add(OV_DIR.clone().multiplyScalar(d));
 };
 const OPENING = { p: V(-6.525, 3.6, 17.2), t: V(-8.825, 1.7, 10.6) };
-let introDrift = false;
-
-const stageKey = 'launch';
-let focus = null;
-const order = { launch: 0, talks: 1, later: 2 };
-const active = (c) => order[c.stage] <= order[stageKey];
 
 const goContact = () => {
-	if (mode === 'room' && roomId === 'home') {
-		const it = roomItems.find((q) => q.data.id === 'contact');
+	if (ui.mode === 'room' && ui.room?.id === 'home') {
+		const it = items().find((q) => q.data.id === 'contact');
 		if (it) focusItem(it);
 		return;
 	}
-	if (mode === 'room') return;
-	pendingItem = 'contact';
+	if (ui.mode === 'room') return;
+	st.pendingItem = 'contact';
 	enter('home');
-};
-let previewId = null,
-	previewHome = null,
-	intentT = null,
-	leaveT = null,
-	lastPtr = 'mouse';
-const railItem = (label, desc, neon, cta, id) => {
-	const li = document.createElement('li'),
-		b = document.createElement('button');
-	b.type = 'button';
-	b.className = 'r-item';
-	b.dataset.id = id;
-	b.style.setProperty('--neon', neon);
-	const bar = document.createElement('span');
-	bar.className = 'r-bar';
-	bar.setAttribute('aria-hidden', 'true');
-	const l = document.createElement('span');
-	l.className = 'r-label';
-	l.textContent = label;
-	const d = document.createElement('span');
-	d.className = 'r-desc';
-	d.textContent = desc;
-	const c = document.createElement('span');
-	c.className = 'r-cta';
-	c.setAttribute('aria-hidden', 'true');
-	c.textContent = cta;
-	b.append(bar, l, d, c);
-	li.appendChild(b);
-	return { li, b };
-};
-// Places are listed in district order, so neighbors in the city sit together in the rail.
-const renderNav = () => {
-	const rank = (c) => DISTRICTS.findIndex((d) => d.id === c.district);
-	const places = CONTENT.filter(active)
-		.map((c, i) => ({ c, i }))
-		.sort((a, b) => rank(a.c) - rank(b.c) || a.i - b.i)
-		.map(({ c }) => c);
-	const cityCard = railItem(
-		'The city',
-		'Swipe to visit a place. Tap one to step inside.',
-		RAILC,
-		'',
-		'city'
-	);
-	cityCard.li.classList.add('r-only-m');
-	cityCard.b.querySelector('.r-cta').remove();
-	cityCard.b.addEventListener('click', () => {
-		endPreview(true);
-		centerCard(cityCard.b);
-	});
-	$('r-places').replaceChildren(
-		cityCard.li,
-		...places.map((c) => {
-			const { li, b } = railItem(c.nav, c.desc, RAILC, 'Step inside →', c.id);
-			b.setAttribute('aria-label', c.nav + ': ' + c.desc + '. Step inside.');
-			b.addEventListener('pointerdown', (e) => {
-				lastPtr = e.pointerType;
-			});
-			b.addEventListener('pointerenter', (e) => {
-				if (e.pointerType !== 'mouse') return;
-				clearTimeout(intentT);
-				intentT = setTimeout(() => startPreview(c.id), 170);
-			});
-			b.addEventListener('pointerleave', () => clearTimeout(intentT));
-			b.addEventListener('focus', () => {
-				if (lastPtr === 'mouse' || lastPtr === 'kb') startPreview(c.id);
-			});
-			b.addEventListener('click', () => {
-				if (lastPtr === 'touch' && previewId !== c.id) {
-					startPreview(c.id);
-					centerCard(b);
-					return;
-				}
-				commit(c.id);
-			});
-			return li;
-		})
-	);
 };
 addEventListener(
 	'keydown',
 	() => {
-		lastPtr = 'kb';
+		input.lastPtr = 'kb';
 	},
 	true
 );
 addEventListener(
 	'pointerdown',
 	(e) => {
-		lastPtr = e.pointerType || 'mouse';
+		input.lastPtr = e.pointerType || 'mouse';
 	},
 	true
 );
@@ -178,23 +105,16 @@ const previewPose = (c) => {
 };
 // A preview from pointing at the rail is a peek: leaving the rail ends it. Clicking a building or hopping with the arrows pins it (sticky),
 // so it stays until the visitor clicks away, presses Escape or goes back to the whole city.
-let sticky = false;
 const startPreview = (id, pin = false) => {
-	if (
-		mode !== 'city' ||
-		focus ||
-		document.body.classList.contains('intro-on') ||
-		document.body.classList.contains('riding')
-	)
-		return;
-	clearTimeout(leaveT);
-	if (pin) sticky = true;
-	else if (previewId !== id) sticky = false;
-	if (previewId === id) return;
-	if (!previewHome) previewHome = city.pose();
-	const from = previewId;
-	previewId = id;
-	hoverPin = id;
+	if (ui.mode !== 'city' || ui.focus || ui.introOn || ui.riding) return;
+	clearTimeout(st.leaveT);
+	if (pin) ui.sticky = true;
+	else if (ui.previewId !== id) ui.sticky = false;
+	if (ui.previewId === id) return;
+	if (!st.previewHome) st.previewHome = city.pose();
+	const from = ui.previewId;
+	ui.previewId = id;
+	ui.hoverPin = id;
 	// A deliberate move from one place to another (arrows, clicking another building, swiping cards on a phone) is announced
 	// as 'city:hop'; app/ride.js counts them. Pointing along the rail is a peek and doesn't count.
 	if (from && (pin || isMobile()))
@@ -206,16 +126,16 @@ const startPreview = (id, pin = false) => {
 	city.fly(pose.p, pose.t, 1100);
 };
 const endPreview = (force = false) => {
-	clearTimeout(intentT);
-	if (sticky && !force) return;
-	clearTimeout(leaveT);
-	leaveT = setTimeout(() => {
-		if (!previewId || mode !== 'city' || focus) return;
-		previewId = null;
-		hoverPin = null;
-		sticky = false;
-		const home = previewHome;
-		previewHome = null;
+	clearTimeout(input.intentT);
+	if (ui.sticky && !force) return;
+	clearTimeout(st.leaveT);
+	st.leaveT = setTimeout(() => {
+		if (!ui.previewId || ui.mode !== 'city' || ui.focus) return;
+		ui.previewId = null;
+		ui.hoverPin = null;
+		ui.sticky = false;
+		const home = st.previewHome;
+		st.previewHome = null;
 		if (home && !reduce)
 			city.fly(home.p, home.t, 1100, () => {
 				city.enabled = true;
@@ -224,28 +144,15 @@ const endPreview = (force = false) => {
 	}, 260);
 };
 const commit = (id) => {
-	clearTimeout(intentT);
-	clearTimeout(leaveT);
-	const home = previewHome;
-	previewHome = null;
-	previewId = null;
-	sticky = false;
+	clearTimeout(input.intentT);
+	clearTimeout(st.leaveT);
+	const home = st.previewHome;
+	st.previewHome = null;
+	ui.previewId = null;
+	ui.sticky = false;
 	enter(id);
-	if (home && saved) saved = { p: home.p.clone(), t: home.t.clone() };
+	if (home && st.saved) st.saved = { p: home.p.clone(), t: home.t.clone() };
 };
-$('rail').addEventListener('pointerleave', (e) => {
-	if (e.pointerType === 'mouse') {
-		endPreview();
-		endRoomPreview();
-	}
-});
-$('rail').addEventListener('focusout', (e) => {
-	if (!$('rail').contains(e.relatedTarget)) {
-		endPreview();
-		endRoomPreview();
-	}
-});
-const renderList = renderNav;
 const applyState = () => {
 	CONTENT.forEach((c) => {
 		const k = contentGroups.get(c.id),
@@ -256,16 +163,9 @@ const applyState = () => {
 		k.label.sm.textContent = on ? c.desc : '';
 		k.label.el.className = 'sign' + (on ? '' : ' lot');
 	});
-	renderList();
 };
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-let hoverPin = null;
-let saved = null,
-	openDoor = null,
-	mode = 'city',
-	roomId = null,
-	roomFocusItem = null;
 const roomScene = new THREE.Scene();
 roomScene.background = scene.background;
 const roomCam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.3, 120);
@@ -281,8 +181,7 @@ const room = rig(roomCam, renderer.domElement, {
 	polarRotateSpeed: 0.45
 });
 roomLights(roomScene);
-let roomGroup = null,
-	roomItems = [];
+let roomGroup = null;
 
 const labels = $('labels');
 CONTENT.forEach((c) => {
@@ -318,8 +217,8 @@ const buildRoom = (id) => {
 			});
 		});
 	}
-	roomItems = [];
-	roomCtx.items = roomItems;
+	const list = [];
+	roomCtx.items = list;
 	roomGroup = new THREE.Group();
 	roomScene.add(roomGroup);
 	ctx.ownMats = true;
@@ -329,51 +228,16 @@ const buildRoom = (id) => {
 	roomGroup.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
 	ctx.ownMats = false;
 	roomShadows(roomGroup);
+	world.roomItems = list;
 	const c = CONTENT.find((q) => q.id === id);
-	$('crumb').textContent = c.where;
-	$('r-roomdesc').textContent = c.desc;
-	const roomCard = railItem(
-		'The room',
-		'Swipe through what’s here. Tap one to open it.',
-		RAILC,
-		'',
-		'room'
-	);
-	roomCard.li.classList.add('r-only-m');
-	roomCard.b.dataset.idx = '-1';
-	roomCard.b.querySelector('.r-cta').remove();
-	roomCard.b.addEventListener('click', () => {
-		endRoomPreview();
-		centerCard(roomCard.b);
-	});
-	$('here-menu').replaceChildren(
-		roomCard.li,
-		...roomItems.map((it, i) => {
-			const { li, b } = railItem(it.data.title, it.data.kind, RAILC, 'Open →', 'item' + i);
-			b.dataset.idx = String(i);
-			b.addEventListener('pointerenter', (e) => {
-				if (e.pointerType !== 'mouse') return;
-				clearTimeout(intentT);
-				intentT = setTimeout(() => startRoomPreview(it), 170);
-			});
-			b.addEventListener('pointerleave', () => clearTimeout(intentT));
-			b.addEventListener('focus', () => {
-				if (lastPtr === 'mouse' || lastPtr === 'kb') startRoomPreview(it);
-			});
-			b.addEventListener('click', () => {
-				if (lastPtr === 'touch' && roomPreview !== it) {
-					startRoomPreview(it);
-					centerCard(b);
-					return;
-				}
-				roomPreview = null;
-				clearTimeout(intentT);
-				focusItem(it);
-			});
-			it.railBtn = b;
-			return li;
-		})
-	);
+	ui.room = {
+		id,
+		where: c.where,
+		desc: c.desc,
+		items: list.map((it) => ({ title: it.data.title, kind: it.data.kind }))
+	};
+	ui.roomPreview = -1;
+	ui.hoverItem = -1;
 };
 
 const screenRect = (scr) => {
@@ -414,15 +278,8 @@ const boxRect = (obj) => {
 	};
 };
 const itemRect = (it) => (it.g.userData.screen ? screenRect(it.g.userData.screen) : boxRect(it.g));
-const setRect = (el, r) =>
-	Object.assign(el.style, {
-		left: r.left + 'px',
-		top: r.top + 'px',
-		width: r.width + 'px',
-		height: r.height + 'px'
-	});
 const openScreenPage = (it) => {
-	roomFocusItem = it;
+	st.roomFocusItem = it;
 	setHover(null);
 	room.enabled = false;
 	const scr = it.g.userData.screen;
@@ -440,51 +297,42 @@ const openScreenPage = (it) => {
 		tgt = pz.t;
 	}
 	room.fly(pos, tgt, 1500, () => {
-		{
-			const w = (CONTENT.find((q) => q.id === roomId) || {}).where || 'room';
-			$('pg-close').textContent = w === 'Home' ? 'Back home' : 'Back to the ' + w.toLowerCase();
-		}
-		document.querySelector('.pg-note').textContent = scr
-			? 'The full case study is on its way.'
-			: 'A full page for this opens here in the finished site.';
-		const pg = $('page');
-		$('pg-name').textContent = it.data.title;
-		$('pg-dot').style.background = it.g.userData.color || '#ffcf87';
-		$('pg-kind').textContent = it.data.kind;
-		$('pg-title').textContent = it.data.title;
-		$('pg-sum').textContent = it.data.summary;
-		setRect(pg, itemRect(it));
-		pg.classList.remove('full', 'closing');
-		pg.hidden = false;
+		const w = (CONTENT.find((q) => q.id === ui.room?.id) || {}).where || 'room';
+		ui.page = {
+			name: it.data.title,
+			color: it.g.userData.color || '#ffcf87',
+			kind: it.data.kind,
+			title: it.data.title,
+			sum: it.data.summary,
+			note: scr
+				? 'The full case study is on its way.'
+				: 'A full page for this opens here in the finished site.',
+			close: w === 'Home' ? 'Back home' : 'Back to the ' + w.toLowerCase(),
+			rect: itemRect(it),
+			full: false,
+			closing: false
+		};
 		requestAnimationFrame(() =>
 			requestAnimationFrame(() => {
-				pg.classList.add('full');
-				if (reduce) covered = true;
+				if (!ui.page) return;
+				ui.page.full = true;
+				if (reduce) ui.covered = true;
 			})
 		);
-		$('live').textContent = 'Opened ' + it.data.title;
+		ui.live = 'Opened ' + it.data.title;
 		setTimeout(() => $('pg-title').focus({ preventScroll: true }), reduce ? 0 : 800);
 	});
 };
-// Once a page has grown to fill the screen, nothing behind it shows, so the loop stops drawing.
-let covered = false;
-$('page').addEventListener('transitionend', (e) => {
-	const pg = $('page');
-	if (e.target === pg && e.propertyName === 'width')
-		covered = pg.classList.contains('full') && !pg.classList.contains('closing');
-});
 const closeScreenPage = () => {
-	covered = false;
-	const pg = $('page'),
-		it = roomFocusItem;
-	pg.classList.add('closing');
-	setRect(pg, itemRect(it));
-	pg.classList.remove('full');
+	ui.covered = false;
+	const it = st.roomFocusItem;
+	ui.page.closing = true;
+	ui.page.rect = itemRect(it);
+	ui.page.full = false;
 	setTimeout(
 		() => {
-			pg.hidden = true;
-			pg.classList.remove('closing');
-			roomFocusItem = null;
+			ui.page = null;
+			st.roomFocusItem = null;
 			const h = roomHome();
 			room.fly(h.p, h.t, 1300, () => {
 				room.enabled = true;
@@ -504,31 +352,28 @@ const roomHome = () => ({
 	t: V(0, 1.0, 0)
 });
 
-const veil = (on) => $('veil').classList.toggle('on', on);
-let pendingItem = null;
+const veil = (on) => {
+	ui.veil = on;
+};
 const goInside = (id) => {
 	veil(true);
 	setTimeout(
 		() => {
-			roomId = id;
 			buildRoom(id);
-			mode = 'room';
-			document.body.dataset.mode = 'room';
-			$('r-city').hidden = true;
-			$('r-room').hidden = false;
+			ui.mode = 'room';
 			const h = roomHome();
 			room.set(sph(0.78, 1.25, 4.5, V(1.6, 1.3, 2.6)), V(0.6, 1.2, 0));
 			room.enabled = false;
 			veil(false);
 			room.fly(h.p, h.t, 2000, () => {
 				room.enabled = true;
-				if (pendingItem) {
-					const it = roomItems.find((q) => q.data.id === pendingItem);
-					pendingItem = null;
+				if (st.pendingItem) {
+					const it = items().find((q) => q.data.id === st.pendingItem);
+					st.pendingItem = null;
 					if (it) focusItem(it);
 				}
 			});
-			$('live').textContent = 'Inside the ' + CONTENT.find((q) => q.id === id).where.toLowerCase();
+			ui.live = 'Inside the ' + CONTENT.find((q) => q.id === id).where.toLowerCase();
 			setTimeout(() => $('crumb').focus({ preventScroll: true }), reduce ? 0 : 600);
 		},
 		reduce ? 0 : 400
@@ -536,25 +381,26 @@ const goInside = (id) => {
 };
 const enter = (id) => {
 	const k = contentGroups.get(id);
-	if (!k || focus) return;
-	focus = id;
-	saved = city.pose();
+	if (!k || ui.focus) return;
+	ui.focus = id;
+	st.saved = city.pose();
 	city.enabled = false;
 	camera.near = 0.15;
 	camera.updateProjectionMatrix();
 	const target = k.door.clone().add(V(0, 0.15, 0));
 	const pos = k.door.clone().add(V(0.9, 1.1, 3.6));
 	city.fly(pos, target, 2000, () => {
-		openDoor = { k, start: performance.now() };
+		st.openDoor = { k, start: performance.now() };
 		city.fly(k.door.clone().add(V(0.1, 0.25, 0.9)), target, reduce ? 0 : 1100, () => goInside(id));
 	});
 };
 const closeCard = () => {
-	$('card').classList.remove('open');
-	$('card').setAttribute('inert', '');
+	ui.card = null;
 };
-let roomPreview = null,
-	roomLeaveT = null;
+const setRoomPreview = (it) => {
+	st.roomPreview = it;
+	ui.roomPreview = it ? items().indexOf(it) : -1;
+};
 const itemPose = (it) => {
 	const box = new THREE.Box3().setFromObject(it.g),
 		c = box.getCenter(V(0, 0, 0)),
@@ -565,9 +411,9 @@ const itemPose = (it) => {
 	return { p: c.clone().add(dir.multiplyScalar(dist)), t: c.clone() };
 };
 const startRoomPreview = (it) => {
-	if (mode !== 'room' || roomFocusItem) return;
-	clearTimeout(roomLeaveT);
-	roomPreview = it;
+	if (ui.mode !== 'room' || st.roomFocusItem || !it) return;
+	clearTimeout(st.roomLeaveT);
+	setRoomPreview(it);
 	setHover(it);
 	if (reduce) return;
 	room.enabled = false;
@@ -575,10 +421,10 @@ const startRoomPreview = (it) => {
 	room.fly(pz.p, pz.t, 1000);
 };
 const endRoomPreview = () => {
-	clearTimeout(roomLeaveT);
-	roomLeaveT = setTimeout(() => {
-		if (!roomPreview || roomFocusItem || mode !== 'room') return;
-		roomPreview = null;
+	clearTimeout(st.roomLeaveT);
+	st.roomLeaveT = setTimeout(() => {
+		if (!st.roomPreview || st.roomFocusItem || ui.mode !== 'room') return;
+		setRoomPreview(null);
 		setHover(null);
 		const h = roomHome();
 		if (!reduce)
@@ -589,13 +435,13 @@ const endRoomPreview = () => {
 	}, 260);
 };
 const unfocusItem = () => {
-	if (!roomFocusItem) return;
-	if (!$('page').hidden) {
+	if (!st.roomFocusItem) return;
+	if (ui.page) {
 		closeScreenPage();
 		return;
 	}
 	closeCard();
-	roomFocusItem = null;
+	st.roomFocusItem = null;
 	const h = roomHome();
 	room.enabled = false;
 	room.fly(h.p, h.t, 1200, () => {
@@ -607,7 +453,7 @@ const focusItem = (it) => {
 		openScreenPage(it);
 		return;
 	}
-	roomFocusItem = it;
+	st.roomFocusItem = it;
 	setHover(null);
 	const box = new THREE.Box3().setFromObject(it.g),
 		c = box.getCenter(V(0, 0, 0)),
@@ -628,76 +474,64 @@ const focusItem = (it) => {
 		tgt.add(right);
 	} else tgt.y -= dist * 0.18;
 	room.fly(pos, tgt, 1300);
-	$('c-kind').textContent = it.data.kind;
-	$('c-title').textContent = it.data.title;
-	$('c-desc').textContent = it.data.summary;
-	$('c-note').textContent = 'A full page for this opens here in the finished site.';
-	$('card').classList.add('open');
-	$('card').removeAttribute('inert');
-	$('live').textContent = 'Looking at ' + it.data.title;
+	ui.card = {
+		kind: it.data.kind,
+		title: it.data.title,
+		desc: it.data.summary,
+		note: 'A full page for this opens here in the finished site.'
+	};
+	ui.live = 'Looking at ' + it.data.title;
 	setTimeout(() => $('c-title').focus({ preventScroll: true }), reduce ? 0 : 500);
 };
 const leaveRoom = () => {
-	if (mode !== 'room') return;
+	if (ui.mode !== 'room') return;
 	closeCard();
-	$('page').hidden = true;
-	covered = false;
-	roomFocusItem = null;
+	ui.page = null;
+	ui.covered = false;
+	st.roomFocusItem = null;
 	setHover(null);
 	veil(true);
 	setTimeout(
 		() => {
-			mode = 'city';
-			document.body.dataset.mode = 'city';
-			$('r-room').hidden = true;
-			$('r-city').hidden = false;
-			roomPreview = null;
+			ui.mode = 'city';
+			setRoomPreview(null);
 			room.enabled = false;
-			const k = contentGroups.get(focus);
-			openDoor = null;
+			const k = contentGroups.get(ui.focus);
+			st.openDoor = null;
 			k.hinge.rotation.y = 0;
 			doorLight.intensity = 0;
 			city.set(k.door.clone().add(V(0.9, 1.1, 3.6)), k.door.clone().add(V(0, 0.15, 0)));
 			veil(false);
-			city.fly(saved.p, saved.t, 1700, () => {
+			city.fly(st.saved.p, st.saved.t, 1700, () => {
 				city.enabled = true;
 				camera.near = 1;
 				camera.updateProjectionMatrix();
 			});
-			focus = null;
+			ui.focus = null;
 		},
 		reduce ? 0 : 400
 	);
 };
-$('c-back').addEventListener('click', unfocusItem);
-$('pg-close').addEventListener('click', unfocusItem);
-$('r-out').addEventListener('click', leaveRoom);
-$('contact-link').addEventListener('click', goContact);
 const toOverview = () => {
-	if (mode !== 'city' || focus) return;
-	previewId = null;
-	sticky = false;
-	previewHome = null;
-	hoverPin = null;
+	if (ui.mode !== 'city' || ui.focus) return;
+	ui.previewId = null;
+	ui.sticky = false;
+	st.previewHome = null;
+	ui.hoverPin = null;
 	city.enabled = false;
 	city.fly(OVERVIEW.p, OVERVIEW.t, 1400, () => {
 		city.enabled = true;
 	});
 };
-$('overview-link').addEventListener('click', toOverview);
-const intro = $('intro');
-const welcome = intro;
 const atOpening = () => city.set(OPENING.p, OPENING.t);
 const openWelcome = (instant) => {
-	if (mode === 'room') return;
-	document.body.classList.add('intro-on');
+	if (ui.mode === 'room') return;
+	ui.introOn = true;
 	city.enabled = false;
-	intro.hidden = false;
-	intro.classList.remove('out', 'play');
-	void intro.offsetWidth;
-	intro.classList.add('play');
+	ui.introRun++;
+	ui.intro = 'play';
 	const settle = () => {
-		introDrift = true;
+		st.introDrift = true;
 		setTimeout(() => $('w-title').focus({ preventScroll: true }), 50);
 	};
 	if (instant || reduce) {
@@ -706,44 +540,38 @@ const openWelcome = (instant) => {
 	} else city.fly(OPENING.p, OPENING.t, 2200, settle);
 };
 const closeWelcome = () => {
-	if (intro.hidden) return;
+	if (ui.intro !== 'play') return;
 	try {
 		localStorage.setItem('dsf-welcomed', '1');
 	} catch {
 		// Storage can be blocked (private mode); the intro just shows again.
 	}
-	introDrift = false;
-	intro.classList.add('out');
+	st.introDrift = false;
+	ui.intro = 'out';
+	const run = ui.introRun;
 	setTimeout(
 		() => {
-			intro.hidden = true;
+			if (ui.introRun === run) ui.intro = null;
 		},
 		reduce ? 0 : 1400
 	);
 	city.fly(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 4200, () => {
 		city.enabled = true;
-		document.body.classList.remove('intro-on');
+		ui.introOn = false;
 	});
 };
-$('w-go').addEventListener('click', closeWelcome);
-intro.addEventListener('keydown', (e) => {
-	if (e.key === 'Tab') {
-		e.preventDefault();
-		$('w-go').focus();
-	}
-});
 const replayIntro = () => {
-	previewId = null;
-	sticky = false;
-	previewHome = null;
-	hoverPin = null;
+	ui.previewId = null;
+	ui.sticky = false;
+	st.previewHome = null;
+	ui.hoverPin = null;
 	openWelcome(false);
 };
-$('help-btn').addEventListener('click', replayIntro);
-$('brand-btn').addEventListener('click', () => {
-	if (mode === 'room') leaveRoom();
+// The name at the top of the rail: out of a room, or back to the whole city.
+const brand = () => {
+	if (ui.mode === 'room') leaveRoom();
 	else toOverview();
-});
+};
 // The camera waits at the opening pose while the first frames are drawn behind the loading cover.
 // app/boot.js calls start() once the city is ready to be seen.
 atOpening();
@@ -756,13 +584,13 @@ const start = () => {
 	}
 	if (!seen) openWelcome(true);
 	else {
-		document.body.classList.add('intro-on');
+		ui.introOn = true;
 		city.enabled = false;
 		setTimeout(
 			() =>
 				city.fly(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 3200, () => {
 					city.enabled = true;
-					document.body.classList.remove('intro-on');
+					ui.introOn = false;
 				}),
 			400
 		);
@@ -770,21 +598,20 @@ const start = () => {
 };
 addEventListener('keydown', (e) => {
 	if (e.key !== 'Escape') return;
-	if (!welcome.hidden) {
+	if (ui.intro) {
 		closeWelcome();
 		return;
 	}
-	if (mode === 'city' && previewId) {
+	if (ui.mode === 'city' && ui.previewId) {
 		endPreview(true);
 		return;
 	}
-	if (roomFocusItem) unfocusItem();
-	else if (mode === 'room') leaveRoom();
+	if (st.roomFocusItem) unfocusItem();
+	else if (ui.mode === 'room') leaveRoom();
 });
 
-let hoverItem = null;
 const setHover = (it) => {
-	if (hoverItem === it) return;
+	if (st.hoverItem === it) return;
 	const paint = (x, v) =>
 		x &&
 		x.g.traverse((o) => {
@@ -802,8 +629,9 @@ const setHover = (it) => {
 				m.emissiveIntensity = o.userData.e[1];
 			}
 		});
-	paint(hoverItem, false);
-	hoverItem = it;
+	paint(st.hoverItem, false);
+	st.hoverItem = it;
+	ui.hoverItem = it ? items().indexOf(it) : -1;
 	paint(it, true);
 };
 const roomStep = (now, dt) => {
@@ -852,23 +680,23 @@ const pickRoom = (e) => {
 	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 	ray.setFromCamera(ptr, roomCam);
 	const hit = ray.intersectObjects(
-		roomItems.map((i) => i.g),
+		items().map((i) => i.g),
 		true
 	)[0];
 	if (!hit) return null;
 	let o = hit.object;
 	while (o && !o.userData.item) o = o.parent;
-	return o ? roomItems.find((i) => i.g === o) : null;
+	return o ? items().find((i) => i.g === o) : null;
 };
 renderer.domElement.addEventListener('pointerup', (e) => {
 	if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-	if (mode === 'room') {
+	if (ui.mode === 'room') {
 		if (room.flying) return;
 		const it = pickRoom(e);
 		if (it) focusItem(it);
 		return;
 	}
-	if (focus) return;
+	if (ui.focus) return;
 	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 	ray.setFromCamera(ptr, camera);
 	const groups = CONTENT.filter(active)
@@ -880,30 +708,24 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 	while (o && !o.userData.content) o = o.parent;
 	if (o) {
 		const id = o.userData.content;
-		if (previewId === id) {
+		if (ui.previewId === id) {
 			commit(id);
 			return;
 		}
 		startPreview(id, true);
-		const card = document.querySelector(`#r-places .r-item[data-id="${id}"]`);
-		if (card) centerCard(card);
-	} else if (previewId) endPreview(true);
+		centerCard(placeCard(id));
+	} else if (ui.previewId) endPreview(true);
 });
 renderer.domElement.addEventListener('pointermove', (e) => {
-	const tip = $('tip');
-	if (mode === 'room') {
+	if (ui.mode === 'room') {
 		const it = e.pointerType === 'mouse' && !room.flying ? pickRoom(e) : null;
 		setHover(it);
 		renderer.domElement.style.cursor = it ? 'pointer' : 'grab';
-		if (it) {
-			tip.textContent = it.data.title;
-			tip.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`;
-			tip.classList.add('on');
-		} else tip.classList.remove('on');
+		ui.tip = it ? { text: it.data.title, x: e.clientX, y: e.clientY } : null;
 		return;
 	}
-	tip.classList.remove('on');
-	if (focus || document.body.classList.contains('riding')) return;
+	ui.tip = null;
+	if (ui.focus || ui.riding) return;
 	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
 	ray.setFromCamera(ptr, camera);
 	const groups = CONTENT.filter(active)
@@ -912,8 +734,8 @@ renderer.domElement.addEventListener('pointermove', (e) => {
 	const hit = ray.intersectObjects(groups, true)[0];
 	let o = hit && hit.object;
 	while (o && !o.userData.content) o = o.parent;
-	hoverPin = o ? o.userData.content : null;
-	renderer.domElement.style.cursor = hoverPin ? 'pointer' : 'grab';
+	ui.hoverPin = o ? o.userData.content : null;
+	renderer.domElement.style.cursor = ui.hoverPin ? 'pointer' : 'grab';
 });
 
 // While a building is focused, the arrow keys (or the arrow pad) hop to the nearest place in that direction on screen.
@@ -952,46 +774,38 @@ const neighbor = (from, [dx, dy]) => {
 	return best;
 };
 const canHop = () =>
-	!!previewId &&
-	mode === 'city' &&
-	!focus &&
-	!document.body.classList.contains('riding') &&
-	!document.body.classList.contains('modal') &&
-	!document.body.classList.contains('intro-on');
+	!!ui.previewId &&
+	ui.mode === 'city' &&
+	!ui.focus &&
+	!ui.riding &&
+	ui.ride.ask !== 'play' &&
+	!ui.introOn;
 const hop = (key) => {
 	if (!canHop()) return false;
-	const to = neighbor(previewId, DIRS[key]);
+	const to = neighbor(ui.previewId, DIRS[key]);
 	if (!to) return false;
-	const card = document.querySelector(`#r-places .r-item[data-id="${to}"]`);
+	const card = placeCard(to);
 	startPreview(to, true);
 	if (card && $('rail').contains(document.activeElement)) card.focus({ preventScroll: true });
-	if (card) centerCard(card);
-	$('live').textContent = CONTENT.find((q) => q.id === to).name;
+	centerCard(card);
+	ui.live = CONTENT.find((q) => q.id === to).name;
 	return true;
 };
 addEventListener('keydown', (e) => {
 	if (!DIRS[e.key] || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || typing(e)) return;
 	if (hop(e.key)) e.preventDefault();
 });
-const hopPad = $('hop');
-hopPad
-	.querySelectorAll('[data-key]')
-	.forEach((b) => b.addEventListener('click', () => hop(b.dataset.key)));
 let padTick = 0;
 const updatePad = () => {
-	const on = canHop() && (sticky || isMobile());
-	hopPad.classList.toggle('on', on);
+	const on = canHop() && (ui.sticky || isMobile());
+	if (ui.pad.on !== on) ui.pad.on = on;
 	if (!on || padTick++ % 15) return;
-	hopPad.querySelectorAll('[data-key]').forEach((b) => {
-		const to = neighbor(previewId, DIRS[b.dataset.key]),
-			c = to && CONTENT.find((q) => q.id === to);
-		b.disabled = !c;
-		b.setAttribute(
-			'aria-label',
-			c ? `Go ${DIRS[b.dataset.key][2]} to ${c.name}` : `Nothing ${DIRS[b.dataset.key][2]}`
-		);
-		b.title = c ? c.name : '';
+	const dirs = {};
+	Object.keys(DIRS).forEach((key) => {
+		const to = neighbor(ui.previewId, DIRS[key]);
+		dirs[key] = to ? CONTENT.find((q) => q.id === to).name : '';
 	});
+	if (Object.keys(dirs).some((k) => dirs[k] !== ui.pad.dirs[k])) ui.pad.dirs = dirs;
 };
 
 // Rides (app/ride.js) take over the city camera. ride.step runs each frame in place of the controls.
@@ -1001,17 +815,19 @@ const lens = () => {
 	camera.updateProjectionMatrix();
 };
 const beginRide = () => {
-	clearTimeout(intentT);
-	clearTimeout(leaveT);
-	const back = previewHome ? { p: previewHome.p.clone(), t: previewHome.t.clone() } : city.pose();
-	previewId = null;
-	previewHome = null;
-	hoverPin = null;
-	sticky = false;
+	clearTimeout(input.intentT);
+	clearTimeout(st.leaveT);
+	const back = st.previewHome
+		? { p: st.previewHome.p.clone(), t: st.previewHome.t.clone() }
+		: city.pose();
+	ui.previewId = null;
+	st.previewHome = null;
+	ui.hoverPin = null;
+	ui.sticky = false;
 	city.stop();
-	introDrift = false;
+	st.introDrift = false;
 	city.enabled = false;
-	document.body.classList.add('riding');
+	ui.riding = true;
 	camera.near = 0.02;
 	camera.updateProjectionMatrix();
 	return back;
@@ -1019,7 +835,7 @@ const beginRide = () => {
 const stopRide = () => {
 	ride.step = null;
 	ride.fov = 0;
-	document.body.classList.remove('riding');
+	ui.riding = false;
 	lens();
 };
 // Leave a ride: start from a close pose and fly out to a normal city view.
@@ -1037,7 +853,7 @@ const rideInto = (id, close, back) => {
 	stopRide();
 	city.set(close.p, close.t);
 	enter(id);
-	saved = { p: back.p.clone(), t: back.t.clone() };
+	st.saved = { p: back.p.clone(), t: back.t.clone() };
 };
 
 // The canvas keeps the renderer sized to the window (see app/CityCanvas.svelte); the cameras
@@ -1055,7 +871,7 @@ const resize = () => {
 	city.cc.minPolarAngle = m ? 0.84 : 0.72;
 	city.cc.maxPolarAngle = m ? 0.84 : 0.98;
 	room.inputs({ rotate: !m, zoom: !m });
-	document.body.classList.toggle('is-mobile', m);
+	ui.mobile = m;
 };
 addEventListener('resize', resize);
 resize();
@@ -1071,8 +887,8 @@ const placeLabel = (el, p) => {
 	el.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
 };
 const timer = new THREE.Timer();
-const vOff = { x: 0, y: 0 },
-	lit = {};
+const vOff = { x: 0, y: 0 };
+let lakeFrame = 0;
 // Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
 // traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
 let shadowTick = 0,
@@ -1088,14 +904,14 @@ const unchanged = (cam, now) => {
 		...cam.position.toArray(),
 		...cam.quaternion.toArray(),
 		...cam.projectionMatrix.elements,
-		mode,
-		hoverPin,
-		focus,
-		previewId,
-		roomPreview?.data?.id,
-		hoverItem?.data?.id,
-		roomItems.length,
-		openDoor ? Math.min(1, (now - openDoor.start) / 900) : -1
+		ui.mode,
+		ui.hoverPin,
+		ui.focus,
+		ui.previewId,
+		st.roomPreview?.data?.id,
+		st.hoverItem?.data?.id,
+		items().length,
+		st.openDoor ? Math.min(1, (now - st.openDoor.start) / 900) : -1
 	].join();
 	if (key === lastKey && now - lastDraw < 1000) return true;
 	lastKey = key;
@@ -1103,19 +919,20 @@ const unchanged = (cam, now) => {
 	return false;
 };
 // One frame of the city: moves what moves and returns the scene and camera to draw, or null when
-// nothing needs drawing. app/CityCanvas.svelte runs it from Threlte's scheduler.
+// nothing needs drawing. app/CityFrames.svelte runs it from Threlte's scheduler.
 const frame = (now) => {
 	timer.update(now);
 	const dt = Math.min(timer.getDelta(), 0.05);
-	if (covered) return null;
+	if (ui.covered) return null;
+	const mode = ui.mode;
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
 	shadowMode = mode;
 	city.advance(now);
-	if (openDoor) {
-		const t = Math.min(1, (now - openDoor.start) / 900),
+	if (st.openDoor) {
+		const t = Math.min(1, (now - st.openDoor.start) / 900),
 			e = ease(t);
-		openDoor.k.hinge.rotation.y = -1.25 * e;
-		doorLight.position.copy(openDoor.k.doorLightAt);
+		st.openDoor.k.hinge.rotation.y = -1.25 * e;
+		doorLight.position.copy(st.openDoor.k.doorLightAt);
 		doorLight.intensity = 1.3 * e;
 	}
 	// Inside a room the city isn't drawn, so nothing in it needs to move.
@@ -1157,13 +974,13 @@ const frame = (now) => {
 			b.rotation.x = Math.sin(t * 0.9 + i) * 0.05;
 		});
 	}
+	// The view shifts so the city centers in the space beside the rail (or above the phone's
+	// card sheet), easing as the rail comes and goes.
 	{
 		const desk = innerWidth > 760,
-			railEl = $('rail'),
-			intro =
-				document.body.classList.contains('intro-on') || document.body.classList.contains('riding');
-		const wantX = intro ? 0 : desk ? -railEl.offsetWidth * 0.5 : 0,
-			wantY = intro ? 0 : desk ? 0 : railEl.offsetHeight * 0.42;
+			clear = ui.introOn || ui.riding;
+		const wantX = clear ? 0 : desk ? -ui.rail.w * 0.5 : 0,
+			wantY = clear ? 0 : desk ? 0 : ui.rail.h * 0.42;
 		vOff.x += (wantX - vOff.x) * (reduce ? 1 : 0.06);
 		vOff.y += (wantY - vOff.y) * (reduce ? 1 : 0.06);
 		const view = `${innerWidth}|${innerHeight}|${vOff.x.toFixed(2)}|${vOff.y.toFixed(2)}`;
@@ -1173,42 +990,14 @@ const frame = (now) => {
 				cm.setViewOffset(innerWidth, innerHeight, vOff.x, vOff.y, innerWidth, innerHeight)
 			);
 		}
-		if (!desk && railEl.offsetHeight !== vOff.sheet) {
-			vOff.sheet = railEl.offsetHeight;
-			document.body.style.setProperty('--sheet', vOff.sheet + 'px');
-		}
-		// The list's highlights only change when what is pointed at changes.
-		if (
-			lit.pin !== hoverPin ||
-			lit.mode !== mode ||
-			lit.pv !== roomPreview ||
-			lit.item !== hoverItem ||
-			lit.items !== roomItems
-		) {
-			Object.assign(lit, {
-				pin: hoverPin,
-				mode,
-				pv: roomPreview,
-				item: hoverItem,
-				items: roomItems
-			});
-			document
-				.querySelectorAll('#r-places .r-item')
-				.forEach((b) => b.classList.toggle('lit', hoverPin === b.dataset.id && mode === 'city'));
-			roomItems.forEach(
-				(it) =>
-					it.railBtn &&
-					it.railBtn.classList.toggle(
-						'lit',
-						(roomPreview === it || hoverItem === it) && mode === 'room'
-					)
-			);
-		}
 	}
 	if (mode === 'room') {
 		roomStep(now, dt);
 		return unchanged(roomCam, now) ? null : [roomScene, roomCam];
 	}
+	const hoverPin = ui.hoverPin,
+		focus = ui.focus,
+		previewId = ui.previewId;
 	pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
 		pin.visible = active(c);
 		const hov = hoverPin === c.id && !focus,
@@ -1232,7 +1021,7 @@ const frame = (now) => {
 		});
 	});
 	// Behind the welcome, the view turns slowly around its center.
-	if (introDrift && !reduce && !city.flying) {
+	if (st.introDrift && !reduce && !city.flying) {
 		const t = city.target(),
 			off = city.position().sub(t),
 			a = dt * 0.025,
@@ -1257,6 +1046,29 @@ const frame = (now) => {
 };
 applyState();
 
+// What the page's components can ask for (see app/state.svelte.js); rail entries for room items
+// pass their index.
+Object.assign(act, {
+	startPreview,
+	endPreview,
+	commit,
+	startRoomPreview: (i) => startRoomPreview(items()[i]),
+	endRoomPreview,
+	openItem: (i) => {
+		setRoomPreview(null);
+		clearTimeout(input.intentT);
+		focusItem(items()[i]);
+	},
+	unfocusItem,
+	leaveRoom,
+	goContact,
+	toOverview,
+	replayIntro,
+	closeWelcome,
+	brand,
+	hop
+});
+
 export {
 	frame,
 	start,
@@ -1267,21 +1079,12 @@ export {
 	replayIntro,
 	leaveRoom,
 	OV_DIR,
-	active,
 	beginRide,
 	endRide,
-	focus,
 	lens,
-	mode,
 	ride,
 	rideInto,
 	veil,
-	isMobile,
 	startPreview,
-	endPreview,
-	startRoomPreview,
-	endRoomPreview,
-	roomItems,
-	steer,
 	roomScene
 };

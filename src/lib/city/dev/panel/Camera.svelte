@@ -1,19 +1,20 @@
 <script>
 	import * as xp from '../../app/experience.js';
-	import { CONTENT } from '../../content/places.js';
+	import { CONTENT, active } from '../../content/places.js';
+	import { ui } from '../../app/state.svelte.js';
 	import { reduce } from '../../core/env.js';
 	import { reloadWith } from '../url.js';
 
 	// Where the camera is (copyable as code), moves to any place or room, and reduced motion.
-	const places = CONTENT.filter(xp.active);
+	const places = CONTENT.filter(active);
 	let place = $state('home');
 	const f = (v) => +v.toFixed(2);
 	const read = () => {
-		const inRoom = xp.mode === 'room',
+		const inRoom = ui.mode === 'room',
 			r = inRoom ? xp.room : xp.city,
 			{ p, t } = r.pose();
 		return {
-			mode: inRoom ? 'room' : document.body.classList.contains('riding') ? 'ride' : 'city',
+			mode: inRoom ? 'room' : ui.riding ? 'ride' : 'city',
 			p: [p.x, p.y, p.z].map(f),
 			t: [t.x, t.y, t.z].map(f),
 			az: f(r.cc.azimuthAngle),

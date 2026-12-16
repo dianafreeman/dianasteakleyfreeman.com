@@ -18,6 +18,13 @@ export default [
 		}
 	},
 	{
+		// Svelte modules (*.svelte.js) can use runes.
+		files: ['**/*.svelte.js'],
+		languageOptions: {
+			globals: { $state: 'readonly', $derived: 'readonly', $effect: 'readonly' }
+		}
+	},
+	{
 		ignores: ['build/', '.svelte-kit/', 'dist/']
 	}
 ];

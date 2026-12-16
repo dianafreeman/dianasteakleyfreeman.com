@@ -1,16 +1,16 @@
 <script>
 	import * as ride from '../../app/ride.js';
 	import { train } from '../../city/traffic.js';
-	import * as xp from '../../app/experience.js';
-	import { CONTENT } from '../../content/places.js';
+	import { CONTENT, active } from '../../content/places.js';
+	import { ui } from '../../app/state.svelte.js';
 
 	// Start a ride from any place, hurry the train along, and show or reset the ride offer.
-	const places = CONTENT.filter(xp.active);
+	const places = CONTENT.filter(active);
 	let from = $state('home');
 	const read = () => {
 		const c = ride.rideState();
 		return {
-			mode: xp.mode,
+			mode: ui.mode,
 			kind: c?.kind ?? null,
 			view: c?.view ?? null,
 			state: c?.state ?? null,
