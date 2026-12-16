@@ -37,11 +37,11 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 ## Backend and code
 
 - [x] Move the screenshot and ride test scripts into the repo as `npm test` (now `yarn test:city`)
-- [ ] Put real text in the city page's server-sent HTML (21 ESLint warnings: buttons and headings are empty until the script fills them)
+- [x] Put real text in the city page's server-sent HTML (21 ESLint warnings: buttons and headings are empty until the script fills them)
 - [ ] Split `src/lib/city/app/experience.js` into camera, focus, hop, rail and render-loop modules
 - [ ] Keep the ride test hooks (`rideState`, `keys`) out of production builds
 - [ ] Once the rooms carry the content, retire the pages in `src/routes/(site)/` and what only they use (`MainNav`, `Footer`, `Masonry`, Tailwind)
-- [ ] Use the `focusTrap` action (`src/lib/actions/`) for the city's dialogs, or delete it
+- [x] Use the `focusTrap` action (`src/lib/actions/`) for the city's dialogs, or delete it (deleted)
 - [ ] Fix `yarn test`: `jsdom` is missing from the dependencies, so the two form-field specs don't run
 - [ ] Storybook: config and `__templates_/` are kept, but there are no stories now. Write stories for the kept components or remove Storybook
 - [ ] Remove dependencies nothing imports: `@sveltejs/adapter-netlify`, `reading-time`, `mdsvex`
