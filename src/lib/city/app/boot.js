@@ -1,19 +1,37 @@
 import { $, reduce } from '../core/env.js';
+import { renderer, scene, camera } from '../core/renderer.js';
 import { start } from './experience.js';
 
-// The loading cover (#boot in the page) hides the city while it starts up. The first frames are
-// slow and uneven: shaders compile and textures upload as each thing is first drawn. The cover
-// lifts once frames come steadily, or after a few seconds on a device that never gets there.
+// The loading cover (#boot in the page) hides the city while it starts up. Each thing is slow the
+// first time it is drawn: its shader compiles and its geometry and textures upload. So behind the
+// cover the whole city is prepared, not just what the opening view shows; otherwise the first
+// pull-back stutters as the rest comes into view. The cover lifts once frames come steadily, or
+// after a few seconds on a device that never gets there.
 
 const MIN_FRAMES = 4, // always draw this many first
 	STEADY_MS = 60, // two frames in a row this quick count as steady
 	MAX_FRAMES = 10,
 	MAX_MS = 8000;
 
-const began = performance.now();
-let frames = 0,
-	quick = 0,
-	prev = began;
+// Draws everything once, wherever the camera is looking, shadows included.
+const drawAll = () => {
+	const culled = [];
+	scene.traverse((o) => {
+		if (!o.frustumCulled) return;
+		culled.push(o);
+		o.frustumCulled = false;
+	});
+	renderer.shadowMap.needsUpdate = true;
+	renderer.render(scene, camera);
+	culled.forEach((o) => {
+		o.frustumCulled = true;
+	});
+};
+
+let began,
+	prev,
+	frames = 0,
+	quick = 0;
 const tick = (now) => {
 	const d = now - prev;
 	prev = now;
@@ -28,4 +46,12 @@ const tick = (now) => {
 	setTimeout(() => boot.remove(), reduce ? 0 : 700);
 	start();
 };
-requestAnimationFrame(tick);
+// Shaders compile off the main thread where the browser allows it, so the bar keeps moving.
+renderer
+	.compileAsync(scene, camera)
+	.catch(() => {})
+	.then(() => {
+		drawAll();
+		began = prev = performance.now();
+		requestAnimationFrame(tick);
+	});
