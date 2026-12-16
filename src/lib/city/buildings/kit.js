@@ -166,4 +166,4 @@ const tower = (g, x, z, w, d, h, color, o = {}) => {
 	});
 };
 
-export { roofMat, twoflat, waterTower, fronts, office, officeCols, loftCols, loft, tower };
+export { roofMat, relief, twoflat, waterTower, fronts, office, officeCols, loftCols, loft, tower };

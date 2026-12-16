@@ -151,13 +151,14 @@ yarn storybook          # http://localhost:6006
 yarn build-storybook    # static build in storybook-static/
 ```
 
-| Storybook group | Builders                                       | What the city does with them                        |
-| --------------- | ---------------------------------------------- | --------------------------------------------------- |
-| City/Vehicles   | city/vehicles.js                               | city/traffic.js, app/ride.js                        |
-| City/Street     | city/street.js: person, tree, lamp, sign       | city/streetlife.js, city/scenery.js                 |
-| City/Buildings  | buildings/kit.js: two-flat, office, loft, etc. | city/scenery.js fills the districts                 |
-| City/Places     | buildings/places.js: `building`, `theatreSign` | buildings/build.js, buildings/signs.js              |
-| City/Rooms      | rooms/\*.js through rooms/index.js             | app/experience.js builds one when a door is entered |
+| Storybook group  | Builders                                       | What the city does with them                        |
+| ---------------- | ---------------------------------------------- | --------------------------------------------------- |
+| City/Vehicles    | city/vehicles.js                               | city/traffic.js, app/ride.js                        |
+| City/Street      | city/street.js: person, tree, lamp, sign       | city/streetlife.js, city/scenery.js                 |
+| City/Buildings   | buildings/kit.js: two-flat, office, loft, etc. | city/scenery.js fills the districts                 |
+| City/Skyscrapers | buildings/skyscrapers.js: `sears`, `hancock`   | city/scenery.js, at the back of downtown            |
+| City/Places      | buildings/places.js: `building`, `theatreSign` | buildings/build.js, buildings/signs.js              |
+| City/Rooms       | rooms/\*.js through rooms/index.js             | app/experience.js builds one when a door is entered |
 
 The builder modules add nothing to the scene when imported, so Storybook can load them without starting the city. The modules that do build the city (city/scenery.js, city/streetlife.js, buildings/build.js and the like) import them and add what they return to the city's list (core/parts.js). Stories sit next to their builders and render through src/lib/city/dev/stories.js on src/lib/city/dev/ModelStage.svelte, which:
 
@@ -167,6 +168,6 @@ The builder modules add nothing to the scene when imported, so Storybook can loa
 - stands the model on its floor when its group says it was built on the board (`userData.base`, 0.14);
 - draws only when something changes.
 
-Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit and the places keep the city's footprint arguments, and their stories call them at the origin.
+Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit, the skyscrapers and the places keep the city's footprint arguments, and their stories call them at the origin. The building and skyscraper stories show each model as built beside its relief version (`onBoard` in dev/stories.js; `relief` in buildings/kit.js), a prototype the city doesn't use yet.
 
 To add a model: move its builder into a module that only builds (or give it its own), have the city module place what it returns, and add a story with the city's values as args. Check the city is unchanged with `yarn test:city` and the counts in the performance record: moving code must not change the order of calls to `rnd()`, or the random layout changes with it.

@@ -1,39 +1,12 @@
 import { THREE } from '$lib/city/core/three.js';
-import { PAL, ctx } from '$lib/city/core/materials.js';
-import { stage, color, range } from '$lib/city/dev/stories.js';
+import { PAL } from '$lib/city/core/materials.js';
+import { stage, color, range, onBoard, look } from '$lib/city/dev/stories.js';
 import { fronts, loft, loftCols, office, officeCols, tower, twoflat, waterTower } from './kit.js';
 
 // The background blocks the city fills its districts with. The city picks each one's size within
 // a range and its color from a list in kit.js; the stories start in the middle of each range.
 // Which windows are lit is random, as in the city.
 
-// The kit builds on the board's surface (y = 0.14) at a footprint (x is passed to build). Each
-// story shows the building as the city has it and, beside it, with an architect's model's relief
-// (see relief in kit.js); `look` shows one or both.
-const LOOKS = ['Both', 'As built', 'Relief'];
-const onBoard = (build) => (o) => {
-	const g = new THREE.Group();
-	g.userData.base = 0.14;
-	const gap = (o.w ?? 1.5) / 2 + 0.7,
-		at = {
-			Both: [
-				[false, -gap],
-				[true, gap]
-			],
-			'As built': [[false, 0]],
-			Relief: [[true, 0]]
-		};
-	(at[o.look] || at.Both).forEach(([on, x]) => {
-		ctx.relief = on;
-		try {
-			build(g, o, x);
-		} finally {
-			ctx.relief = false;
-		}
-	});
-	return g;
-};
-const look = { look: { control: 'inline-radio', options: LOOKS } };
 const size = (w, d, h) => ({ w: range(...w), d: range(...d), h: range(...h) });
 
 export default {

@@ -1,21 +1,12 @@
 import { THREE } from '../core/three.js';
-import { C, V, pick, rnd } from '../core/env.js';
+import { pick, rnd } from '../core/env.js';
 import { parts } from '../core/parts.js';
-import {
-	PAL,
-	addWindows,
-	cyl,
-	glowMat,
-	mat,
-	rbox,
-	sceneryMats,
-	winDark,
-	winLit
-} from '../core/materials.js';
+import { PAL, mat, rbox } from '../core/materials.js';
 import { pads } from '../city/terrain.js';
 import { occupied } from '../city/lots.js';
 import { fronts, loft, loftCols, office, officeCols, tower, twoflat } from '../buildings/kit.js';
 import { lampMat, streetLamp, tree } from '../city/street.js';
+import { hancock, sears } from '../buildings/skyscrapers.js';
 
 const scenery = new THREE.Group();
 parts.add(scenery);
@@ -99,101 +90,8 @@ pads
 const sx = -8.0,
 	sz = -8.6,
 	s = 0.82;
-[
-	[5.0, 8.8, 6.4],
-	[6.8, 10.6, 8.0],
-	[3.8, 7.4, 5.2]
-].forEach((row, i) =>
-	row.forEach((h, j) => {
-		const x = sx + (j - 1) * s,
-			z = sz + (i - 1) * s;
-		rbox(s + 0.02, h, s + 0.02, mat('#3e414e'), x, 0.14, z, scenery, 0.04, true);
-		addWindows(x, z, s, s, 0.14, h, { sx: 0.1, sy: 0.24, gx: 0.2, gy: 0.36, litP: 0.42, top: 0.1 });
-	})
-);
-[
-	[sx, sz - 0.15],
-	[sx + 0.5, sz]
-].forEach(([x, z], i) => {
-	cyl(0.05, 0.06, 2.2 - i * 0.5, mat('#e9e6ef'), x, 0.14 + 10.6, z, scenery, 8);
-	const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glowMat('#ff5a4a', 2));
-	tip.position.set(x, 0.14 + 10.6 + 2.25 - i * 0.5, z);
-	scenery.add(tip);
-});
-{
-	const hx = 0.6,
-		hz = -9.6,
-		H = 9.6;
-	const geo = new THREE.CylinderGeometry(0.95 * Math.SQRT2, 1.55 * Math.SQRT2, H, 4, 1);
-	geo.rotateY(Math.PI / 4);
-	const hm = new THREE.Mesh(geo, mat('#2f3240'));
-	hm.position.set(hx, 0.14 + H / 2, hz);
-	hm.castShadow = hm.receiveShadow = true;
-	scenery.add(hm);
-	sceneryMats.add(hm.material);
-	const pts = [],
-		sections = 5;
-	const corner = (yf, sxn, szn) => {
-		const half = 1.55 + (0.95 - 1.55) * yf;
-		return V(hx + sxn * half, 0.14 + yf * H, hz + szn * half);
-	};
-	const faces = [
-		[
-			[-1, 1],
-			[1, 1]
-		],
-		[
-			[1, 1],
-			[1, -1]
-		],
-		[
-			[1, -1],
-			[-1, -1]
-		],
-		[
-			[-1, -1],
-			[-1, 1]
-		]
-	];
-	faces.forEach(([a, b]) => {
-		for (let k = 0; k < sections; k++) {
-			const y0 = k / sections,
-				y1 = (k + 1) / sections,
-				out = 1.012;
-			const A0 = corner(y0, a[0] * out, a[1] * out),
-				B0 = corner(y0, b[0] * out, b[1] * out),
-				A1 = corner(y1, a[0] * out, a[1] * out),
-				B1 = corner(y1, b[0] * out, b[1] * out);
-			pts.push(A0, B1, B0, A1, A0, B0);
-		}
-	});
-	const lines = new THREE.LineSegments(
-		new THREE.BufferGeometry().setFromPoints(pts),
-		new THREE.LineBasicMaterial({ color: C('#8d93ab') })
-	);
-	scenery.add(lines);
-	for (let y = 0.5; y < H - 0.4; y += 0.38) {
-		const half = 1.55 + (0.95 - 1.55) * (y / H) + 0.02;
-		[
-			[0, half, 0],
-			[0, -half, Math.PI],
-			[half, 0, Math.PI / 2],
-			[-half, 0, -Math.PI / 2]
-		].forEach(([dx, dz, ry]) => {
-			for (let a = -half + 0.25; a < half - 0.15; a += 0.28) {
-				const p =
-					ry === 0 || ry === Math.PI ? V(hx + a, 0.14 + y, hz + dz) : V(hx + dx, 0.14 + y, hz + a);
-				(rnd() < 0.4 ? winLit : winDark).push({ p, ry, sx: 0.1, sy: 0.2 });
-			}
-		});
-	}
-	[[-0.35], [0.35]].forEach(([dx]) => {
-		cyl(0.05, 0.07, 2.6, mat('#e9e6ef'), hx + dx, 0.14 + H, hz, scenery, 8);
-		const tip = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), glowMat('#ff5a4a', 2));
-		tip.position.set(hx + dx, 0.14 + H + 2.65, hz);
-		scenery.add(tip);
-	});
-}
+sears(scenery, sx, sz, { s });
+hancock(scenery, 0.6, -9.6);
 [
 	[-10.4, -11.2, 1.4, 1.4, 5.2, PAL.blue],
 	[-10.6, -6.2, 1.3, 1.6, 3.6, PAL.lav],
