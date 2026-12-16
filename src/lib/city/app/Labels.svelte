@@ -6,7 +6,8 @@
 
 	// Each open place's name sign, anchored just above its building (or its rooftop sign) and kept
 	// in #labels (ui/CityUI.svelte), which hides them inside a room and behind the welcome. A sign
-	// shows while its place is pointed at in the scene, and clicking it goes in.
+	// shows while its place is pointed at in the scene, and clicking it goes in. Only that sign
+	// follows the camera each frame (autoRender); the others are placed once, out of sight.
 	const into = document.getElementById('labels');
 	const places = CONTENT.filter(active).map((c) => {
 		const k = contentGroups.get(c.id);
@@ -15,7 +16,7 @@
 </script>
 
 {#each places as { c, at } (c.id)}
-	<HTML position={at} portal={into}>
+	<HTML position={at} portal={into} autoRender={ui.hoverPin === c.id}>
 		<button
 			type="button"
 			class="sign"
