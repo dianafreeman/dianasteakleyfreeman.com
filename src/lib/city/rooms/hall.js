@@ -43,7 +43,7 @@ const hallRoom = (g, entries) => {
 			rbox(0.62, 0.5, 0.12, seat, x, 0.08 * r + 0.3, z + 0.24, g, 0.05);
 		}
 	}
-	const sp = new THREE.SpotLight(C('#fff1d6'), 1.6, 16, 0.42, 0.6, 1.5);
+	const sp = new THREE.SpotLight(C('#fff1d6'), 38, 16, 0.42, 0.6, 1.5);
 	sp.position.set(1.5, 4.8, 3);
 	sp.target.position.set(0.6, 0.6, -1.9);
 	g.add(sp, sp.target);

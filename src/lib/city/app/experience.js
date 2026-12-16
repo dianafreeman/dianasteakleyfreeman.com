@@ -309,8 +309,8 @@ roomControls.minDistance = 9;
 roomControls.maxDistance = 19;
 roomControls.rotateSpeed = 0.45;
 roomControls.target.set(0, 1.1, 0);
-roomScene.add(new THREE.HemisphereLight(C('#ffe9d2'), C('#4a3a40'), 0.6));
-const roomKey = new THREE.DirectionalLight(C('#ffe4c4'), 0.9);
+roomScene.add(new THREE.HemisphereLight(C('#ffe9d2'), C('#4a3a40'), 1.88));
+const roomKey = new THREE.DirectionalLight(C('#ffe4c4'), 2.83);
 roomKey.position.set(7, 11, 8);
 roomKey.castShadow = true;
 roomKey.shadow.mapSize.set(2048, 2048);
@@ -1144,14 +1144,15 @@ const placeLabel = (el, p) => {
 	el.style.display = '';
 	el.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
 };
-const clock = new THREE.Clock();
+const timer = new THREE.Timer();
 const vOff = { x: 0, y: 0 };
 // Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
 // traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
 let shadowTick = 0,
 	shadowMode = null;
 const loop = (now) => {
-	const dt = Math.min(clock.getDelta(), 0.05);
+	timer.update(now);
+	const dt = Math.min(timer.getDelta(), 0.05);
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
 	shadowMode = mode;
 	if (tween) {
@@ -1170,7 +1171,7 @@ const loop = (now) => {
 			e = ease(t);
 		openDoor.k.hinge.rotation.y = -1.25 * e;
 		doorLight.position.copy(openDoor.k.doorLightAt);
-		doorLight.intensity = 1.6 * e;
+		doorLight.intensity = 1.3 * e;
 	}
 	if (!reduce) {
 		stepMovers(dt, canMove);
@@ -1254,7 +1255,7 @@ const loop = (now) => {
 		}
 		const v = (isNeon ? (hov ? 3.2 : 2.0) : hov ? base * 1.45 : base) * f;
 		neon.color.setRGB(v, v, v);
-		if (glowL) glowL.intensity = (hov ? 1.6 : 0.9) * f;
+		if (glowL) glowL.intensity = (hov ? 1.0 : 0.55) * f;
 		const fl = contentGroups.get(c.id).g.userData.flag;
 		if (fl && !reduce) fl.rotation.y = Math.sin(now * 0.002) * 0.25;
 		const step = Math.floor(now / (hov ? 90 : 160));

@@ -8,7 +8,7 @@ const textTex = (w, h, draw) => {
 	const g = c.getContext('2d');
 	draw(g, w, h);
 	const t = new THREE.CanvasTexture(c);
-	t.encoding = THREE.sRGBEncoding;
+	t.colorSpace = THREE.SRGBColorSpace;
 	t.anisotropy = 8;
 	return t;
 };

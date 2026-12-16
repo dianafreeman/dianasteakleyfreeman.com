@@ -9,7 +9,7 @@ const canvasTex = (draw, size = 512, color = true) => {
 	const t = new THREE.CanvasTexture(c);
 	t.wrapS = t.wrapT = THREE.RepeatWrapping;
 	t.anisotropy = 8;
-	if (color) t.encoding = THREE.sRGBEncoding;
+	if (color) t.colorSpace = THREE.SRGBColorSpace;
 	return t;
 };
 const speckle = (g, S, n, a) => {
@@ -143,10 +143,48 @@ const TEX = {
 	paving: pavingPair(),
 	asphalt: asphaltPair()
 };
-Object.values(TEX).forEach((t) => {
+// Relief is drawn as a height picture (white high, black low) and turned into a normal map here.
+// A normal map keeps the same depth at any zoom, which a bump map no longer does. bs is the depth
+// of the relief in world units; texture coordinates are world position times rep (see worldUV).
+const normalFromHeight = (height, bs, rep) => {
+	const src = height.image,
+		S = src.width,
+		h = src.getContext('2d').getImageData(0, 0, S, S).data,
+		at = (x, y) => h[(((y + S) % S) * S + ((x + S) % S)) * 4] / 255,
+		slope = (bs * rep * S) / 2;
+	return canvasTex(
+		(g) => {
+			const img = g.createImageData(S, S),
+				d = img.data;
+			for (let y = 0; y < S; y++)
+				for (let x = 0; x < S; x++) {
+					// The picture's rows run downward and the texture's v runs upward.
+					const nx = -(at(x + 1, y) - at(x - 1, y)) * slope,
+						ny = -(at(x, y - 1) - at(x, y + 1)) * slope,
+						l = Math.hypot(nx, ny, 1),
+						i = (y * S + x) * 4;
+					d[i] = (nx / l / 2 + 0.5) * 255;
+					d[i + 1] = (ny / l / 2 + 0.5) * 255;
+					d[i + 2] = (1 / l / 2 + 0.5) * 255;
+					d[i + 3] = 255;
+				}
+			g.putImageData(img, 0, 0);
+		},
+		S,
+		false
+	);
+};
+// Finishes a texture set ({ map, bump, rep, bs }) before it goes into TEX: sets how often it
+// repeats and swaps its height picture for a normal map.
+const finishTex = (t) => {
 	t.map.repeat.set(t.rep, t.rep);
-	if (t.bump) t.bump.repeat.set(t.rep, t.rep);
-});
+	if (!t.bump) return t;
+	t.normal = normalFromHeight(t.bump, t.bs, t.rep);
+	t.normal.repeat.set(t.rep, t.rep);
+	t.bump.dispose();
+	return t;
+};
+Object.values(TEX).forEach(finishTex);
 const mats = new Map();
 const ctx = { ownMats: false };
 const makeMat = (hex, o) => {
@@ -154,16 +192,18 @@ const makeMat = (hex, o) => {
 	const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
 	if (tex && TEX[tex]) {
 		p.map = TEX[tex].map;
-		if (TEX[tex].bump) {
-			p.bumpMap = TEX[tex].bump;
-			p.bumpScale = TEX[tex].bs;
-		}
+		if (TEX[tex].normal) p.normalMap = TEX[tex].normal;
 	}
 	return new THREE.MeshStandardMaterial(p);
 };
 const mat = (hex, o = {}) => {
 	if (ctx.ownMats) return makeMat(hex, o);
-	const key = hex + JSON.stringify(o);
+	// Textures in the options are keyed by id; serialising one whole would read back its pixels.
+	const key =
+		hex +
+		Object.keys(o)
+			.map((k) => k + ':' + (o[k]?.uuid ?? JSON.stringify(o[k])))
+			.join('|');
 	if (!mats.has(key)) mats.set(key, makeMat(hex, o));
 	return mats.get(key);
 };
@@ -303,6 +343,7 @@ export {
 	pavingPair,
 	asphaltPair,
 	TEX,
+	finishTex,
 	mats,
 	ctx,
 	makeMat,

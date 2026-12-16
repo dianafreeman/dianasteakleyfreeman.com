@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C, rnd } from '../core/env.js';
-import { TEX, canvasTex, cyl, mat, rbox, speckle } from '../core/materials.js';
+import { TEX, canvasTex, cyl, finishTex, mat, rbox, speckle } from '../core/materials.js';
 import { glowPlane, skylineTex } from '../rooms/textures.js';
 
 const shell = (g, floorHex, floorTex, wallHex, wallTex) => {
@@ -31,8 +31,10 @@ const plant = (g, x, z, s = 1) => {
 		g.add(b);
 	});
 };
+// i is how bright the lamp looks for its reach; the light's own intensity (candela) grows with the
+// square of the reach, so a lamp that reaches further isn't dimmer over its range.
 const lampLight = (g, x, y, z, i = 0.9, dist = 6) => {
-	const l = new THREE.PointLight(C('#ffcf8f'), i, dist, 2);
+	const l = new THREE.PointLight(C('#ffcf8f'), i * dist * dist * 0.155, dist, 2);
 	l.position.set(x, y, z);
 	g.add(l);
 	return l;
@@ -72,15 +74,12 @@ TEX.planks = (() => {
 			}
 		}
 	};
-	const t = {
+	return finishTex({
 		map: canvasTex(draw(false)),
 		bump: canvasTex(draw(true), 512, false),
 		rep: 0.45,
 		bs: 0.01
-	};
-	t.map.repeat.set(t.rep, t.rep);
-	t.bump.repeat.set(t.rep, t.rep);
-	return t;
+	});
 })();
 TEX.plaster = (() => {
 	const t = {
@@ -103,8 +102,7 @@ TEX.plaster = (() => {
 		rep: 0.4,
 		bs: 0
 	};
-	t.map.repeat.set(t.rep, t.rep);
-	return t;
+	return finishTex(t);
 })();
 
 export { shell, windowOnLeft, plant, lampLight, roomCtx, itemGroup };

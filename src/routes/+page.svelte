@@ -12,7 +12,10 @@
 			Promise.all(fonts.map((f) => document.fonts.load(f))).catch(() => {}),
 			new Promise((r) => setTimeout(r, 2500))
 		]);
-		import('$lib/city/main.js');
+		import('$lib/city/main.js').catch((e) => {
+			document.getElementById('boot')?.classList.add('failed');
+			throw e;
+		});
 	});
 </script>
 
@@ -27,6 +30,7 @@
 	<p class="boot-name">Diana Steakley-Freeman</p>
 	<div class="boot-bar" aria-hidden="true"><span></span></div>
 	<p class="boot-note">Building the city…</p>
+	<p class="boot-note boot-fail">The city couldn’t load. Reload the page to try again.</p>
 	<noscript><p class="boot-note">This page needs JavaScript to show the city.</p></noscript>
 </div>
 <div id="stage" aria-hidden="true"></div>

@@ -8,8 +8,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP));
 renderer.shadowMap.enabled = true;
 // The loop asks for a fresh shadow map when it wants one (see shadowTick in app/experience.js).
 renderer.shadowMap.autoUpdate = false;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 $('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -25,15 +24,15 @@ const scene = new THREE.Scene();
 	g.fillStyle = gr;
 	g.fillRect(0, 0, 4, 256);
 	const t = new THREE.CanvasTexture(c);
-	t.encoding = THREE.sRGBEncoding;
+	t.colorSpace = THREE.SRGBColorSpace;
 	scene.background = t;
 }
 const camera = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 1, 400);
 camera.position.set(-4.1, 52.9, 65.6);
 
-const sky = new THREE.HemisphereLight(C('#b9c6ff'), C('#3a2f3c'), 0.55);
+const sky = new THREE.HemisphereLight(C('#b9c6ff'), C('#3a2f3c'), 1.73);
 scene.add(sky);
-const sun = new THREE.DirectionalLight(C('#ffd9b0'), 1.7);
+const sun = new THREE.DirectionalLight(C('#ffd9b0'), 5.34);
 sun.position.set(-22.6, 26, 14);
 sun.target.position.set(-4.6, 0, 0);
 scene.add(sun.target);
@@ -43,7 +42,7 @@ Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, n
 sun.shadow.bias = -0.0008;
 sun.shadow.normalBias = 0.045;
 scene.add(sun);
-const fill = new THREE.DirectionalLight(C('#7f8fd0'), 1.06);
+const fill = new THREE.DirectionalLight(C('#7f8fd0'), 3.33);
 fill.position.set(16, 12, -10);
 scene.add(fill);
 

@@ -7,7 +7,7 @@ const labelTex = (W, H, draw) => {
 	const g2 = cv.getContext('2d');
 	draw(g2, W, H);
 	const t = new THREE.CanvasTexture(cv);
-	t.encoding = THREE.sRGBEncoding;
+	t.colorSpace = THREE.SRGBColorSpace;
 	t.anisotropy = 8;
 	return t;
 };

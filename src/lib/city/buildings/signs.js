@@ -43,7 +43,7 @@ const neonTex = (word, col) => {
 	pass(12, col, 22);
 	pass(5, '#ffffff', 0);
 	const t = new THREE.CanvasTexture(c);
-	t.encoding = THREE.sRGBEncoding;
+	t.colorSpace = THREE.SRGBColorSpace;
 	t.anisotropy = 8;
 	return t;
 };
@@ -58,7 +58,7 @@ CONTENT.forEach((c) => {
 	if (c.stage !== 'launch') return;
 	const spot = new THREE.SpotLight(
 		C('#ffe2b8'),
-		c.kind === 'twoflat' ? 0.9 : 1.6,
+		c.kind === 'twoflat' ? 16 : 29,
 		14,
 		0.42,
 		0.65,
@@ -117,7 +117,7 @@ CONTENT.forEach((c) => {
 	[H / 2 - 0.25, -H / 2 + 0.25].forEach((y) =>
 		rbox(0.05, 0.05, 0.3, mat('#2f3346'), 0, y, -T / 2 - 0.14, g, 0.01)
 	);
-	const glowL = new THREE.PointLight(C(col), 0.9, 3.2, 2);
+	const glowL = new THREE.PointLight(C(col), 0.55, 3.2, 2);
 	glowL.position.set(0, 0, 0.45);
 	g.add(glowL);
 	k.signTop = V(g.position.x, g.position.y + H / 2 + 0.3, g.position.z);

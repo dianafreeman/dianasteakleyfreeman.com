@@ -7,8 +7,8 @@ import { roomScene } from '../app/experience.js';
 
 // Development panel for the city's lighting and filters. Opens with ?tune; values persist in this browser
 // until Reset. "Copy values" puts them on the clipboard to paste back into the code.
-const KEY = 'dsf-tune';
-const hex = (c) => '#' + c.clone().convertLinearToSRGB().getHexString();
+const KEY = 'dsf-tune-2';
+const hex = (c) => '#' + c.getHexString();
 const base = { detail: litDetailMat.color.clone(), plain: litPlainMat.color.clone() };
 const TONES = {
 	None: THREE.NoToneMapping,
@@ -35,7 +35,7 @@ const GROUPS = [
 				id: 'sky',
 				label: 'Sky light',
 				min: 0,
-				max: 2,
+				max: 6,
 				get: () => sky.intensity,
 				set: (v) => {
 					sky.intensity = v;
@@ -59,7 +59,7 @@ const GROUPS = [
 				id: 'sun',
 				label: 'Sun',
 				min: 0,
-				max: 3,
+				max: 10,
 				get: () => sun.intensity,
 				set: (v) => {
 					sun.intensity = v;
@@ -76,7 +76,7 @@ const GROUPS = [
 				id: 'fill',
 				label: 'Fill',
 				min: 0,
-				max: 2,
+				max: 6,
 				get: () => fill.intensity,
 				set: (v) => {
 					fill.intensity = v;

@@ -2513,6 +2513,14 @@ body.has-pedals .ride-stop {
 	background: #ffd9a0;
 	animation: boot-slide 1.3s ease-in-out infinite;
 }
+.boot-fail,
+.boot.failed .boot-bar,
+.boot.failed .boot-note:not(.boot-fail) {
+	display: none;
+}
+.boot.failed .boot-fail {
+	display: block;
+}
 @keyframes boot-slide {
 	0% {
 		transform: translateX(-110%);

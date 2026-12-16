@@ -329,7 +329,7 @@ const buildContent = (c) => {
 	knob.position.set(0.36, 0.36, 0.04);
 	hinge.add(knob);
 	if (c.kind === 'twoflat') {
-		const pl = new THREE.PointLight(C('#ffc977'), 0.7, 2.6, 2);
+		const pl = new THREE.PointLight(C('#ffc977'), 0.25, 2.6, 2);
 		pl.position.set(doorX, doorY + 1.15, doorZ + 0.35);
 		g.add(pl);
 	}
