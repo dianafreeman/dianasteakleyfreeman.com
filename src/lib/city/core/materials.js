@@ -186,11 +186,11 @@ const finishTex = (t) => {
 };
 Object.values(TEX).forEach(finishTex);
 
-// A faint grain for flat surfaces with relief (ctx.relief), like the painted card or plaster of an
-// architect's model: soft mottling about a tenth of a unit across, with a fine speckle for close
-// views. One small texture shared by every material that uses it, read once per pixel, with no
-// normal map. Drawn from a fixed hash rather than rnd(), and only when first asked for, so it
-// can't shift the city's layout. Values are linear, 0.94 to 1, so colors barely darken.
+// A grain for flat surfaces with relief (ctx.relief), like the painted card or plaster of an
+// architect's model: broad mottling about a quarter of a unit across, finer mottling under it,
+// and a speckle for close views. One small texture shared by every material that uses it, read
+// once per pixel, with no normal map. Drawn from a fixed hash rather than rnd(), and only when
+// first asked for, so it can't shift the city's layout. Values are linear, 0.8 to 1.
 const grainTex = () =>
 	canvasTex(
 		(g, S) => {
@@ -198,28 +198,32 @@ const grainTex = () =>
 				const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 				return v - Math.floor(v);
 			};
-			// Smooth noise on a coarse grid (wrapping, so the tile repeats without a seam).
-			const CELL = 16,
-				N = S / CELL,
-				smooth = (x, y) => {
-					const gx = x / CELL,
-						gy = y / CELL,
-						x0 = Math.floor(gx),
-						y0 = Math.floor(gy),
-						fx = gx - x0,
-						fy = gy - y0,
-						at = (i, j) => hash((((x0 + i) % N) + N) % N, (((y0 + j) % N) + N) % N),
-						sx = fx * fx * (3 - 2 * fx),
-						sy = fy * fy * (3 - 2 * fy);
-					const a = at(0, 0) + (at(1, 0) - at(0, 0)) * sx,
-						b = at(0, 1) + (at(1, 1) - at(0, 1)) * sx;
-					return a + (b - a) * sy;
-				};
+			// Smooth noise on a grid of cells (wrapping, so the tile repeats without a seam).
+			const smooth = (x, y, CELL) => {
+				const N = S / CELL,
+					gx = x / CELL,
+					gy = y / CELL,
+					x0 = Math.floor(gx),
+					y0 = Math.floor(gy),
+					fx = gx - x0,
+					fy = gy - y0,
+					// Offset by the cell size, so each scale gets its own pattern.
+					at = (i, j) => hash(((((x0 + i) % N) + N) % N) + CELL * 7.3, (((y0 + j) % N) + N) % N),
+					sx = fx * fx * (3 - 2 * fx),
+					sy = fy * fy * (3 - 2 * fy);
+				const a = at(0, 0) + (at(1, 0) - at(0, 0)) * sx,
+					b = at(0, 1) + (at(1, 1) - at(0, 1)) * sx;
+				return a + (b - a) * sy;
+			};
 			const img = g.createImageData(S, S),
 				d = img.data;
 			for (let y = 0; y < S; y++)
 				for (let x = 0; x < S; x++) {
-					const v = 0.94 + smooth(x, y) * 0.04 + hash(x + 0.5, y + 0.5) * 0.02,
+					const v =
+							0.8 +
+							smooth(x, y, 64) * 0.1 +
+							smooth(x, y, 16) * 0.06 +
+							hash(x + 0.5, y + 0.5) * 0.04,
 						i = (y * S + x) * 4;
 					d[i] = d[i + 1] = d[i + 2] = Math.round(v * 255);
 					d[i + 3] = 255;
@@ -297,8 +301,11 @@ const soften = (r) => Math.max(r * 1.5, 0.025);
 // Small pieces get a single bevel instead of a two-step curve: a third of the triangles, and at
 // their size on screen the difference doesn't show.
 const cornerSteps = (w, h, d) => (Math.min(w, h, d) >= 0.5 ? 2 : 1);
+// With relief (ctx.relief), edges are crisp, as on a cut model: a hairline bevel that still
+// catches the light, in one step whatever the size asks for.
 const rgeo = (w, h, d, r) => {
-	const k = [w, h, d, r].map((n) => n.toFixed(2)).join('|');
+	const crisp = ctx.relief,
+		k = (crisp ? 'crisp|' : '') + [w, h, d, r].map((n) => n.toFixed(2)).join('|');
 	if (!geoCache.has(k))
 		geoCache.set(
 			k,
@@ -308,8 +315,8 @@ const rgeo = (w, h, d, r) => {
 							w,
 							h,
 							d,
-							cornerSteps(w, h, d),
-							Math.min(soften(r), w / 2.2, h / 2.2, d / 2.2)
+							crisp ? 1 : cornerSteps(w, h, d),
+							Math.min(crisp ? 0.006 : soften(r), w / 2.2, h / 2.2, d / 2.2)
 						)
 					: new THREE.BoxGeometry(w, h, d)
 			)
