@@ -1,7 +1,7 @@
 <script>
-	import { GROUPS, save, reset, copyText } from '../look.js';
+	import { GROUPS, PRESETS, applyPreset, save, reset, copyText } from '../look.js';
 
-	// The city's lighting, glow and filters (dev/look.js).
+	// The city's lighting, glow, surfaces and filters, and whole-look presets (dev/look.js).
 	const CONTROLS = GROUPS.flatMap(([, list]) => list);
 	const current = () => Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
 	let v = $state(current());
@@ -23,6 +23,20 @@
 	};
 </script>
 
+<label class="field"
+	><span>Preset</span>
+	<select
+		value=""
+		onchange={(e) => {
+			applyPreset(e.currentTarget.value);
+			v = current();
+			e.currentTarget.value = '';
+		}}
+	>
+		<option value="" disabled>Apply a look…</option>
+		{#each Object.keys(PRESETS) as p (p)}<option value={p}>{p}</option>{/each}
+	</select></label
+>
 {#each GROUPS as [title, list] (title)}
 	<h4>{title}</h4>
 	{#each list as c (c.id)}

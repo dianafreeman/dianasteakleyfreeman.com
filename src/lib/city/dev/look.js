@@ -5,9 +5,11 @@ import { glowMats } from '../core/materials.js';
 import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
 import { HL, repaint } from '../app/highlight.js';
+import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
-// The dev panel's Look section: the city's lighting, glow and filters. Values persist in this
-// browser until Reset; "Copy values" puts them on the clipboard to paste back into the code.
+// The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
+// set them all at once. Values persist in this browser until Reset; "Copy values" puts them on the
+// clipboard to paste back into the code.
 const KEY = 'dsf-tune-2';
 const hex = (c) => '#' + c.getHexString();
 const base = { detail: litDetailMat.color.clone(), plain: litPlainMat.color.clone() };
@@ -16,7 +18,9 @@ const TONES = {
 	Linear: THREE.LinearToneMapping,
 	Reinhard: THREE.ReinhardToneMapping,
 	Cineon: THREE.CineonToneMapping,
-	ACES: THREE.ACESFilmicToneMapping
+	ACES: THREE.ACESFilmicToneMapping,
+	AgX: THREE.AgXToneMapping,
+	Neutral: THREE.NeutralToneMapping
 };
 const recompile = () =>
 	[scene, roomScene].forEach((s) =>
@@ -130,6 +134,19 @@ const GROUPS = [
 		]
 	],
 	[
+		'Surfaces',
+		[
+			{
+				id: 'surface',
+				label: 'Buildings and streets',
+				options: SURFACES,
+				get: surfaceNow,
+				set: setSurface
+			},
+			{ id: 'glass', label: 'Window glass', options: GLASS, get: glassNow, set: setGlass }
+		]
+	],
+	[
 		'Highlight',
 		[
 			{
@@ -194,6 +211,33 @@ const GROUPS = [
 ];
 const CONTROLS = GROUPS.flatMap(([, list]) => list);
 const defaults = Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
+
+// Whole looks to compare. Each starts from the city as built (Night) and changes what it lists.
+const PRESETS = {
+	Night: {},
+	// The lighting before night became the default.
+	Evening: { sky: 1.73, sun: 5.34, fill: 3.33, windows: 0.81 },
+	// A toy photographed on a table: bright soft light, moulded plastic, frosted windows.
+	Toy: {
+		sky: 2.2,
+		skyTop: '#dfe6ff',
+		skyGround: '#5a4a44',
+		sun: 4.5,
+		sunColor: '#fff0dc',
+		fill: 1.8,
+		windows: 0.9,
+		darkWin: '#6f7a9c',
+		surface: 'Plastic',
+		glass: 'Frosted',
+		tone: 'AgX',
+		exposure: 1.15
+	}
+};
+const applyPreset = (name) => {
+	const v = { ...defaults, ...PRESETS[name] };
+	CONTROLS.forEach((c) => c.set(v[c.id]));
+	save();
+};
 const values = () => Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
 const save = () => localStorage.setItem(KEY, JSON.stringify(values()));
 const reset = () => {
@@ -208,4 +252,4 @@ CONTROLS.forEach((c) => {
 	if (c.id in saved) c.set(saved[c.id]);
 });
 
-export { GROUPS, save, reset, copyText };
+export { GROUPS, PRESETS, applyPreset, save, reset, copyText };
