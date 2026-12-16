@@ -10,6 +10,7 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] City Hall feedback: use `FeedbackForm`, which no page uses yet (`/feedback` says "Coming soon!")
 - [ ] City Hall accessibility: wire up `SettingsStore` (dyslexia font, light and dark mode) with `ToggleSwitch` and the OpenDyslexic fonts in `static/fonts/`
 - [ ] City Hall privacy: show the privacy policy (`src/content/privacy-policy.md`)
+- [x] A loading screen of some kind (the city staggers a little while it loads)
 - [ ] Write the About content (Home room and `/about`, which still says "Coming soon!")
 - [ ] Add more resources
 - [ ] Item-specific consent for Google Analytics, which now also runs on the city page
@@ -24,6 +25,8 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Decide whether to keep the bloom pass
 - [ ] Style the root error page (a broken in-site link shows it without the site's styles)
 - [ ] Blurred lazy loading of images on the site pages
+- [ ] cars drive through the bridges -- they should bump up a little bit
+- [ ] design
 
 ## Backend and code
 

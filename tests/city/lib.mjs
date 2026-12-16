@@ -73,6 +73,7 @@ export const open = async (browser, view, { perf = true } = {}) => {
 	});
 	await page.goto(URL + (perf ? '?perf' : ''), { timeout: 90000 });
 	await page.waitForSelector('#r-places .r-item', { state: 'attached', timeout: 90000 });
+	await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 60000 });
 	await page.waitForFunction(() => !document.body.classList.contains('intro-on'), null, {
 		timeout: 120000
 	});

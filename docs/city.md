@@ -52,6 +52,7 @@ Rules:
 - Desktop: left rail. Hovering (with a 170 ms intent delay) or focusing an item glides the camera to a preview pose for that building, defined per building in `PV` in experience.js. Leaving the rail returns the camera. Clicking a building in the scene focuses it the same way, and that focus stays until the visitor clicks empty ground, presses Escape or asks for the whole city. While a building is focused, the arrow keys (or the arrow pad under the scene) hop to the nearest place in that direction on screen. Clicking commits: the camera flies to the door, the door opens, and the visitor goes inside. Inside, the rail lists the room's contents. Hovering an item frames it, and clicking opens it. Workshop monitors grow into a full page.
 - Phone (≤ 760 px): the rail becomes a bottom sheet of swipeable cards. The centered card drives the camera (src/lib/city/ui/mobile.js), and the first card returns to the wide view. Tapping a card enters. The city only rotates (no pan or zoom, fixed tilt). The arrow pad sits above the card sheet whenever a place is centered. Rooms use one composed shot (no orbit), and every item opens as a page that grows out of the object.
 - First visit: theatrical intro. It opens close on Diana's lit window, then pulls back to the whole city. localStorage `dsf-welcomed` skips it on return.
+- Loading: a cover (`#boot` in src/routes/+page.svelte) is up from the first paint. The page waits for the web fonts (signs are drawn to canvases with them), then loads the city; src/lib/city/app/boot.js lifts the cover once frames come steadily (or after 10 frames or 8 seconds) and only then starts the intro.
 
 ## Known debts (fix opportunistically, not all at once)
 
@@ -92,10 +93,11 @@ Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `wi
 
 ### Performance record
 
-Per frame, desktop overview, including the shadow pass. Removing post-processing barely moves these counts; what it saves is about 13 full-screen passes a frame, which they don't show.
+Per frame, desktop overview, including the shadow pass. Removing post-processing barely moves these counts; what it saves is about 13 full-screen passes a frame, which they don't show. From the last row on, the shadow pass runs every other frame, so there are two figures: a frame with the shadow pass and one without.
 
-| When                                        | Draw calls | Triangles | Geometries | Room draw calls |
-| ------------------------------------------- | ---------- | --------- | ---------- | --------------- |
-| Three.js 0.128, before any performance work | 3,429      | 860,462   | 873        | 533             |
-| Bloom and post-processing removed           | 3,416      | 860,916   | 872        | 519             |
-| Meshes merged by material (core/merge.js)   | 934        | 862,320   | 447        | 519             |
+| When                                        | Draw calls | Triangles          | Geometries | Room draw calls |
+| ------------------------------------------- | ---------- | ------------------ | ---------- | --------------- |
+| Three.js 0.128, before any performance work | 3,429      | 860,462            | 873        | 533             |
+| Bloom and post-processing removed           | 3,416      | 860,916            | 872        | 519             |
+| Meshes merged by material (core/merge.js)   | 934        | 862,320            | 447        | 519             |
+| One door light, shadows every other frame   | 932 or 577 | 431,568 or 266,228 | 447        | 519             |

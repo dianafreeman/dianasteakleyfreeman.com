@@ -2464,3 +2464,70 @@ body.has-pedals .ride-stop {
 		bottom: calc(180px + env(safe-area-inset-bottom));
 	}
 }
+
+/* Loading cover: up from the first paint until app/boot.js lifts it. */
+.boot {
+	position: fixed;
+	inset: 0;
+	z-index: 60;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	padding: 24px;
+	background: linear-gradient(#182344 0%, #34447a 55%, #8a9bc7 100%);
+	color: #fff;
+	text-align: center;
+	transition: opacity 0.6s ease;
+}
+.boot.out {
+	opacity: 0;
+	pointer-events: none;
+}
+.boot-name {
+	margin: 0;
+	font:
+		600 clamp(22px, 4vw, 30px) / 1.2 'Instrument Sans',
+		system-ui,
+		sans-serif;
+	letter-spacing: -0.01em;
+}
+.boot-note {
+	margin: 0;
+	font-size: 14px;
+	color: #c8d0ea;
+}
+.boot-bar {
+	width: min(220px, 60vw);
+	height: 3px;
+	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.18);
+	overflow: hidden;
+}
+.boot-bar span {
+	display: block;
+	width: 40%;
+	height: 100%;
+	border-radius: 3px;
+	background: #ffd9a0;
+	animation: boot-slide 1.3s ease-in-out infinite;
+}
+@keyframes boot-slide {
+	0% {
+		transform: translateX(-110%);
+	}
+	100% {
+		transform: translateX(260%);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.boot {
+		transition: none;
+	}
+	.boot-bar span {
+		animation: none;
+		width: 100%;
+		opacity: 0.6;
+	}
+}

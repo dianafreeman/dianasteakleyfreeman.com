@@ -28,6 +28,7 @@ import './rooms/index.js';
 import './app/experience.js';
 import './app/ride.js';
 import './ui/mobile.js';
+import './app/boot.js';
 // Development only: ?tune opens the look-tuning panel, ?perf exposes window.__city (see dev/probe.js).
 const flags = new URLSearchParams(location.search);
 if (flags.has('tune')) import('./ui/tuner.js');

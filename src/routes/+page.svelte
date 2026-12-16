@@ -3,7 +3,15 @@
 	import '$lib/city/styles/app.css';
 
 	// The city builds itself as a side effect of importing its modules, against the markup below.
-	onMount(() => {
+	// Its signs are drawn to canvases as it builds, so the fonts need to be in first; a slow font
+	// server only holds it up briefly. The #boot cover stays up until app/boot.js lifts it.
+	onMount(async () => {
+		document.body.classList.add('booting');
+		const fonts = ["700 20px 'Instrument Sans'", "600 20px 'Instrument Sans'", '600 20px Fraunces'];
+		await Promise.race([
+			Promise.all(fonts.map((f) => document.fonts.load(f))).catch(() => {}),
+			new Promise((r) => setTimeout(r, 2500))
+		]);
 		import('$lib/city/main.js');
 	});
 </script>
@@ -15,6 +23,12 @@
 	/>
 </svelte:head>
 
+<div class="boot" id="boot" role="status">
+	<p class="boot-name">Diana Steakley-Freeman</p>
+	<div class="boot-bar" aria-hidden="true"><span></span></div>
+	<p class="boot-note">Building the city…</p>
+	<noscript><p class="boot-note">This page needs JavaScript to show the city.</p></noscript>
+</div>
 <div id="stage" aria-hidden="true"></div>
 <aside class="rail" id="rail" aria-label="Site navigation">
 	<div class="r-top">
