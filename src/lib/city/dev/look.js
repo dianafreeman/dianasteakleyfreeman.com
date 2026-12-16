@@ -4,7 +4,7 @@ import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
 import { glowMats } from '../core/materials.js';
 import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
-import { HL, repaint } from '../app/highlight.js';
+import { HL, NIGHT, repaint } from '../app/highlight.js';
 import { TILT, setTilt } from './tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
@@ -204,6 +204,39 @@ const GROUPS = [
 				get: () => HL.spot,
 				set: (v) => {
 					HL.spot = v;
+					repaint();
+				}
+			},
+			{
+				id: 'hlNight',
+				label: 'Night while looking',
+				min: 0,
+				max: 1,
+				get: () => HL.night,
+				set: (v) => {
+					HL.night = v;
+					repaint();
+				}
+			},
+			{
+				id: 'hlNightSpot',
+				label: 'Spotlight at night',
+				min: 1,
+				max: 8,
+				get: () => HL.nightSpot,
+				set: (v) => {
+					HL.nightSpot = v;
+					repaint();
+				}
+			},
+			{
+				id: 'hlSkyBehind',
+				label: 'Sky behind, at night',
+				min: 0,
+				max: 1,
+				get: () => NIGHT.background,
+				set: (v) => {
+					NIGHT.background = v;
 					repaint();
 				}
 			},

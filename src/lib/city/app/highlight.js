@@ -1,42 +1,89 @@
 import { C, reduce } from '../core/env.js';
+import { fill, scene, sky, sun } from '../core/renderer.js';
 import { contentGroups } from '../buildings/build.js';
+import { litDetailMat, litPlainMat } from '../city/windows.js';
 import { ui } from './state.svelte.js';
 
-// A highlighted place (pointed at, in view, or being entered) is lit like a stage: its spotlight
-// (buildings/signs.js) brightens and warms, and the building brightens in its own colors through
-// its own copies of its materials (buildings/build.js). Both fade in and out, or switch at once
-// with reduced motion. The dev panel's Look section tunes these values.
+// The whole city is seen at evening. A highlighted place (pointed at, in view, or being entered)
+// is lit up: its spotlight (buildings/signs.js) brightens, and the building brightens in its own
+// colors through its own copies of its materials (buildings/build.js), not with a tint. While a
+// place is being looked at (clicked, tapped or chosen in the rail, not just pointed at), night
+// falls on the rest of the city: the sky light goes out, the sun sinks and the lit windows
+// brighten, while lamps and neon keep their light, so the building in view is what is lit. All of
+// it fades in and out, or switches at once with reduced motion. The dev panel's Look section
+// tunes these values.
 const HL = {
-	spot: 2.4, // the spotlight's brightness when highlighted, as a multiple of its resting brightness
-	spotColor: C('#ffc27a'),
+	spot: 2.4, // the spotlight's brightness when pointed at, as a multiple of its resting brightness
+	nightSpot: 4.14, // the same, once night has fallen around the place in view
+	spotColor: C('#fff4e6'), // a near-white light, so the building isn't tinted
 	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
+	night: 1, // how far the city falls toward NIGHT while a place is looked at: 0 none, 1 all the way
 	rate: 7 // how quickly it fades: higher is quicker
 };
+
+// Night, as multiples of each resting (evening) value: sky light 0, sun 0.7, fill 2.82 and lit
+// windows 1.23 times as bright, against the evening's 1.73, 5.34, 3.33 and 1, as chosen in the dev
+// panel. background is the sky behind the city (1 leaves it as it is).
+const NIGHT = { sky: 0, sun: 0.13, fill: 0.85, windows: 1.23, background: 1 };
+const lights = { sky, sun, fill },
+	windows = [litDetailMat, litPlainMat];
 
 const lit = (id) =>
 	id === ui.focus || id === ui.previewId || (id === ui.hoverPin && !ui.focus) ? 1 : 0;
 
+let dusk = 0, // how far night has fallen: 0 evening, 1 night
+	day = null; // the evening values, read as each fall to night begins
+
 const paint = (k) => {
-	const h = k.hl;
-	k.spot.intensity = k.spot.userData.base * (1 + (HL.spot - 1) * h);
+	const h = k.hl,
+		boost = HL.spot + (HL.nightSpot - HL.spot) * dusk;
+	k.spot.intensity = k.spot.userData.base * (1 + (boost - 1) * h);
 	k.spot.color.lerpColors(k.spot.userData.color, HL.spotColor, h);
 	k.glow.forEach((m) => {
 		m.emissiveIntensity = HL.glow * h;
 	});
 };
 
-const highlight = (dt) =>
+// The evening values are read as each fall to night begins, so changes made in the dev panel at
+// rest carry over.
+const toNight = (n) => 1 + (NIGHT[n] - 1) * dusk * HL.night;
+const paintDusk = () => {
+	day ??= {
+		...Object.fromEntries(Object.entries(lights).map(([n, l]) => [n, l.intensity])),
+		windows: windows.map((m) => m.color.clone())
+	};
+	for (const n in lights) lights[n].intensity = day[n] * toNight(n);
+	windows.forEach((m, i) => m.color.copy(day.windows[i]).multiplyScalar(toNight('windows')));
+	scene.backgroundIntensity = toNight('background');
+	if (dusk === 0) day = null;
+};
+
+const toward = (from, to, dt) => {
+	if (reduce) return to;
+	const v = from + (to - from) * (1 - Math.exp(-dt * HL.rate));
+	return Math.abs(to - v) < 0.002 ? to : v;
+};
+
+const highlight = (dt) => {
+	const d = toward(dusk, ui.previewId || ui.focus ? 1 : 0, dt),
+		falling = d !== dusk;
+	if (falling) {
+		dusk = d;
+		paintDusk();
+	}
 	contentGroups.forEach((k, id) => {
 		if (!k.spot) return;
-		const on = lit(id);
-		let h = reduce ? on : k.hl + (on - k.hl) * (1 - Math.exp(-dt * HL.rate));
-		if (Math.abs(on - h) < 0.002) h = on;
-		if (h === k.hl) return;
+		const h = toward(k.hl, lit(id), dt);
+		if (h === k.hl && !(falling && h)) return;
 		k.hl = h;
 		paint(k);
 	});
+};
 
-// After a change in the dev panel, so a place that is lit now shows it.
-const repaint = () => contentGroups.forEach((k) => k.spot && paint(k));
+// After a change in the dev panel, so what is lit now shows it.
+const repaint = () => {
+	contentGroups.forEach((k) => k.spot && paint(k));
+	if (dusk) paintDusk();
+};
 
-export { HL, highlight, repaint };
+export { HL, NIGHT, highlight, repaint };
