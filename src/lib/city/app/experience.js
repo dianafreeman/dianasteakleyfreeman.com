@@ -1,6 +1,7 @@
 import { THREE } from '../core/three.js';
 import { $, C, V, reduce } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
+import { roomLights } from '../core/scene.js';
 import { TEX, ctx, geoCache } from '../core/materials.js';
 import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
 import { CONTENT, DISTRICTS } from '../content/places.js';
@@ -10,7 +11,7 @@ import { contentGroups, doorLight } from '../buildings/build.js';
 import { RAILC, bulbOff, bulbOn, pins } from '../buildings/signs.js';
 import { skylineTex } from '../rooms/textures.js';
 import { DATA } from '../content/entries.js';
-import { roomCtx } from '../rooms/kit.js';
+import { roomCtx, roomShadows } from '../rooms/kit.js';
 import { ROOMS } from '../rooms/index.js';
 
 let frame = 0;
@@ -309,15 +310,7 @@ roomControls.minDistance = 9;
 roomControls.maxDistance = 19;
 roomControls.rotateSpeed = 0.45;
 roomControls.target.set(0, 1.1, 0);
-roomScene.add(new THREE.HemisphereLight(C('#ffe9d2'), C('#4a3a40'), 1.88));
-const roomKey = new THREE.DirectionalLight(C('#ffe4c4'), 2.83);
-roomKey.position.set(7, 11, 8);
-roomKey.castShadow = true;
-roomKey.shadow.mapSize.set(2048, 2048);
-Object.assign(roomKey.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
-roomKey.shadow.bias = -0.0008;
-roomKey.shadow.normalBias = 0.04;
-roomScene.add(roomKey);
+roomLights(roomScene);
 let roomGroup = null,
 	roomItems = [];
 
@@ -365,13 +358,7 @@ const buildRoom = (id) => {
 	(ROOMS[id] || ROOMS.gallery)(roomGroup, entries);
 	roomGroup.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
 	ctx.ownMats = false;
-	roomGroup.traverse((o) => {
-		if (o.isMesh) {
-			o.castShadow = o.castShadow || false;
-			o.receiveShadow = true;
-			if (o.geometry.type !== 'PlaneGeometry') o.castShadow = true;
-		}
-	});
+	roomShadows(roomGroup);
 	const c = CONTENT.find((q) => q.id === id);
 	$('crumb').textContent = c.where;
 	$('r-roomdesc').textContent = c.desc;

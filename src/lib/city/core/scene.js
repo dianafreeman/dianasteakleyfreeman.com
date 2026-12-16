@@ -45,4 +45,46 @@ const cityLights = (target) => {
 	return { sky, sun, fill };
 };
 
-export { scene, skyTexture, cityLights };
+// Indoors: a warm room light and one key light through the open front, fitted to the rooms'
+// shared footprint (see rooms/kit.js).
+const roomLights = (target) => {
+	const sky = new THREE.HemisphereLight(C('#ffe9d2'), C('#4a3a40'), 1.88);
+	const key = new THREE.DirectionalLight(C('#ffe4c4'), 2.83);
+	key.position.set(7, 11, 8);
+	key.castShadow = true;
+	key.shadow.mapSize.set(2048, 2048);
+	Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
+	key.shadow.bias = -0.0008;
+	key.shadow.normalBias = 0.04;
+	target.add(sky, key);
+	return { sky, key };
+};
+
+// What shiny surfaces (dark windows, water) reflect: the sky with a few warm and cool glows on the
+// horizon. It needs a renderer to bake it.
+const cityEnv = (renderer, background) => {
+	const pm = new THREE.PMREMGenerator(renderer),
+		es = new THREE.Scene();
+	es.add(
+		new THREE.Mesh(
+			new THREE.SphereGeometry(50, 32, 16),
+			new THREE.MeshBasicMaterial({ map: background, side: THREE.BackSide })
+		)
+	);
+	[
+		[-25, 6, -30, '#ffcf87', 3],
+		[12, 5, -36, '#ffd9b0', 2.5],
+		[34, 3, -8, '#b9c6ff', 3],
+		[-34, 4, 10, '#ffcf87', 2]
+	].forEach(([x, y, z, c, r]) => {
+		const b = new THREE.Mesh(
+			new THREE.SphereGeometry(r, 12, 8),
+			new THREE.MeshBasicMaterial({ color: C(c) })
+		);
+		b.position.set(x, y, z);
+		es.add(b);
+	});
+	return pm.fromScene(es, 0.02).texture;
+};
+
+export { scene, skyTexture, cityLights, roomLights, cityEnv };

@@ -1,66 +1,25 @@
 import { THREE } from '../core/three.js';
-import { V, pick } from '../core/env.js';
+import { V } from '../core/env.js';
 import { scene } from '../core/renderer.js';
-import { cyl, glowMat, mat, rbox } from '../core/materials.js';
-import { SANS, labelTex, plaque } from '../core/labels.js';
+import { glowMat, mat, rbox } from '../core/materials.js';
 import { addMover } from '../city/traffic.js';
+import { person, streetLamp, streetSign } from '../city/street.js';
 
-{
-	const streetTex = (name, num) =>
-		labelTex(512, 110, (g2, W, H) => {
-			g2.fillStyle = '#1b6b47';
-			g2.fillRect(0, 0, W, H);
-			g2.strokeStyle = '#ffffff';
-			g2.lineWidth = 6;
-			g2.strokeRect(9, 9, W - 18, H - 18);
-			g2.fillStyle = '#fff';
-			g2.textBaseline = 'middle';
-			g2.font = `600 26px ${SANS}`;
-			g2.textAlign = 'left';
-			g2.fillText(num, 28, H / 2 + 2);
-			g2.font = `700 58px ${SANS}`;
-			g2.textAlign = 'center';
-			g2.fillText(name, W / 2 + 40, H / 2 + 3);
-		});
-	const ST = {
-		state: streetTex('State St', '0 E'),
-		mich: streetTex('Michigan Av', '100 E'),
-		lake: streetTex('Lake St', '200 N'),
-		rand: streetTex('Randolph St', '150 N'),
-		cermak: streetTex('Cermak Rd', '2200 S'),
-		lsd: streetTex('Lake Shore Dr', '500 E')
-	};
-	const pole = mat('#4a4f5c');
-	const streetSign = (x, z, ns, ew) => {
-		cyl(0.02, 0.025, 1.25, pole, x, 0.14, z, scene, 6);
-		[
-			[ns, 1.32, Math.PI / 2],
-			[ew, 1.18, 0]
-		].forEach(([tex, y, ry]) => {
-			if (!tex) return;
-			[1, -1].forEach((sd) =>
-				plaque(
-					scene,
-					tex,
-					0.62,
-					0.133,
-					x + (ry ? sd * 0.012 : 0),
-					y,
-					z + (ry ? 0 : sd * 0.012),
-					0.95,
-					ry ? (sd > 0 ? Math.PI / 2 : -Math.PI / 2) : sd > 0 ? 0 : Math.PI
-				)
-			);
-			rbox(ry ? 0.02 : 0.64, 0.14, ry ? 0.64 : 0.02, mat('#1b6b47'), x, y - 0.07, z, scene, 0.005);
-		});
-	};
-	streetSign(-3.3, 2.95, ST.state, ST.rand);
-	streetSign(2.45, 2.95, ST.mich, ST.rand);
-	streetSign(-3.3, 11.3, ST.state, ST.cermak);
-	streetSign(2.45, 11.3, ST.mich, ST.cermak);
-	streetSign(-3.3, -1.6, ST.state, ST.lake);
-	streetSign(5.15, 2.95, ST.lsd, null);
-}
+const signAt = (x, z, ns, ew) => {
+	const g = streetSign({ ns, ew });
+	g.position.set(x, 0.14, z);
+	scene.add(g);
+};
+const STATE = ['State St', '0 E'],
+	MICH = ['Michigan Av', '100 E'],
+	RAND = ['Randolph St', '150 N'],
+	CERMAK = ['Cermak Rd', '2200 S'];
+signAt(-3.3, 2.95, STATE, RAND);
+signAt(2.45, 2.95, MICH, RAND);
+signAt(-3.3, 11.3, STATE, CERMAK);
+signAt(2.45, 11.3, MICH, CERMAK);
+signAt(-3.3, -1.6, STATE, ['Lake St', '200 N']);
+signAt(5.15, 2.95, ['Lake Shore Dr', '500 E'], null);
 {
 	const pv = mat('#d8cfc4', { tex: 'paving' });
 	rbox(3.3, 0.03, 3.2, pv, -6.35, 0.14, 5.7, scene, 0.02);
@@ -86,37 +45,16 @@ import { addMover } from '../city/traffic.js';
 		[-7.9, 5.7],
 		[-4.8, 5.7]
 	].forEach(([x, z]) => {
-		cyl(0.025, 0.035, 0.9, mat('#2f3346'), x, 0.17, z, scene, 6);
-		const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), glowMat('#ffd79a', 1.6));
-		b.position.set(x, 1.13, z);
-		scene.add(b);
+		const g = streetLamp({ bulb: glowMat('#ffd79a', 1.6) });
+		g.position.set(x, 0.17, z);
+		scene.add(g);
 	});
 }
 const people = [];
 {
-	const coats = [
-		'#3c4a6b',
-		'#7a3b32',
-		'#c98a3c',
-		'#4f6b5c',
-		'#2f3346',
-		'#8c5d8a',
-		'#b0463c',
-		'#d6cbb6',
-		'#3d7f95'
-	];
-	const person = (x, z, y = 0.14) => {
-		const g = new THREE.Group();
+	const stand = (x, z, y = 0.14) => {
+		const g = person();
 		g.position.set(x, y, z);
-		const m = mat(pick(coats));
-		cyl(0.04, 0.055, 0.19, m, 0, 0, 0, g, 8);
-		const hd = new THREE.Mesh(
-			new THREE.SphereGeometry(0.045, 10, 8),
-			mat(pick(['#e8c4a0', '#c69072', '#8d5a3c', '#5c3a26', '#f0d2b4']))
-		);
-		hd.position.y = 0.24;
-		hd.castShadow = true;
-		g.add(hd);
 		scene.add(g);
 		people.push(g);
 		return g;
@@ -139,9 +77,9 @@ const people = [];
 		[-9.6, 2.55],
 		[4.3, -1.0],
 		[4.6, 6.2]
-	].forEach(([x, z, y]) => person(x, z, y === undefined ? 0.14 : 1.76));
+	].forEach(([x, z, y]) => stand(x, z, y === undefined ? 0.14 : 1.76));
 	const walk = (path, speed, phase) => {
-		const g = person(0, 0);
+		const g = stand(0, 0);
 		addMover(g, path, speed, false, 0.14, phase);
 	};
 	walk([V(-3.2, 0, 11.2), V(2.2, 0, 11.2)], 0.22, 0.1);

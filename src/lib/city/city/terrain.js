@@ -1,6 +1,7 @@
 import { THREE } from '../core/three.js';
 import { C, rnd } from '../core/env.js';
 import { renderer, scene } from '../core/renderer.js';
+import { cityEnv } from '../core/scene.js';
 import { cyl, glowMat, mat, rbox, rgeo } from '../core/materials.js';
 
 const base = new THREE.Group();
@@ -33,30 +34,7 @@ rbox(
 	base,
 	0.3
 );
-const envTex = (() => {
-	const pm = new THREE.PMREMGenerator(renderer),
-		es = new THREE.Scene();
-	es.add(
-		new THREE.Mesh(
-			new THREE.SphereGeometry(50, 32, 16),
-			new THREE.MeshBasicMaterial({ map: scene.background, side: THREE.BackSide })
-		)
-	);
-	[
-		[-25, 6, -30, '#ffcf87', 3],
-		[12, 5, -36, '#ffd9b0', 2.5],
-		[34, 3, -8, '#b9c6ff', 3],
-		[-34, 4, 10, '#ffcf87', 2]
-	].forEach(([x, y, z, c, r]) => {
-		const b = new THREE.Mesh(
-			new THREE.SphereGeometry(r, 12, 8),
-			new THREE.MeshBasicMaterial({ color: C(c) })
-		);
-		b.position.set(x, y, z);
-		es.add(b);
-	});
-	return pm.fromScene(es, 0.02).texture;
-})();
+const envTex = cityEnv(renderer, scene.background);
 const waterNormal = () => {
 	const S = 256,
 		c = document.createElement('canvas');

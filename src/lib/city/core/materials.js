@@ -220,7 +220,10 @@ const glowMat = (hex, i = 1) => {
 	glowMats.add(m);
 	return m;
 };
+// Materials of the background blocks. Once the city is built they are all pulled toward the
+// evening blue by tintScenery, so the places that can be clicked stand out.
 const sceneryMats = new Set();
+const tintScenery = (m) => m.color.lerp(C('#5a6382'), 0.3);
 const geoCache = new Map();
 const worldUV = (geo) => {
 	const p = geo.attributes.position,
@@ -279,8 +282,22 @@ const cyl = (rt, rb, h, m, x, y, z, parent = scene, seg = 16) => {
 };
 
 const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
+// Windows aren't meshes of their own: builders list them, lit or dark, and city/windows.js draws
+// each list as one instanced mesh (see core/windowmesh.js). windowsInto collects the windows a
+// builder lists somewhere else instead, for a model shown on its own.
 const winLit = [],
 	winDark = [];
+let winTo = { lit: winLit, dark: winDark };
+const addWindow = (lit, w) => (lit ? winTo.lit : winTo.dark).push(w);
+const windowsInto = (to, build) => {
+	const was = winTo;
+	winTo = to;
+	try {
+		return build();
+	} finally {
+		winTo = was;
+	}
+};
 const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
 	const sx = o.sx || 0.18,
 		sy = o.sy || 0.26,
@@ -308,7 +325,7 @@ const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
 					continue;
 				const p = f.pos(off + i * gx);
 				p.y = y + sy / 2;
-				(rnd() < litP ? winLit : winDark).push({ p, ry: f.ry, sx, sy, detail: ctx.ownMats });
+				addWindow(rnd() < litP, { p, ry: f.ry, sx, sy, detail: ctx.ownMats });
 			}
 		}
 	});
@@ -350,6 +367,7 @@ export {
 	mat,
 	glowMat,
 	sceneryMats,
+	tintScenery,
 	geoCache,
 	worldUV,
 	rgeo,
@@ -358,6 +376,8 @@ export {
 	winGeo,
 	winLit,
 	winDark,
+	addWindow,
+	windowsInto,
 	addWindows,
 	STONE_HUES,
 	texFor,

@@ -47,6 +47,13 @@ const itemGroup = (g, data) => {
 	roomCtx.items.push({ data, g: ig });
 	return ig;
 };
+// Inside a room everything takes shadows, and everything but flat pictures casts them.
+const roomShadows = (g) =>
+	g.traverse((o) => {
+		if (!o.isMesh) return;
+		o.receiveShadow = true;
+		if (o.geometry.type !== 'PlaneGeometry') o.castShadow = true;
+	});
 
 TEX.planks = (() => {
 	const draw = (bump) => (g2, S) => {
@@ -105,4 +112,4 @@ TEX.plaster = (() => {
 	return finishTex(t);
 })();
 
-export { shell, windowOnLeft, plant, lampLight, roomCtx, itemGroup };
+export { shell, windowOnLeft, plant, lampLight, roomCtx, itemGroup, roomShadows };
