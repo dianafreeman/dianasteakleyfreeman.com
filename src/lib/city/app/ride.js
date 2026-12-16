@@ -1,5 +1,5 @@
 import { $, V, reduce } from '../core/env.js';
-import { camera } from '../core/renderer.js';
+import { camera, scene } from '../core/renderer.js';
 import { CONTENT } from '../content/places.js';
 import RIDE from '../content/ride.json';
 import { CAR_GAP, movers, place, poseAt, train } from '../city/traffic.js';
@@ -288,8 +288,9 @@ const startDrive = (id) =>
 	begin((back) => {
 		const curb = curbOf(contentGroups.has(id) ? id : 'home'),
 			east = curb.x < -6;
-		const obj = car('#3f7d5c'),
+		const obj = car({ color: '#3f7d5c' }),
 			cabin = obj.children.filter((m) => m.position.y > 0.14); // hidden from the driver's seat
+		scene.add(obj);
 		const me = {
 			obj,
 			segs: [],

@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C, V, rnd } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { scene } from '../core/scene.js';
 
 const canvasTex = (draw, size = 512, color = true) => {
 	const c = document.createElement('canvas');

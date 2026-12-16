@@ -118,8 +118,12 @@ const stepMovers = (dt, canMove = () => true) =>
 	});
 }
 const lane = (pts, off) => pts.map((p) => p.clone().add(off));
+const inCity = (obj) => {
+	scene.add(obj);
+	return obj;
+};
 addMover(
-	car('#f2c94c', { taxi: true }),
+	inCity(car({ color: '#f2c94c', taxi: true })),
 	lane([V(-4, 0, -2.2), V(3, 0, -2.2), V(3, 0, 3.5), V(-4, 0, 3.5)], V(0.22, 0, 0.22)),
 	1.6,
 	true,
@@ -127,7 +131,7 @@ addMover(
 	0
 );
 addMover(
-	car('#e27d6a'),
+	inCity(car({ color: '#e27d6a' })),
 	lane(
 		[V(-11.85, 0, 3.5), V(-4, 0, 3.5), V(-4, 0, 11.85), V(-11.85, 0, 11.85)],
 		V(-0.22, 0, -0.22)
@@ -138,7 +142,7 @@ addMover(
 	0.4
 );
 addMover(
-	bus('#f4f1ec', '#3c6fb4'),
+	inCity(bus()),
 	[V(3.0, 0, -2.2), V(3.0, 0, 11.85), V(-11.85, 0, 11.85), V(-11.85, 0, -2.2)],
 	1.0,
 	true,
@@ -146,7 +150,7 @@ addMover(
 	0.2
 );
 addMover(
-	car('#f2c94c', { taxi: true }),
+	inCity(car({ color: '#f2c94c', taxi: true })),
 	[V(5.6, 0, -12), V(5.6, 0, 12)],
 	2.2,
 	false,
@@ -154,9 +158,31 @@ addMover(
 	0.1,
 	'car'
 );
-addMover(car('#9fb3c9'), [V(6.0, 0, 12), V(6.0, 0, -12)], 2.0, false, 0.04, 0.6, 'car');
-addMover(car('#c4846c'), [V(-14.95, 0, -11.5), V(-14.95, 0, 12.2)], 1.5, false, 0.04, 0.3);
-addMover(car('#f4f1ec'), [V(-14.55, 0, 12.2), V(-14.55, 0, -11.5)], 1.2, false, 0.04, 0.7);
+addMover(
+	inCity(car({ color: '#9fb3c9' })),
+	[V(6.0, 0, 12), V(6.0, 0, -12)],
+	2.0,
+	false,
+	0.04,
+	0.6,
+	'car'
+);
+addMover(
+	inCity(car({ color: '#c4846c' })),
+	[V(-14.95, 0, -11.5), V(-14.95, 0, 12.2)],
+	1.5,
+	false,
+	0.04,
+	0.3
+);
+addMover(
+	inCity(car({ color: '#f4f1ec' })),
+	[V(-14.55, 0, 12.2), V(-14.55, 0, -11.5)],
+	1.2,
+	false,
+	0.04,
+	0.7
+);
 
 const boats = [];
 [
@@ -165,14 +191,22 @@ const boats = [];
 	[9.4, 2.5, 0.9],
 	[11.5, 9.5, -0.2]
 ].forEach(([x, z, ry]) => {
-	const b = sailboat();
+	const b = inCity(sailboat());
 	b.position.set(x, 0.03, z);
 	b.rotation.y = ry;
 	boats.push(b);
 });
-addMover(tourBoat(), [V(-11.5, 0, -4.0), V(6.9, 0, -4.0)], 0.5, false, 0.03, 0.3, 'boat');
+addMover(inCity(tourBoat()), [V(-11.5, 0, -4.0), V(6.9, 0, -4.0)], 0.5, false, 0.03, 0.3, 'boat');
 // A water taxi works the South Branch, so those bridges lift too.
-addMover(waterTaxi(), [V(-13.6, 0, -12.1), V(-13.6, 0, 12.1)], 0.45, false, 0.03, 0.15, 'boat');
+addMover(
+	inCity(waterTaxi()),
+	[V(-13.6, 0, -12.1), V(-13.6, 0, 12.1)],
+	0.45,
+	false,
+	0.03,
+	0.15,
+	'boat'
+);
 const clouds = [];
 [
 	[-26, 11, -9],
