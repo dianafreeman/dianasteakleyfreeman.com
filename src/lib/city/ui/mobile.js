@@ -5,7 +5,8 @@ import {
 	endPreview,
 	startRoomPreview,
 	endRoomPreview,
-	roomItems
+	roomItems,
+	steer
 } from '../app/experience.js';
 
 // On phones the rail becomes a bottom sheet of swipeable cards.
@@ -30,6 +31,15 @@ const centeredCard = (list) => {
 const onSettle = (list, pick) => {
 	let timer = null,
 		last = null;
+	// A finger on the strip takes over from a scripted scroll (see steer in app/experience.js).
+	for (const type of ['pointerdown', 'touchstart', 'wheel'])
+		list.addEventListener(
+			type,
+			() => {
+				if (list.contains(steer.to)) steer.to = null;
+			},
+			{ passive: true }
+		);
 	list.addEventListener(
 		'scroll',
 		() => {
@@ -38,9 +48,13 @@ const onSettle = (list, pick) => {
 			timer = setTimeout(() => {
 				const b = centeredCard(list);
 				if (!b || b === last) return;
+				const steered = list.contains(steer.to);
+				// Passing through on the way to the steered card.
+				if (steered && b !== steer.to) return;
 				last = b;
 				list.querySelectorAll('.r-item').forEach((x) => x.classList.toggle('centered', x === b));
-				pick(b);
+				if (steered) steer.to = null;
+				else pick(b);
 			}, SETTLE_MS);
 		},
 		{ passive: true }

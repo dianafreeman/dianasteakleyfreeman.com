@@ -16,9 +16,14 @@ import { ROOMS } from '../rooms/index.js';
 
 let frame = 0;
 const isMobile = () => innerWidth <= 760;
+// The card a scripted scroll of the phone card strip is heading for. The caller has already
+// previewed it, so ui/mobile.js skips the cards the scroll passes on the way (on a slow phone a
+// smooth scroll can pause long enough on each to look settled) and doesn't preview it again.
+const steer = { to: null };
 const centerCard = (b) => {
-	if (isMobile())
-		b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+	if (!isMobile()) return;
+	steer.to = b;
+	b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 };
 const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.target.set(-6.0, 0.5, 0);
@@ -1492,6 +1497,7 @@ export {
 	bloom,
 	isMobile,
 	centerCard,
+	steer,
 	boxRect,
 	itemRect,
 	frame,
