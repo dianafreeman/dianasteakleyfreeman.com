@@ -7,7 +7,7 @@ import { ui } from './state.svelte.js';
 // its own copies of its materials (buildings/build.js). Both fade in and out, or switch at once
 // with reduced motion. The dev panel's Look section tunes these values.
 const HL = {
-	spot: 4.14, // the spotlight's brightness when highlighted, as a multiple of its resting brightness
+	spot: 2.4, // the spotlight's brightness when highlighted, as a multiple of its resting brightness
 	spotColor: C('#ffc27a'),
 	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
 	rate: 7 // how quickly it fades: higher is quicker

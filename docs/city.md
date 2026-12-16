@@ -108,7 +108,7 @@ Open the site with `?dev` on any build (the dev server, a phone, a preview chann
 - **Performance:** live frame rate, time in render, draw calls, triangles and memory counts; switches to turn off shadows, spot and point lights, or backdrop blur; the pixel-ratio cap (reloads with `?dpr=`).
 - **Drive / L:** start the train or a car from any place, end the ride, leave a station now or skip to the next stop, and show or reset the ride offer.
 - **Camera & places:** the current pose (Copy pose gives `{ p: V(…), t: V(…) }` to paste into the code), the overview, the intro, looking at or going inside any place, leaving a room, and reduced motion (reloads with `?reduce`).
-- **Look:** the lighting, glow, surface (clay or plastic, clear or frosted glass), highlight and filter controls (dev/look.js, dev/surfaces.js), and presets that set a whole look at once (Night as built, the earlier Evening, and a Toy experiment). Values persist in this browser until Reset; Copy values gives them to paste into the code.
+- **Look:** the lighting, glow, surface (clay or plastic, clear or frosted glass), highlight and filter controls (dev/look.js, dev/surfaces.js), and presets that set a whole look at once (Evening as built, a Night, and a Toy experiment). Values persist in this browser until Reset; Copy values gives them to paste into the code.
 
 The sections load only after the city has (app/load.js). Importing the city's modules earlier would change the order they build in, and with it the random layout.
 

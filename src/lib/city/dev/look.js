@@ -212,11 +212,12 @@ const GROUPS = [
 const CONTROLS = GROUPS.flatMap(([, list]) => list);
 const defaults = Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
 
-// Whole looks to compare. Each starts from the city as built (Night) and changes what it lists.
+// Whole looks to compare. Each starts from the city as built (Evening) and changes what it lists.
 const PRESETS = {
-	Night: {},
-	// The lighting before night became the default.
-	Evening: { sky: 1.73, sun: 5.34, fill: 3.33, windows: 0.81 },
+	Evening: {},
+	// Night, as tried in the panel: the sky light out, a faint sun, brighter lit windows and a
+	// stronger highlight spotlight.
+	Night: { sky: 0, sun: 0.7, fill: 2.82, windows: 1.23, hlSpot: 4.14 },
 	// A toy photographed on a table: bright soft light, moulded plastic, frosted windows.
 	Toy: {
 		sky: 2.2,
@@ -225,7 +226,7 @@ const PRESETS = {
 		sun: 4.5,
 		sunColor: '#fff0dc',
 		fill: 1.8,
-		windows: 0.9,
+		windows: 1.1,
 		darkWin: '#6f7a9c',
 		surface: 'Plastic',
 		glass: 'Frosted',
