@@ -4,9 +4,21 @@ import { winGeo } from '../core/materials.js';
 
 // Draws listed windows (see addWindows in core/materials.js) as instanced meshes: frames around
 // the clickable buildings' windows, their lit panes, everyone else's lit panes, and the dark ones.
-// env is what the dark panes reflect (cityEnv in core/scene.js).
+// env is what the dark panes reflect (cityEnv in core/scene.js). The glass is frosted: dark panes
+// reflect softly, and lit ones glow brightest in the middle, softer toward the frame.
 const OFF = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-const windowMats = (env) => ({
+const frostTex = () => {
+	const c = document.createElement('canvas');
+	c.width = c.height = 64;
+	const g = c.getContext('2d'),
+		gr = g.createRadialGradient(32, 32, 4, 32, 32, 46);
+	gr.addColorStop(0, '#ffffff');
+	gr.addColorStop(1, '#a8a8a8');
+	g.fillStyle = gr;
+	g.fillRect(0, 0, 64, 64);
+	return new THREE.CanvasTexture(c);
+};
+const windowMats = (env, frost = frostTex()) => ({
 	frame: new THREE.MeshStandardMaterial({
 		color: C('#efe8de'),
 		roughness: 0.8,
@@ -15,14 +27,22 @@ const windowMats = (env) => ({
 		polygonOffsetUnits: -1
 	}),
 	// Lit panes: brightness is the material color.
-	litDetail: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.82, 0.68), ...OFF }),
-	litPlain: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.63, 0.59, 0.52), ...OFF }),
+	litDetail: new THREE.MeshBasicMaterial({
+		color: new THREE.Color(0.9, 0.82, 0.68),
+		map: frost,
+		...OFF
+	}),
+	litPlain: new THREE.MeshBasicMaterial({
+		color: new THREE.Color(0.63, 0.59, 0.52),
+		map: frost,
+		...OFF
+	}),
 	dark: new THREE.MeshStandardMaterial({
 		color: C('#3a4260'),
-		roughness: 0.2,
-		metalness: 0.3,
+		roughness: 0.62,
+		metalness: 0,
 		envMap: env,
-		envMapIntensity: 0.8,
+		envMapIntensity: 0.5,
 		...OFF
 	})
 });

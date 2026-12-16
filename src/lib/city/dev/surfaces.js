@@ -5,7 +5,8 @@ import { envTex } from '../city/terrain.js';
 import { darkWinMat, litDetailMat, litPlainMat } from '../city/windows.js';
 
 // Experiments for the dev panel's Look section: what the city's surfaces and windows are made
-// of. Clay and clear glass are the city as built; plastic and frosted glass try out a toy look.
+// of. Clay and frosted glass are the city as built; plastic tries out a toy look, and clear glass
+// is the glass the windows had before.
 // Only the city is changed (rooms are built fresh on each visit), and only in this browser. The
 // frosted panes' color is the Look section's "Unlit windows" color, which the Toy preset sets.
 
@@ -28,21 +29,7 @@ const grainTex = () => {
 	return t;
 };
 
-// A pane lit from behind frosted glass: brightest in the middle, softer toward the frame.
-const frostTex = () => {
-	const c = document.createElement('canvas');
-	c.width = c.height = 64;
-	const g = c.getContext('2d'),
-		gr = g.createRadialGradient(32, 32, 4, 32, 32, 46);
-	gr.addColorStop(0, '#ffffff');
-	gr.addColorStop(1, '#a8a8a8');
-	g.fillStyle = gr;
-	g.fillRect(0, 0, 64, 64);
-	return new THREE.CanvasTexture(c);
-};
-
-let grain = null,
-	frost = null;
+let grain = null;
 const orig = new Map();
 const keep = (m, keys) => {
 	if (!orig.has(m))
@@ -90,21 +77,21 @@ const setSurface = (v) => {
 	scene.environmentIntensity = 0.55;
 };
 
-const GLASS = ['Clear', 'Frosted'];
-let glass = 'Clear';
+// The city's windows are frosted (core/windowmesh.js); Clear brings back the glass they had
+// before, for comparison.
+const GLASS = ['Frosted', 'Clear'];
+let glass = 'Frosted';
 const setGlass = (v) => {
 	glass = v;
-	const frosted = v === 'Frosted';
-	if (frosted) frost ??= frostTex();
-	if (!frosted) return [darkWinMat, litDetailMat, litPlainMat].forEach(restore);
+	if (v !== 'Clear') return [darkWinMat, litDetailMat, litPlainMat].forEach(restore);
 	keep(darkWinMat, ['roughness', 'metalness', 'envMapIntensity']);
-	darkWinMat.roughness = 0.62;
-	darkWinMat.metalness = 0;
-	darkWinMat.envMapIntensity = 0.5;
+	darkWinMat.roughness = 0.2;
+	darkWinMat.metalness = 0.3;
+	darkWinMat.envMapIntensity = 0.8;
 	darkWinMat.needsUpdate = true;
 	[litDetailMat, litPlainMat].forEach((m) => {
 		keep(m, ['map']);
-		m.map = frost;
+		m.map = null;
 		m.needsUpdate = true;
 	});
 };
