@@ -4,6 +4,7 @@ import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
 import { glowMats } from '../core/materials.js';
 import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
+import { HL, repaint } from '../app/highlight.js';
 
 // The dev panel's Look section: the city's lighting, glow and filters. Values persist in this
 // browser until Reset; "Copy values" puts them on the clipboard to paste back into the code.
@@ -124,6 +125,53 @@ const GROUPS = [
 					glowMats.forEach((m) => {
 						m.emissiveIntensity = m.userData.glow * v;
 					});
+				}
+			}
+		]
+	],
+	[
+		'Highlight',
+		[
+			{
+				id: 'hlSpot',
+				label: 'Spotlight boost',
+				min: 1,
+				max: 5,
+				get: () => HL.spot,
+				set: (v) => {
+					HL.spot = v;
+					repaint();
+				}
+			},
+			{
+				id: 'hlSpotColor',
+				label: 'Spotlight color',
+				color: true,
+				get: () => hex(HL.spotColor),
+				set: (v) => {
+					HL.spotColor.copy(C(v));
+					repaint();
+				}
+			},
+			{
+				id: 'hlGlow',
+				label: 'Building glow',
+				min: 0,
+				max: 0.6,
+				get: () => HL.glow,
+				set: (v) => {
+					HL.glow = v;
+					repaint();
+				}
+			},
+			{
+				id: 'hlGlowColor',
+				label: 'Glow color',
+				color: true,
+				get: () => hex(HL.glowColor),
+				set: (v) => {
+					HL.glowColor.copy(C(v));
+					repaint();
 				}
 			}
 		]

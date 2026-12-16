@@ -31,6 +31,8 @@ CONTENT.forEach((c) => {
 	);
 	spot.position.set(c.x + 2.2, 6.5, c.z + 4.5);
 	spot.target.position.set(c.x, 0.8, c.z);
+	spot.userData = { base: spot.intensity, color: spot.color.clone() }; // its resting light
+	k.spot = spot; // brightened when the place is highlighted (app/highlight.js)
 	parts.add(spot, spot.target);
 	if (c.kind !== 'theater') {
 		const sg = k.sign;

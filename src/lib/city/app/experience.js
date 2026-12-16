@@ -16,6 +16,7 @@ import { ROOMS } from '../rooms/index.js';
 import { centerCard, placeCard } from '../ui/cards.js';
 import { rig } from './rig.js';
 import { act, input, ui, world } from './state.svelte.js';
+import { highlight } from './highlight.js';
 
 // The city's behaviour: where the camera goes, going in and out of places and rooms, the
 // welcome, and each frame. What the page shows is `ui` (app/state.svelte.js), drawn by the
@@ -944,6 +945,7 @@ const frame = (now) => {
 		roomStep(now, dt);
 		return unchanged(roomCam, now) ? null : [roomScene, roomCam];
 	}
+	highlight(dt);
 	const hoverPin = ui.hoverPin,
 		focus = ui.focus;
 	pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
