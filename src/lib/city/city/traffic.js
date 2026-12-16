@@ -1,10 +1,9 @@
 import { THREE } from '../core/three.js';
-import { C, V, rnd } from '../core/env.js';
+import { V, rnd } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import { glowMat, mat, rbox } from '../core/materials.js';
 import { bus, car, sailboat, tourBoat, waterTaxi } from '../city/vehicles.js';
 import { envTex } from '../city/terrain.js';
-import { s } from '../city/scenery.js';
 import { DECK_Y, lpath } from '../city/elevated.js';
 
 const movers = [],

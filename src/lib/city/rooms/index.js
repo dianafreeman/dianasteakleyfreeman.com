@@ -1,4 +1,3 @@
-import { THREE } from '../core/three.js';
 import { homeRoom } from '../rooms/home.js';
 import { workshopRoom } from '../rooms/workshop.js';
 import { libraryRoom } from '../rooms/library.js';

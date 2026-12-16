@@ -1,8 +1,7 @@
 import { THREE } from '../core/three.js';
-import { $, V, pick } from '../core/env.js';
+import { V, pick } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import { cyl, glowMat, mat, rbox } from '../core/materials.js';
-import { lake } from '../city/terrain.js';
 import { SANS, labelTex, plaque } from '../core/labels.js';
 import { addMover } from '../city/traffic.js';
 
@@ -52,17 +51,7 @@ import { addMover } from '../city/traffic.js';
 					ry ? (sd > 0 ? Math.PI / 2 : -Math.PI / 2) : sd > 0 ? 0 : Math.PI
 				)
 			);
-			const b = rbox(
-				ry ? 0.02 : 0.64,
-				0.14,
-				ry ? 0.64 : 0.02,
-				mat('#1b6b47'),
-				x,
-				y - 0.07,
-				z,
-				scene,
-				0.005
-			);
+			rbox(ry ? 0.02 : 0.64, 0.14, ry ? 0.64 : 0.02, mat('#1b6b47'), x, y - 0.07, z, scene, 0.005);
 		});
 	};
 	streetSign(-3.3, 2.95, ST.state, ST.rand);

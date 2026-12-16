@@ -1,4 +1,3 @@
-import { THREE } from '../core/three.js';
 import { mat, rbox } from '../core/materials.js';
 import { artTex, basicPlane } from '../rooms/textures.js';
 import { itemGroup, lampLight, shell } from '../rooms/kit.js';

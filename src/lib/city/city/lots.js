@@ -1,4 +1,3 @@
-import { THREE } from '../core/three.js';
 import { CONTENT } from '../content/places.js';
 
 const RESERVED = [[-8.1, -4.6, 4.0, 7.4]];

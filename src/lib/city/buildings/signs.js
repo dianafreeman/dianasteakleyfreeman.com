@@ -2,9 +2,7 @@ import { THREE } from '../core/three.js';
 import { C, V, rnd } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import { mat, rbox } from '../core/materials.js';
-import { base } from '../city/terrain.js';
 import { CONTENT } from '../content/places.js';
-import { sx } from '../city/scenery.js';
 import { contentGroups } from '../buildings/build.js';
 
 const PINC = { hall: '#ff4a3d' };

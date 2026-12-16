@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, C, rnd } from '../core/env.js';
+import { C, rnd } from '../core/env.js';
 
 const textTex = (w, h, draw) => {
 	const c = document.createElement('canvas');

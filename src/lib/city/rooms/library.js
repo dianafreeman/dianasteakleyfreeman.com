@@ -1,7 +1,6 @@
 import { THREE } from '../core/three.js';
 import { V, pick, rnd } from '../core/env.js';
 import { cyl, glowMat, mat, rbox } from '../core/materials.js';
-import { s } from '../city/scenery.js';
 import { basicPlane, coverTex } from '../rooms/textures.js';
 import { itemGroup, lampLight, shell, windowOnLeft } from '../rooms/kit.js';
 

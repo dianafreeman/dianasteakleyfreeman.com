@@ -1,8 +1,8 @@
 import { THREE } from '../core/three.js';
 import { $, C, V, reduce } from '../core/env.js';
-import { camera, fill, post, renderer, scene } from '../core/renderer.js';
+import { camera, post, renderer, scene } from '../core/renderer.js';
 import { TEX, ctx, sceneryMats } from '../core/materials.js';
-import { base, foam, lakeBase, lakeGeo, lakeN, pads, riverN } from '../city/terrain.js';
+import { foam, lakeBase, lakeGeo, lakeN, pads, riverN } from '../city/terrain.js';
 import { CONTENT, DISTRICTS } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
 import { canMove, updateBridges } from '../city/bridges.js';
@@ -826,7 +826,9 @@ const closeWelcome = () => {
 	if (intro.hidden) return;
 	try {
 		localStorage.setItem('dsf-welcomed', '1');
-	} catch (e) {}
+	} catch {
+		// Storage can be blocked (private mode); the intro just shows again.
+	}
 	introDrift = false;
 	intro.classList.add('out');
 	setTimeout(
@@ -872,7 +874,9 @@ $('brand-btn').addEventListener('click', () => {
 	let seen = false;
 	try {
 		seen = localStorage.getItem('dsf-welcomed') === '1';
-	} catch (e) {}
+	} catch {
+		// Storage can be blocked (private mode); the intro just shows again.
+	}
 	atOpening();
 	if (!seen) openWelcome(true);
 	else {

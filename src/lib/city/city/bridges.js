@@ -1,5 +1,4 @@
 import { THREE } from '../core/three.js';
-import { C } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import { glowMat, mat, rbox } from '../core/materials.js';
 import { BRANCH_STREETS, BRANCH_X } from '../city/terrain.js';

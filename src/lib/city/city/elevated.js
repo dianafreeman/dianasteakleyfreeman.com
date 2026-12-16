@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, V } from '../core/env.js';
+import { V } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import { glowMat, mat, rbox, sceneryMats } from '../core/materials.js';
 import { SANS, labelTex, plaque } from '../core/labels.js';

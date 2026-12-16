@@ -1,7 +1,6 @@
 import { THREE } from '../core/three.js';
-import { $, C, rnd } from '../core/env.js';
+import { C, rnd } from '../core/env.js';
 import { TEX, canvasTex, cyl, mat, rbox, speckle } from '../core/materials.js';
-import { s } from '../city/scenery.js';
 import { glowPlane, skylineTex } from '../rooms/textures.js';
 
 const shell = (g, floorHex, floorTex, wallHex, wallTex) => {

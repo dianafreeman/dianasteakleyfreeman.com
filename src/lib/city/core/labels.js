@@ -1,5 +1,4 @@
 import { THREE } from '../core/three.js';
-import { base } from '../city/terrain.js';
 
 const labelTex = (W, H, draw) => {
 	const cv = document.createElement('canvas');

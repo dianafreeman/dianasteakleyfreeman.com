@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, pick } from '../core/env.js';
+import { pick } from '../core/env.js';
 import { cyl, mat, rbox } from '../core/materials.js';
 import { SANS, labelTex } from '../core/labels.js';
 import { FONT, basicPlane, textTex, wrapText } from '../rooms/textures.js';

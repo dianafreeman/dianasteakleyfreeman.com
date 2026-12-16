@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, C, V } from '../core/env.js';
+import { C, V } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 import {
 	PAL,
@@ -15,7 +15,7 @@ import {
 } from '../core/materials.js';
 import { CONTENT } from '../content/places.js';
 import { SANS, SERIF, labelTex, pediment, plaque, spaced } from '../core/labels.js';
-import { roofMat, sx, twoflat, waterTower } from '../city/scenery.js';
+import { roofMat, twoflat, waterTower } from '../city/scenery.js';
 
 const contentGroups = new Map();
 const buildContent = (c) => {

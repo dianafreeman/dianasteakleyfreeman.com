@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, C, V, rnd } from '../core/env.js';
+import { C, V, rnd } from '../core/env.js';
 import { scene } from '../core/renderer.js';
 
 const canvasTex = (draw, size = 512, color = true) => {

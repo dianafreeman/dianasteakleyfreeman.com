@@ -51,7 +51,9 @@ let hops = 0,
 	askFrom = null;
 try {
 	offered = sessionStorage.getItem('dsf-ride-offered') === '1';
-} catch (e) {}
+} catch {
+	// Storage can be blocked (private mode); the offer may then repeat.
+}
 document.addEventListener('city:hop', (e) => {
 	lastPlace = e.detail.to;
 	if (offered || reduce) return;
@@ -70,7 +72,9 @@ const openAsk = () => {
 	}
 	try {
 		sessionStorage.setItem('dsf-ride-offered', '1');
-	} catch (e) {}
+	} catch {
+		// Storage can be blocked (private mode); the offer may then repeat.
+	}
 	askFrom = document.activeElement;
 	document.body.classList.add('modal');
 	ask.hidden = false;
@@ -233,7 +237,9 @@ pedals.querySelectorAll('[data-k]').forEach((b) => {
 		if (on)
 			try {
 				b.setPointerCapture(e.pointerId);
-			} catch (err) {}
+			} catch {
+				// Capture is a nicety; the pedal still works without it.
+			}
 		e.preventDefault();
 	};
 	b.addEventListener('pointerdown', set(true));
