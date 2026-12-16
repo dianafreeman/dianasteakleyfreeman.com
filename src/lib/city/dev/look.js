@@ -157,9 +157,28 @@ const GROUPS = [
 				get: () => (TILT.on ? 'On' : 'Off'),
 				set: (v) => setTilt(v === 'On')
 			},
+			{
+				id: 'tiltShape',
+				label: 'Sharp area',
+				options: ['Circle', 'Band'],
+				get: () => TILT.shape,
+				set: (v) => {
+					TILT.shape = v;
+				}
+			},
+			{
+				id: 'tiltFollow',
+				label: 'Follow view',
+				options: ['On', 'Off'],
+				get: () => (TILT.follow ? 'On' : 'Off'),
+				set: (v) => {
+					TILT.follow = v === 'On';
+				}
+			},
 			...[
-				['tiltFocus', 'Sharp band at', 'focus', 0, 1],
-				['tiltBand', 'Band size', 'band', 0, 0.5],
+				['tiltX', 'Center x (not following)', 'x', 0, 1],
+				['tiltY', 'Center y (not following)', 'y', 0, 1],
+				['tiltSize', 'Size', 'size', 0, 0.6],
 				['tiltFade', 'Fade', 'fade', 0.02, 0.8],
 				['tiltAmount', 'Strength (px)', 'amount', 0, 16]
 			].map(([id, label, key, min, max]) => ({
