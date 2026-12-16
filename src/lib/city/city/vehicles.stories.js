@@ -1,15 +1,8 @@
-import ModelStage from '$lib/city/dev/ModelStage.svelte';
+import { stage, color, water } from '$lib/city/dev/stories.js';
 import { bus, car, sailboat, tourBoat, waterTaxi } from './vehicles.js';
 
 // The city's vehicles one at a time. Each story's defaults are what the city uses; the controls
 // change the options passed to the builder. Drag to turn the model.
-
-const water = '#3d6f9e';
-const stage = (build, ground) => (options) => ({
-	Component: ModelStage,
-	props: { build, options, ground }
-});
-const color = { control: 'color' };
 
 export default {
 	title: 'City/Vehicles',
@@ -42,19 +35,19 @@ export const Bus = {
 };
 
 export const Sailboat = {
-	render: stage(sailboat, water),
+	render: stage(sailboat, { ground: water }),
 	args: { hull: '#f4f1ec', band: '#2f4f7a', deck: '#c9a27a', sail: '#fbf7ef', jib: '#f2ece0' },
 	argTypes: { hull: color, band: color, deck: color, sail: color, jib: color }
 };
 
 export const TourBoat = {
-	render: stage(tourBoat, water),
+	render: stage(tourBoat, { ground: water }),
 	args: { color: '#f4f1ec', band: '#2a3f6e', trim: '#3c6fb4' },
 	argTypes: { color, band: color, trim: color }
 };
 
 export const WaterTaxi = {
-	render: stage(waterTaxi, water),
+	render: stage(waterTaxi, { ground: water }),
 	args: { color: '#f2c94c', band: '#1d1f26', roof: '#f7dc7c' },
 	argTypes: { color, band: color, roof: color }
 };
