@@ -1,0 +1,173 @@
+import { THREE } from '../core/three.js';
+import { C } from '../core/env.js';
+import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
+import { glowMats } from '../core/materials.js';
+import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
+import { roomScene } from '../app/experience.js';
+
+// The dev panel's Look section: the city's lighting, glow and filters. Values persist in this
+// browser until Reset; "Copy values" puts them on the clipboard to paste back into the code.
+const KEY = 'dsf-tune-2';
+const hex = (c) => '#' + c.getHexString();
+const base = { detail: litDetailMat.color.clone(), plain: litPlainMat.color.clone() };
+const TONES = {
+	None: THREE.NoToneMapping,
+	Linear: THREE.LinearToneMapping,
+	Reinhard: THREE.ReinhardToneMapping,
+	Cineon: THREE.CineonToneMapping,
+	ACES: THREE.ACESFilmicToneMapping
+};
+const recompile = () =>
+	[scene, roomScene].forEach((s) =>
+		s.traverse((o) =>
+			[].concat(o.material || []).forEach((m) => {
+				m.needsUpdate = true;
+			})
+		)
+	);
+const state = { windows: 1, glow: 1 };
+
+const GROUPS = [
+	[
+		'Lights',
+		[
+			{
+				id: 'sky',
+				label: 'Sky light',
+				min: 0,
+				max: 6,
+				get: () => sky.intensity,
+				set: (v) => {
+					sky.intensity = v;
+				}
+			},
+			{
+				id: 'skyTop',
+				label: 'Sky color',
+				color: true,
+				get: () => hex(sky.color),
+				set: (v) => sky.color.copy(C(v))
+			},
+			{
+				id: 'skyGround',
+				label: 'Ground bounce',
+				color: true,
+				get: () => hex(sky.groundColor),
+				set: (v) => sky.groundColor.copy(C(v))
+			},
+			{
+				id: 'sun',
+				label: 'Sun',
+				min: 0,
+				max: 10,
+				get: () => sun.intensity,
+				set: (v) => {
+					sun.intensity = v;
+				}
+			},
+			{
+				id: 'sunColor',
+				label: 'Sun color',
+				color: true,
+				get: () => hex(sun.color),
+				set: (v) => sun.color.copy(C(v))
+			},
+			{
+				id: 'fill',
+				label: 'Fill',
+				min: 0,
+				max: 6,
+				get: () => fill.intensity,
+				set: (v) => {
+					fill.intensity = v;
+				}
+			},
+			{
+				id: 'fillColor',
+				label: 'Fill color',
+				color: true,
+				get: () => hex(fill.color),
+				set: (v) => fill.color.copy(C(v))
+			}
+		]
+	],
+	[
+		'Glow',
+		[
+			{
+				id: 'windows',
+				label: 'Lit windows',
+				min: 0,
+				max: 2,
+				get: () => state.windows,
+				set: (v) => {
+					state.windows = v;
+					litDetailMat.color.copy(base.detail).multiplyScalar(v);
+					litPlainMat.color.copy(base.plain).multiplyScalar(v);
+				}
+			},
+			{
+				id: 'darkWin',
+				label: 'Unlit windows',
+				color: true,
+				get: () => hex(darkWinMat.color),
+				set: (v) => darkWinMat.color.copy(C(v))
+			},
+			{
+				id: 'glow',
+				label: 'Lamps & panes',
+				min: 0,
+				max: 2,
+				get: () => state.glow,
+				set: (v) => {
+					state.glow = v;
+					glowMats.forEach((m) => {
+						m.emissiveIntensity = m.userData.glow * v;
+					});
+				}
+			}
+		]
+	],
+	[
+		'Filters',
+		[
+			{
+				id: 'tone',
+				label: 'Tone mapping',
+				options: Object.keys(TONES),
+				get: () => Object.keys(TONES).find((k) => TONES[k] === renderer.toneMapping),
+				set: (v) => {
+					renderer.toneMapping = TONES[v];
+					recompile();
+				}
+			},
+			{
+				id: 'exposure',
+				label: 'Exposure',
+				min: 0.2,
+				max: 2.5,
+				get: () => renderer.toneMappingExposure,
+				set: (v) => {
+					renderer.toneMappingExposure = v;
+				}
+			}
+		]
+	]
+];
+const CONTROLS = GROUPS.flatMap(([, list]) => list);
+const defaults = Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
+const values = () => Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
+const save = () => localStorage.setItem(KEY, JSON.stringify(values()));
+const reset = () => {
+	CONTROLS.forEach((c) => c.set(defaults[c.id]));
+	localStorage.removeItem(KEY);
+};
+const copyText = () =>
+	JSON.stringify(values(), (k, v) => (typeof v === 'number' ? +v.toFixed(3) : v), 2);
+
+const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+CONTROLS.forEach((c) => {
+	if (c.id in saved) c.set(saved[c.id]);
+});
+
+export { GROUPS, save, reset, copyText };

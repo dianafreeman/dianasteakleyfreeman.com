@@ -1,4 +1,4 @@
-import { $, V, reduce } from '../core/env.js';
+import { $, V, reduce, typing } from '../core/env.js';
 import { camera, scene } from '../core/renderer.js';
 import { CONTENT } from '../content/places.js';
 import RIDE from '../content/ride.json';
@@ -200,6 +200,7 @@ addEventListener(
 		}
 		if (e.target.closest && e.target.closest('button') && (e.key === 'Enter' || e.key === ' '))
 			return;
+		if (typing(e)) return;
 		if (e.code === 'KeyC') {
 			$('rh-view').click();
 			return;
@@ -527,6 +528,7 @@ const startTrain = (id) =>
 		return T;
 	});
 
-// rideState and keys are exported for the headless checks, which step the ride by hand.
+// rideState and keys are exported for the headless checks, which step the ride by hand, and
+// for the dev panel.
 const rideState = () => current;
-export { startDrive, startTrain, openAsk, rideState, keys };
+export { startDrive, startTrain, openAsk, finish, rideState, keys };

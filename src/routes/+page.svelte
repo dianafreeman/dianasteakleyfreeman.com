@@ -7,6 +7,8 @@
 	// are drawn to canvases as it builds, so the fonts need to be in first; a slow font server only
 	// holds it up briefly. The #boot cover stays up until app/boot.js lifts it.
 	let CityCanvas = $state(null);
+	// ?dev adds the dev panel (src/lib/city/dev/DevPanel.svelte).
+	let DevPanel = $state(null);
 	onMount(async () => {
 		document.body.classList.add('booting');
 		const fonts = ["700 20px 'Instrument Sans'", "600 20px 'Instrument Sans'", '600 20px Fraunces'];
@@ -20,6 +22,8 @@
 			document.getElementById('boot')?.classList.add('failed');
 			throw e;
 		}
+		if (new URLSearchParams(location.search).has('dev'))
+			DevPanel = (await import('$lib/city/dev/DevPanel.svelte')).default;
 	});
 </script>
 
@@ -189,3 +193,4 @@
 <div id="tip" aria-hidden="true"></div>
 <div id="veil" aria-hidden="true"></div>
 <p class="sr" aria-live="polite" id="live"></p>
+{#if DevPanel}<DevPanel />{/if}

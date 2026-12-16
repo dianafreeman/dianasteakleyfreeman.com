@@ -207,7 +207,7 @@ const mat = (hex, o = {}) => {
 	if (!mats.has(key)) mats.set(key, makeMat(hex, o));
 	return mats.get(key);
 };
-// Self-lit parts (lamps, bulbs, panes). Each keeps its base intensity so the ?tune panel can scale them all.
+// Self-lit parts (lamps, bulbs, panes). Each keeps its base intensity so the dev panel's Look section can scale them all.
 const glowMats = new Set();
 const glowMat = (hex, i = 1) => {
 	const m = new THREE.MeshStandardMaterial({

@@ -1,6 +1,7 @@
 <script>
 	import { useTask, useThrelte } from '@threlte/core';
 	import { renderer } from '../core/renderer.js';
+	import { load } from './load.js';
 
 	// Inside the canvas, so the renderer exists: build the city (it builds as its modules are
 	// imported), then run it each frame. Moving things is a task in Threlte's main stage; drawing
@@ -8,7 +9,7 @@
 	const { renderStage } = useThrelte();
 	let city = null,
 		draw = null;
-	import('../main.js')
+	load()
 		.then((m) => (city = m))
 		.catch((e) => {
 			document.getElementById('boot')?.classList.add('failed');

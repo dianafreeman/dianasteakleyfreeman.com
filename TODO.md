@@ -16,6 +16,9 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Item-specific consent for Google Analytics, which now also runs on the city page
 - [ ] Driving: stop the car when it touches other traffic (it passes through today)
 - [ ] Lower Wacker underground (idea only, not started)
+- [ ] Once the "explorere mode" easter egg is unlocked, a user who exits that mode should be able to re-enable it 
+- [ ] add small features to the environment that are clickable shortcuts to pages that are otherwise only accessible from inside rooms
+  - [ ] crosswalk (o )
 
 ## Visuals
 
@@ -26,7 +29,10 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Style the root error page (a broken in-site link shows it without the site's styles)
 - [ ] Blurred lazy loading of images on the site pages
 - [ ] cars drive through the bridges -- they should bump up a little bit
-- [ ] design
+- [ ] the lake waves north of the river intersect with the surface -- it looks like a bug, not like waves
+- [ ] we should find a way to show the instructions that appear in the intro on the screen consistentntly, or at least while navigating the city
+- [ ] 
+
 
 ## Backend and code
 
@@ -41,11 +47,35 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Remove dependencies nothing imports: `@sveltejs/adapter-netlify`, `reading-time`, `mdsvex`
 - [ ] Run Prettier over the older site files (only the city files are formatted)
 - [ ] Self-host the city fonts (Google Fonts can be slow on first load)
-- [ ] Decide on TypeScript for the city code
+- [ ] implement TypeScript for the city code
 - [ ] Port the scene to Threlte, in stages:
-  - [ ] `<Canvas>` and Threlte's scheduler own the renderer and the loop, drawing only when something changes
-  - [ ] `<CameraControls>` replaces `flyTo`, the orbit setup and `clampTarget`
+  - [x] `<Canvas>` and Threlte's scheduler own the renderer and the loop, drawing only when something changes
+  - [x] `<CameraControls>` replaces `flyTo`, the orbit setup and `clampTarget`
   - [ ] `interactivity()` replaces the hand-written raycasting, and `<HTML>` replaces the projected labels
   - [ ] The rail, room menu, intro, ride dialogs and HUD become Svelte components over a small state module
   - [ ] The model builders stay plain functions, mounted with `<T is={...}>`
 - [ ] Swagger docs for the API
+
+## Performance (optional, if a device shows a problem)
+
+Numbers and history in [docs/city.md](docs/city.md#performance-record).
+
+- [ ] Instance the repeated street pieces (trees, lamps, people) to cut draw calls (about 870 in the overview now)
+- [ ] Replace the six building spotlights with glow in the materials (changes the look slightly: compare before and after)
+- [ ] Pixel-ratio cap: 1.75 or 1.5 (`DPR_CAP` in `src/lib/city/core/renderer.js`)
+- [ ] Try turning off `logarithmicDepthBuffer` (check the ride views for flickering surfaces)
+- [ ] Create the room-only textures on the first room entry instead of at city load
+- [ ] Share cylinder geometries (`cyl` in `src/lib/city/core/materials.js`) the way rounded boxes are shared
+
+## Offline - Record sounds
+| Place | What to record | Where |
+|---|---|---|
+| City | Low traffic hum, at night | A quiet corner a block off a main street |
+| City | The L passing overhead: the rumble and the wheel screech | Under the tracks on Lake St or Wabash, in the Loop |
+| City | Water lapping | Montrose Harbor, or the lakefront path on a calm night |
+| Library | Reading-room hush, pages turning | Harold Washington Library or the Cultural Center (be discreet, no voices) |
+| Home | Fire crackling; your dog's tags; floorboards | Your place |
+| Workshop | Fan whir, quiet keyboard | Your desk |
+| Theatre | Pre-show audience murmur | Any theatre lobby before a show |
+| City Hall | Footsteps on stone; a counter bell | Any marble lobby; a bell from a hardware store |
+| Community Center | Distant gym echoes, a basketball bouncing | A park district field house |

@@ -32,7 +32,6 @@ import './app/boot.js';
 
 export { frame } from './app/experience.js';
 
-// Development only: ?tune opens the look-tuning panel, ?perf exposes window.__city (see dev/probe.js).
-const flags = new URLSearchParams(location.search);
-if (flags.has('tune')) import('./ui/tuner.js');
-if (flags.has('perf')) import('./dev/probe.js');
+// Development only: ?perf exposes window.__city for the checks (see dev/probe.js). The dev panel
+// (?dev) is mounted by the page, once the city has loaded (see dev/DevPanel.svelte).
+if (new URLSearchParams(location.search).has('perf')) import('./dev/probe.js');

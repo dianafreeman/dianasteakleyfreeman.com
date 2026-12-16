@@ -8,11 +8,12 @@ Diana Steakley-Freeman's portfolio site: a miniature, clay-styled Chicago dioram
 
 It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/routes/+page.svelte, which also holds its markup. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. The scene is moving to Threlte in stages (listed in TODO.md).
 
-How it starts and runs, after the first Threlte stage:
+How it starts and runs, after the first two Threlte stages:
 
 - The page waits for the fonts, then loads src/lib/city/app/CityCanvas.svelte: Threlte's `<Canvas>`, which makes the renderer with `makeRenderer` (core/renderer.js) and owns the frame loop. Its props set the pixel-ratio cap, plain PCF shadows and no tone mapping; Threlte's defaults differ, so leaving one out changes the look.
 - Inside it, app/CityFrames.svelte imports the city (main.js), which builds as its modules load. Each frame a Threlte task calls `frame(now)` in app/experience.js, which moves what moves and returns the scene and camera to draw (the city or a room) or null when nothing needs drawing; a task in Threlte's render stage draws it. Threlte's own drawing is off.
 - Threlte 8 ships its components in TypeScript and needs a recent Svelte 5, so the Svelte files are preprocessed with `vitePreprocess` (svelte.config.js).
+- The camera: app/rig.js wraps camera-controls, with one rig for the city and one for rooms. camera-controls handles the visitor's dragging, zooming and panning, with their limits, smoothing and the box the view's center stays within. Scripted moves (previews, the door, the intro, the return from a ride) are flights: a straight path with eased speed over a fixed time. A flight can end outside the limits; once the visitor has the camera back, the rig pulls it inside, as the old orbit controls did. The library is used directly rather than through Threlte's `<CameraControls>`, because the city switches between two cameras that it draws itself.
 
 ## The idea the city carries
 
@@ -75,7 +76,7 @@ Rules:
 - **Drive a car:** the car starts on the street in front of the focused place. Arrow keys or WASD drive it; phones get on-screen pedals. C or "Change view" switches between the driver's seat and a follow camera (phones start in the follow camera). Roads are everything that isn't a block, water or an L pillar. Bridges count as road only while they're down, and they wait for the driven car like any other. Stopping in front of a door offers the way in; leaving that room returns to the view from before the ride.
 - **Ride the L:** the visitor boards at the station nearest the focused place and rides the lead car's front window to the next station. On arrival they can ride on or get off, which flies out to a city view over that station. The other cars and boats keep moving.
 - Escape or the exit button ends either ride and flies back out to the city.
-- All the copy lives in src/lib/city/content/ride.json. experience.js exposes `ride.step` (run each frame in place of the orbit controls), `beginRide`, `endRide` and `rideInto`.
+- All the copy lives in src/lib/city/content/ride.json. experience.js exposes `ride.step` (run each frame in place of the camera rig), `beginRide`, `endRide` and `rideInto`.
 
 ## Verifying visual changes
 
@@ -96,7 +97,33 @@ The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 
-Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, and the ride and traffic modules the checks use). `?tune` opens the look-tuning panel.
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, and the ride and traffic modules the checks use). `?perf&off=shadows,lights,blur` starts with those switched off.
+
+### Dev panel (`?dev`)
+
+Open the site with `?dev` on any build (the dev server, a phone, a preview channel) for a panel of collapsible sections (src/lib/city/dev/DevPanel.svelte, sections in dev/panel/):
+
+- **Performance:** live frame rate, time in render, draw calls, triangles and memory counts; switches to turn off shadows, spot and point lights, or backdrop blur; the pixel-ratio cap (reloads with `?dpr=`).
+- **Drive / L:** start the train or a car from any place, end the ride, leave a station now or skip to the next stop, and show or reset the ride offer.
+- **Camera & places:** the current pose (Copy pose gives `{ p: V(…), t: V(…) }` to paste into the code), the overview, the intro, looking at or going inside any place, leaving a room, and reduced motion (reloads with `?reduce`).
+- **Look:** the lighting, glow and filter controls (dev/look.js). Values persist in this browser until Reset; Copy values gives them to paste into the code.
+
+The sections load only after the city has (app/load.js). Importing the city's modules earlier would change the order they build in, and with it the random layout.
+
+### Performance fixes, in plain terms
+
+Overall, the computer now does about a quarter of the drawing work per frame that it did before (about 870 draw requests instead of 3,400) and draws under half the triangles (about 400,000 instead of 860,000).
+
+- **No glow effect.** A bloom pass redrew the whole screen about a dozen times every frame for an effect set to zero. It's gone.
+- **Fewer, bigger pieces.** The city is built from thousands of small boxes, and each one used to be a separate request to the graphics card. Pieces that share a color are now joined into one shape after the city is built (core/merge.js).
+- **Simpler corners on small boxes.** Small pieces get one bevel instead of a two-step curve. At their size on screen nobody can see the difference.
+- **Fewer lights.** Every light costs something for every pixel. All doors share one light, which only turns on while a door opens, and places that aren't open have no lights.
+- **Cheaper shadows.** Shadows are redrawn every other frame instead of every frame (rarely with reduced motion), and pieces too flat or small to cast a visible shadow don't cast one.
+- **No stutter after loading.** Behind the loading cover the whole city is prepared and drawn once, so the first pull-back doesn't hitch as new parts come into view.
+- **Less work when you can't see it.** The city stops moving while you're in a room, nothing is drawn while a full page covers the scene, and the lake's waves update every other frame.
+- **Rooms clean up after themselves.** Leaving a room frees everything it created, so memory doesn't grow with each visit.
+- **Reduced motion draws only on change.** With reduced motion on, the scene is redrawn only when something changes, about once a second at rest, which saves battery.
+- **A lower sharpness cap.** On high-resolution screens the city draws at most 1.5 pixels per screen point instead of 1.75. That's about a quarter fewer pixels, and the difference is barely visible.
 
 ### Performance record
 
@@ -111,7 +138,7 @@ Per frame, desktop overview, including the shadow pass. Removing post-processing
 | Three.js 0.187                              | 934 or 576 | 435,216 or 264,308 | 436        | 480             |
 | Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180 | 436        | 480             |
 
-Other changes that don't show in these counts: the city stops updating while a room is open, the lake's surface is reshaped every other frame, nothing is drawn while a full page covers the scene, leaving a room frees everything it created, and with reduced motion a frame is drawn only when something in it changes (about once a second at rest; `yarn test:city still` checks it).
+The changes that don't show in these counts are in the list above (`yarn test:city still` checks the reduced-motion one).
 
 What could still be done, if a device shows a problem, is listed under Performance in TODO.md.
 

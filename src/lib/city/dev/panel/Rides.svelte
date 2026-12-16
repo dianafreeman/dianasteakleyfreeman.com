@@ -1,0 +1,83 @@
+<script>
+	import * as ride from '../../app/ride.js';
+	import { train } from '../../city/traffic.js';
+	import * as xp from '../../app/experience.js';
+	import { CONTENT } from '../../content/places.js';
+
+	// Start a ride from any place, hurry the train along, and show or reset the ride offer.
+	const places = CONTENT.filter(xp.active);
+	let from = $state('home');
+	const read = () => {
+		const c = ride.rideState();
+		return {
+			mode: xp.mode,
+			kind: c?.kind ?? null,
+			view: c?.view ?? null,
+			state: c?.state ?? null,
+			wait: c?.wait ?? 0
+		};
+	};
+	let now = $state(read());
+	$effect(() => {
+		const t = setInterval(() => (now = read()), 250);
+		return () => clearInterval(t);
+	});
+	const riding = $derived(!!now.kind);
+	const canStart = $derived(!riding && now.mode === 'city');
+	// The train waits at each station; this ends the wait.
+	const leaveNow = () => {
+		const c = ride.rideState();
+		if (c?.state === 'dwell') c.wait = 0;
+	};
+	// Moves the train to just short of the next station, so it brakes into it.
+	const nextStop = () => {
+		const c = ride.rideState();
+		if (c?.state !== 'run') return;
+		const lead = train[0];
+		lead.t = Math.max(lead.t, c.target - 1);
+		c.v = Math.min(c.v, Math.sqrt(1.8));
+		c.snap = true;
+	};
+	const resetOffer = () => {
+		try {
+			sessionStorage.removeItem('dsf-ride-offered');
+		} catch {
+			// Storage blocked: the offer already repeats.
+		}
+		location.reload();
+	};
+</script>
+
+<label class="dev-pick"
+	>From
+	<select bind:value={from}>
+		{#each places as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
+	</select></label
+>
+<div class="dev-row">
+	<button type="button" disabled={!canStart} onclick={() => ride.startTrain(from)}
+		>Ride the L</button
+	>
+	<button type="button" disabled={!canStart} onclick={() => ride.startDrive(from)}>Drive</button>
+	<button type="button" disabled={!riding} onclick={() => ride.finish()}>End ride</button>
+</div>
+
+<h4>Train</h4>
+<dl>
+	<dt>State</dt>
+	<dd>
+		{#if now.kind === 'train'}{now.state}{now.state === 'dwell'
+				? ` (${Math.max(0, now.wait).toFixed(1)} s)`
+				: ''} · {now.view}{:else if now.kind}driving · {now.view}{:else}not riding{/if}
+	</dd>
+</dl>
+<div class="dev-row">
+	<button type="button" disabled={now.state !== 'dwell'} onclick={leaveNow}>Leave station</button>
+	<button type="button" disabled={now.state !== 'run'} onclick={nextStop}>Next stop</button>
+</div>
+
+<h4>Ride offer</h4>
+<div class="dev-row">
+	<button type="button" disabled={riding} onclick={() => ride.openAsk()}>Show offer</button>
+	<button type="button" onclick={resetOffer}>Reset (reloads)</button>
+</div>

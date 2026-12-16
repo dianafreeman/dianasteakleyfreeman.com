@@ -41,7 +41,7 @@ const tree = ({ scale = 1, leaves = pick(LEAVES) } = {}) => {
 	return g;
 };
 
-// The street lamps share one glowing material, so the ?tune panel and the district lights dim them together.
+// The street lamps share one glowing material, so the dev panel's Look section and the district lights dim them together.
 const lampMat = glowMat('#ffd79a', 1.6);
 const streetLamp = ({ bulb = lampMat } = {}) => {
 	const g = new THREE.Group();

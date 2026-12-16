@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, C, V, reduce } from '../core/env.js';
+import { $, C, V, reduce, typing } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 import { roomLights } from '../core/scene.js';
 import { TEX, ctx, geoCache } from '../core/materials.js';
@@ -13,6 +13,7 @@ import { skylineTex } from '../rooms/textures.js';
 import { DATA } from '../content/entries.js';
 import { roomCtx, roomShadows } from '../rooms/kit.js';
 import { ROOMS } from '../rooms/index.js';
+import { rig } from './rig.js';
 
 let lakeFrame = 0;
 const isMobile = () => innerWidth <= 760;
@@ -25,20 +26,19 @@ const centerCard = (b) => {
 	steer.to = b;
 	b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
 };
-const controls = new THREE.OrbitControls(camera, renderer.domElement);
-controls.target.set(-6.0, 0.5, 0);
-controls.enablePan = true;
-controls.screenSpacePanning = false;
-controls.panSpeed = 0.9;
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minPolarAngle = 0.72;
-controls.maxPolarAngle = 0.98;
-controls.minDistance = 30;
-controls.maxDistance = 110;
-controls.rotateSpeed = 0.5;
-controls.update();
-const OVERVIEW = { p: camera.position.clone(), t: controls.target.clone() };
+// The city camera (see app/rig.js). The visitor can pan the view's center over the board only.
+const city = rig(camera, renderer.domElement, {
+	minPolarAngle: 0.72,
+	maxPolarAngle: 0.98,
+	minDistance: 30,
+	maxDistance: 110,
+	azimuthRotateSpeed: 0.5,
+	polarRotateSpeed: 0.5,
+	truckSpeed: 1.8
+});
+city.bounds(new THREE.Box3(V(-19, 0.5, -10.5), V(10, 0.5, 10.5)));
+const OVERVIEW = { p: camera.position.clone(), t: V(-6.0, 0.5, 0) };
+city.set(OVERVIEW.p, OVERVIEW.t);
 const OV_DIR = OVERVIEW.p.clone().sub(OVERVIEW.t),
 	OV_D = OV_DIR.length();
 OV_DIR.normalize();
@@ -48,25 +48,14 @@ const fitOverview = () => {
 		aspect = avail / innerHeight;
 	const k = THREE.MathUtils.clamp(1.2 / aspect, 0.82, 1.8),
 		d = OV_D * k;
-	controls.maxDistance = Math.max(110, d + 12);
+	city.cc.maxDistance = Math.max(110, d + 12);
 	OVERVIEW.p.copy(OVERVIEW.t).add(OV_DIR.clone().multiplyScalar(d));
-};
-const clampTarget = () => {
-	const t = controls.target,
-		cx = THREE.MathUtils.clamp(t.x, -19, 10),
-		cz = THREE.MathUtils.clamp(t.z, -10.5, 10.5),
-		d = V(cx - t.x, 0.5 - t.y, cz - t.z);
-	if (d.lengthSq() > 1e-8) {
-		t.add(d);
-		camera.position.add(d);
-	}
 };
 const OPENING = { p: V(-6.525, 3.6, 17.2), t: V(-8.825, 1.7, 10.6) };
 let introDrift = false;
 
 const stageKey = 'launch';
-let focus = null,
-	tween = null;
+let focus = null;
 const order = { launch: 0, talks: 1, later: 2 };
 const active = (c) => order[c.stage] <= order[stageKey];
 
@@ -202,7 +191,7 @@ const startPreview = (id, pin = false) => {
 	if (pin) sticky = true;
 	else if (previewId !== id) sticky = false;
 	if (previewId === id) return;
-	if (!previewHome) previewHome = { p: camera.position.clone(), t: controls.target.clone() };
+	if (!previewHome) previewHome = city.pose();
 	const from = previewId;
 	previewId = id;
 	hoverPin = id;
@@ -211,10 +200,10 @@ const startPreview = (id, pin = false) => {
 	if (from && (pin || isMobile()))
 		document.dispatchEvent(new CustomEvent('city:hop', { detail: { from, to: id } }));
 	if (reduce) return;
-	controls.enabled = false;
+	city.enabled = false;
 	const c = CONTENT.find((q) => q.id === id),
 		pose = previewPose(c);
-	flyTo(pose.p, pose.t, 1100);
+	city.fly(pose.p, pose.t, 1100);
 };
 const endPreview = (force = false) => {
 	clearTimeout(intentT);
@@ -228,10 +217,10 @@ const endPreview = (force = false) => {
 		const home = previewHome;
 		previewHome = null;
 		if (home && !reduce)
-			flyTo(home.p, home.t, 1100, () => {
-				controls.enabled = true;
+			city.fly(home.p, home.t, 1100, () => {
+				city.enabled = true;
 			});
-		else controls.enabled = true;
+		else city.enabled = true;
 	}, 260);
 };
 const commit = (id) => {
@@ -271,23 +260,6 @@ const applyState = () => {
 };
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const flyTo = (pos, target, dur, after) => {
-	if (reduce) {
-		camera.position.copy(pos);
-		controls.target.copy(target);
-		after && after();
-		return;
-	}
-	tween = {
-		p0: camera.position.clone(),
-		t0: controls.target.clone(),
-		p1: pos,
-		t1: target,
-		start: performance.now(),
-		dur,
-		after
-	};
-};
 let hoverPin = null;
 let saved = null,
 	openDoor = null,
@@ -297,19 +269,17 @@ let saved = null,
 const roomScene = new THREE.Scene();
 roomScene.background = scene.background;
 const roomCam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.3, 120);
-const roomControls = new THREE.OrbitControls(roomCam, renderer.domElement);
-roomControls.enabled = false;
-roomControls.enablePan = false;
-roomControls.enableDamping = true;
-roomControls.dampingFactor = 0.08;
-roomControls.minPolarAngle = 0.78;
-roomControls.maxPolarAngle = 1.12;
-roomControls.minAzimuthAngle = 0.12;
-roomControls.maxAzimuthAngle = 1.42;
-roomControls.minDistance = 9;
-roomControls.maxDistance = 19;
-roomControls.rotateSpeed = 0.45;
-roomControls.target.set(0, 1.1, 0);
+// Inside, the visitor can turn and zoom within the room's open front, but not pan.
+const room = rig(roomCam, renderer.domElement, {
+	minPolarAngle: 0.78,
+	maxPolarAngle: 1.12,
+	minAzimuthAngle: 0.12,
+	maxAzimuthAngle: 1.42,
+	minDistance: 9,
+	maxDistance: 19,
+	azimuthRotateSpeed: 0.45,
+	polarRotateSpeed: 0.45
+});
 roomLights(roomScene);
 let roomGroup = null,
 	roomItems = [];
@@ -406,7 +376,6 @@ const buildRoom = (id) => {
 	);
 };
 
-let rTween = null;
 const screenRect = (scr) => {
 	scr.updateWorldMatrix(true, false);
 	const g = scr.geometry.parameters,
@@ -455,7 +424,7 @@ const setRect = (el, r) =>
 const openScreenPage = (it) => {
 	roomFocusItem = it;
 	setHover(null);
-	roomControls.enabled = false;
+	room.enabled = false;
 	const scr = it.g.userData.screen;
 	let pos, tgt;
 	if (scr) {
@@ -470,7 +439,7 @@ const openScreenPage = (it) => {
 		pos = pz.p;
 		tgt = pz.t;
 	}
-	roomFly(pos, tgt, 1500, () => {
+	room.fly(pos, tgt, 1500, () => {
 		{
 			const w = (CONTENT.find((q) => q.id === roomId) || {}).where || 'room';
 			$('pg-close').textContent = w === 'Home' ? 'Back home' : 'Back to the ' + w.toLowerCase();
@@ -517,8 +486,8 @@ const closeScreenPage = () => {
 			pg.classList.remove('closing');
 			roomFocusItem = null;
 			const h = roomHome();
-			roomFly(h.p, h.t, 1300, () => {
-				roomControls.enabled = true;
+			room.fly(h.p, h.t, 1300, () => {
+				room.enabled = true;
 			});
 		},
 		reduce ? 0 : 780
@@ -530,23 +499,6 @@ const sph = (az, pol, r, t) =>
 		t.y + Math.cos(pol) * r,
 		t.z + Math.cos(az) * Math.sin(pol) * r
 	);
-const roomFly = (pos, target, dur, after) => {
-	if (reduce) {
-		roomCam.position.copy(pos);
-		roomControls.target.copy(target);
-		after && after();
-		return;
-	}
-	rTween = {
-		p0: roomCam.position.clone(),
-		t0: roomControls.target.clone(),
-		p1: pos,
-		t1: target,
-		start: performance.now(),
-		dur,
-		after
-	};
-};
 const roomHome = () => ({
 	p: sph(0.78, 0.98, innerWidth < 700 ? 18 : 14.5, V(0, 1.0, 0)),
 	t: V(0, 1.0, 0)
@@ -565,12 +517,11 @@ const goInside = (id) => {
 			$('r-city').hidden = true;
 			$('r-room').hidden = false;
 			const h = roomHome();
-			roomCam.position.copy(sph(0.78, 1.25, 4.5, V(1.6, 1.3, 2.6)));
-			roomControls.target.set(0.6, 1.2, 0);
-			roomControls.enabled = false;
+			room.set(sph(0.78, 1.25, 4.5, V(1.6, 1.3, 2.6)), V(0.6, 1.2, 0));
+			room.enabled = false;
 			veil(false);
-			roomFly(h.p, h.t, 2000, () => {
-				roomControls.enabled = true;
+			room.fly(h.p, h.t, 2000, () => {
+				room.enabled = true;
 				if (pendingItem) {
 					const it = roomItems.find((q) => q.data.id === pendingItem);
 					pendingItem = null;
@@ -587,15 +538,15 @@ const enter = (id) => {
 	const k = contentGroups.get(id);
 	if (!k || focus) return;
 	focus = id;
-	saved = { p: camera.position.clone(), t: controls.target.clone() };
-	controls.enabled = false;
+	saved = city.pose();
+	city.enabled = false;
 	camera.near = 0.15;
 	camera.updateProjectionMatrix();
 	const target = k.door.clone().add(V(0, 0.15, 0));
 	const pos = k.door.clone().add(V(0.9, 1.1, 3.6));
-	flyTo(pos, target, 2000, () => {
+	city.fly(pos, target, 2000, () => {
 		openDoor = { k, start: performance.now() };
-		flyTo(k.door.clone().add(V(0.1, 0.25, 0.9)), target, reduce ? 0 : 1100, () => goInside(id));
+		city.fly(k.door.clone().add(V(0.1, 0.25, 0.9)), target, reduce ? 0 : 1100, () => goInside(id));
 	});
 };
 const closeCard = () => {
@@ -619,9 +570,9 @@ const startRoomPreview = (it) => {
 	roomPreview = it;
 	setHover(it);
 	if (reduce) return;
-	roomControls.enabled = false;
+	room.enabled = false;
 	const pz = itemPose(it);
-	roomFly(pz.p, pz.t, 1000);
+	room.fly(pz.p, pz.t, 1000);
 };
 const endRoomPreview = () => {
 	clearTimeout(roomLeaveT);
@@ -631,10 +582,10 @@ const endRoomPreview = () => {
 		setHover(null);
 		const h = roomHome();
 		if (!reduce)
-			roomFly(h.p, h.t, 1000, () => {
-				roomControls.enabled = true;
+			room.fly(h.p, h.t, 1000, () => {
+				room.enabled = true;
 			});
-		else roomControls.enabled = true;
+		else room.enabled = true;
 	}, 260);
 };
 const unfocusItem = () => {
@@ -646,9 +597,9 @@ const unfocusItem = () => {
 	closeCard();
 	roomFocusItem = null;
 	const h = roomHome();
-	roomControls.enabled = false;
-	roomFly(h.p, h.t, 1200, () => {
-		roomControls.enabled = true;
+	room.enabled = false;
+	room.fly(h.p, h.t, 1200, () => {
+		room.enabled = true;
 	});
 };
 const focusItem = (it) => {
@@ -661,7 +612,7 @@ const focusItem = (it) => {
 	const box = new THREE.Box3().setFromObject(it.g),
 		c = box.getCenter(V(0, 0, 0)),
 		size = box.getSize(V(0, 0, 0)).length();
-	roomControls.enabled = false;
+	room.enabled = false;
 	const wide = innerWidth > 700,
 		dist = Math.max(2.6, size * 2.4);
 	const dir = V(0.55, 0.45, 1).normalize();
@@ -676,7 +627,7 @@ const focusItem = (it) => {
 		pos.add(right);
 		tgt.add(right);
 	} else tgt.y -= dist * 0.18;
-	roomFly(pos, tgt, 1300);
+	room.fly(pos, tgt, 1300);
 	$('c-kind').textContent = it.data.kind;
 	$('c-title').textContent = it.data.title;
 	$('c-desc').textContent = it.data.summary;
@@ -701,16 +652,15 @@ const leaveRoom = () => {
 			$('r-room').hidden = true;
 			$('r-city').hidden = false;
 			roomPreview = null;
-			roomControls.enabled = false;
+			room.enabled = false;
 			const k = contentGroups.get(focus);
 			openDoor = null;
 			k.hinge.rotation.y = 0;
 			doorLight.intensity = 0;
-			camera.position.copy(k.door.clone().add(V(0.9, 1.1, 3.6)));
-			controls.target.copy(k.door.clone().add(V(0, 0.15, 0)));
+			city.set(k.door.clone().add(V(0.9, 1.1, 3.6)), k.door.clone().add(V(0, 0.15, 0)));
 			veil(false);
-			flyTo(saved.p, saved.t, 1700, () => {
-				controls.enabled = true;
+			city.fly(saved.p, saved.t, 1700, () => {
+				city.enabled = true;
 				camera.near = 1;
 				camera.updateProjectionMatrix();
 			});
@@ -723,28 +673,25 @@ $('c-back').addEventListener('click', unfocusItem);
 $('pg-close').addEventListener('click', unfocusItem);
 $('r-out').addEventListener('click', leaveRoom);
 $('contact-link').addEventListener('click', goContact);
-$('overview-link').addEventListener('click', () => {
+const toOverview = () => {
 	if (mode !== 'city' || focus) return;
 	previewId = null;
 	sticky = false;
 	previewHome = null;
 	hoverPin = null;
-	controls.enabled = false;
-	flyTo(OVERVIEW.p, OVERVIEW.t, 1400, () => {
-		controls.enabled = true;
+	city.enabled = false;
+	city.fly(OVERVIEW.p, OVERVIEW.t, 1400, () => {
+		city.enabled = true;
 	});
-});
+};
+$('overview-link').addEventListener('click', toOverview);
 const intro = $('intro');
 const welcome = intro;
-const atOpening = () => {
-	camera.position.copy(OPENING.p);
-	controls.target.copy(OPENING.t);
-	camera.lookAt(OPENING.t);
-};
+const atOpening = () => city.set(OPENING.p, OPENING.t);
 const openWelcome = (instant) => {
 	if (mode === 'room') return;
 	document.body.classList.add('intro-on');
-	controls.enabled = false;
+	city.enabled = false;
 	intro.hidden = false;
 	intro.classList.remove('out', 'play');
 	void intro.offsetWidth;
@@ -756,7 +703,7 @@ const openWelcome = (instant) => {
 	if (instant || reduce) {
 		atOpening();
 		settle();
-	} else flyTo(OPENING.p, OPENING.t, 2200, settle);
+	} else city.fly(OPENING.p, OPENING.t, 2200, settle);
 };
 const closeWelcome = () => {
 	if (intro.hidden) return;
@@ -773,8 +720,8 @@ const closeWelcome = () => {
 		},
 		reduce ? 0 : 1400
 	);
-	flyTo(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 4200, () => {
-		controls.enabled = true;
+	city.fly(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 4200, () => {
+		city.enabled = true;
 		document.body.classList.remove('intro-on');
 	});
 };
@@ -785,30 +732,21 @@ intro.addEventListener('keydown', (e) => {
 		$('w-go').focus();
 	}
 });
-$('help-btn').addEventListener('click', () => {
+const replayIntro = () => {
 	previewId = null;
 	sticky = false;
 	previewHome = null;
 	hoverPin = null;
 	openWelcome(false);
-});
+};
+$('help-btn').addEventListener('click', replayIntro);
 $('brand-btn').addEventListener('click', () => {
 	if (mode === 'room') leaveRoom();
-	else if (!focus) {
-		previewId = null;
-		previewHome = null;
-		hoverPin = null;
-		sticky = false;
-		controls.enabled = false;
-		flyTo(OVERVIEW.p, OVERVIEW.t, 1400, () => {
-			controls.enabled = true;
-		});
-	}
+	else toOverview();
 });
 // The camera waits at the opening pose while the first frames are drawn behind the loading cover.
 // app/boot.js calls start() once the city is ready to be seen.
 atOpening();
-controls.enabled = false;
 const start = () => {
 	let seen = false;
 	try {
@@ -819,11 +757,11 @@ const start = () => {
 	if (!seen) openWelcome(true);
 	else {
 		document.body.classList.add('intro-on');
-		controls.enabled = false;
+		city.enabled = false;
 		setTimeout(
 			() =>
-				flyTo(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 3200, () => {
-					controls.enabled = true;
+				city.fly(OVERVIEW.p, OVERVIEW.t, reduce ? 0 : 3200, () => {
+					city.enabled = true;
 					document.body.classList.remove('intro-on');
 				}),
 			400
@@ -868,20 +806,9 @@ const setHover = (it) => {
 	hoverItem = it;
 	paint(it, true);
 };
-const roomStep = (now) => {
-	if (rTween) {
-		const t = Math.min(1, (now - rTween.start) / rTween.dur),
-			e = ease(t);
-		roomCam.position.lerpVectors(rTween.p0, rTween.p1, e);
-		roomControls.target.lerpVectors(rTween.t0, rTween.t1, e);
-		if (t === 1) {
-			const a = rTween.after;
-			rTween = null;
-			a && a();
-		}
-	}
-	if (roomControls.enabled) roomControls.update();
-	else roomCam.lookAt(roomControls.target);
+const roomStep = (now, dt) => {
+	room.advance(now);
+	room.update(dt);
 	if (roomGroup && roomGroup.userData.leds && !reduce)
 		roomGroup.userData.leds.forEach((l, i) => {
 			l.visible = Math.sin(now * 0.004 + i * 1.7) > -0.6;
@@ -936,7 +863,7 @@ const pickRoom = (e) => {
 renderer.domElement.addEventListener('pointerup', (e) => {
 	if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
 	if (mode === 'room') {
-		if (rTween) return;
+		if (room.flying) return;
 		const it = pickRoom(e);
 		if (it) focusItem(it);
 		return;
@@ -965,7 +892,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 renderer.domElement.addEventListener('pointermove', (e) => {
 	const tip = $('tip');
 	if (mode === 'room') {
-		const it = e.pointerType === 'mouse' && !rTween ? pickRoom(e) : null;
+		const it = e.pointerType === 'mouse' && !room.flying ? pickRoom(e) : null;
 		setHover(it);
 		renderer.domElement.style.cursor = it ? 'pointer' : 'grab';
 		if (it) {
@@ -1043,7 +970,7 @@ const hop = (key) => {
 	return true;
 };
 addEventListener('keydown', (e) => {
-	if (!DIRS[e.key] || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+	if (!DIRS[e.key] || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || typing(e)) return;
 	if (hop(e.key)) e.preventDefault();
 });
 const hopPad = $('hop');
@@ -1067,7 +994,7 @@ const updatePad = () => {
 	});
 };
 
-// Rides (app/ride.js) take over the city camera. ride.step runs each frame in place of the orbit controls.
+// Rides (app/ride.js) take over the city camera. ride.step runs each frame in place of the controls.
 const ride = { step: null, fov: 0 };
 const lens = () => {
 	camera.fov = ride.fov || (camera.aspect < 0.8 ? 34 : 24);
@@ -1076,16 +1003,14 @@ const lens = () => {
 const beginRide = () => {
 	clearTimeout(intentT);
 	clearTimeout(leaveT);
-	const back = previewHome
-		? { p: previewHome.p.clone(), t: previewHome.t.clone() }
-		: { p: camera.position.clone(), t: controls.target.clone() };
+	const back = previewHome ? { p: previewHome.p.clone(), t: previewHome.t.clone() } : city.pose();
 	previewId = null;
 	previewHome = null;
 	hoverPin = null;
 	sticky = false;
-	tween = null;
+	city.stop();
 	introDrift = false;
-	controls.enabled = false;
+	city.enabled = false;
 	document.body.classList.add('riding');
 	camera.near = 0.02;
 	camera.updateProjectionMatrix();
@@ -1100,21 +1025,17 @@ const stopRide = () => {
 // Leave a ride: start from a close pose and fly out to a normal city view.
 const endRide = (close, far) => {
 	stopRide();
-	camera.position.copy(close.p);
-	controls.target.copy(close.t);
-	camera.lookAt(close.t);
-	flyTo(far.p, far.t, reduce ? 0 : 2200, () => {
+	city.set(close.p, close.t);
+	city.fly(far.p, far.t, reduce ? 0 : 2200, () => {
 		camera.near = 1;
 		camera.updateProjectionMatrix();
-		controls.enabled = true;
+		city.enabled = true;
 	});
 };
 // Pull up to a building and go in: coming back out returns to the view from before the ride.
 const rideInto = (id, close, back) => {
 	stopRide();
-	camera.position.copy(close.p);
-	controls.target.copy(close.t);
-	camera.lookAt(close.t);
+	city.set(close.p, close.t);
 	enter(id);
 	saved = { p: back.p.clone(), t: back.t.clone() };
 };
@@ -1129,13 +1050,11 @@ const resize = () => {
 	roomCam.updateProjectionMatrix();
 	fitOverview();
 	const m = isMobile();
-	controls.enablePan = !m;
-	controls.enableZoom = !m;
-	controls.minPolarAngle = m ? 0.84 : 0.72;
-	controls.maxPolarAngle = m ? 0.84 : 0.98;
-	roomControls.enableRotate = !m;
-	roomControls.enableZoom = !m;
-	roomControls.enablePan = false;
+	// On a phone the city only turns, at a fixed tilt; a room is a composed shot that doesn't move.
+	city.inputs({ rotate: true, zoom: !m, pan: !m });
+	city.cc.minPolarAngle = m ? 0.84 : 0.72;
+	city.cc.maxPolarAngle = m ? 0.84 : 0.98;
+	room.inputs({ rotate: !m, zoom: !m });
 	document.body.classList.toggle('is-mobile', m);
 };
 addEventListener('resize', resize);
@@ -1191,17 +1110,7 @@ const frame = (now) => {
 	if (covered) return null;
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
 	shadowMode = mode;
-	if (tween) {
-		const t = Math.min(1, (now - tween.start) / tween.dur),
-			e = ease(t);
-		camera.position.lerpVectors(tween.p0, tween.p1, e);
-		controls.target.lerpVectors(tween.t0, tween.t1, e);
-		if (t === 1) {
-			const a = tween.after;
-			tween = null;
-			a && a();
-		}
-	}
+	city.advance(now);
 	if (openDoor) {
 		const t = Math.min(1, (now - openDoor.start) / 900),
 			e = ease(t);
@@ -1297,7 +1206,7 @@ const frame = (now) => {
 		}
 	}
 	if (mode === 'room') {
-		roomStep(now);
+		roomStep(now, dt);
 		return unchanged(roomCam, now) ? null : [roomScene, roomCam];
 	}
 	pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
@@ -1322,22 +1231,17 @@ const frame = (now) => {
 			bl.material = !live || (step + Math.floor(i / 2)) % 3 !== 0 ? bulbOn : bulbOff;
 		});
 	});
-	if (introDrift && !reduce && !tween) {
-		const off = camera.position.clone().sub(controls.target),
+	// Behind the welcome, the view turns slowly around its center.
+	if (introDrift && !reduce && !city.flying) {
+		const t = city.target(),
+			off = city.position().sub(t),
 			a = dt * 0.025,
 			c0 = Math.cos(a),
 			s0 = Math.sin(a);
-		camera.position.set(
-			controls.target.x + off.x * c0 - off.z * s0,
-			camera.position.y,
-			controls.target.z + off.x * s0 + off.z * c0
-		);
+		city.set(V(t.x + off.x * c0 - off.z * s0, t.y + off.y, t.z + off.x * s0 + off.z * c0), t);
 	}
 	if (ride.step) ride.step(dt, now);
-	else if (controls.enabled) {
-		controls.update();
-		clampTarget();
-	} else camera.lookAt(controls.target);
+	else city.update(dt);
 	updatePad();
 	CONTENT.forEach((c) => {
 		const k = contentGroups.get(c.id);
@@ -1356,6 +1260,12 @@ applyState();
 export {
 	frame,
 	start,
+	city,
+	room,
+	commit,
+	toOverview,
+	replayIntro,
+	leaveRoom,
 	OV_DIR,
 	active,
 	beginRide,
