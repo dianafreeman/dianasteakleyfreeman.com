@@ -1,4 +1,4 @@
-import preprocess from 'svelte-preprocess';
+import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import path from 'path';
 import fs from 'fs';
 import adapter from '@sveltejs/adapter-static';
@@ -40,7 +40,7 @@ const config = {
 		}
 	},
 
-	preprocess: [preprocess({ sourceMap: true })]
+	preprocess: [vitePreprocess()]
 };
 
 export default config;
