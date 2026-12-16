@@ -28,9 +28,9 @@ import './rooms/index.js';
 import './app/experience.js';
 import './app/ride.js';
 import './ui/mobile.js';
-import './app/boot.js';
 
 export { frame } from './app/experience.js';
+export { boot } from './app/boot.js';
 
 // Development only: ?perf exposes window.__city for the checks (see dev/probe.js). The dev panel
 // (?dev) is mounted by the page, once the city has loaded (see dev/DevPanel.svelte).

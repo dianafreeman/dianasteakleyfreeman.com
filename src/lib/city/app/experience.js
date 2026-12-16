@@ -180,7 +180,6 @@ let roomGroup = null;
 
 const buildRoom = (id) => {
 	if (roomGroup) {
-		roomScene.remove(roomGroup);
 		// A room owns its materials, its own pictures, and any geometry that isn't a shared box.
 		// Boxes it added to the shared cache (rooms pick some sizes at random) go with it.
 		roomGroup.userData.ownKeys.forEach((k) => geoCache.delete(k));
@@ -197,7 +196,6 @@ const buildRoom = (id) => {
 	const list = [];
 	roomCtx.items = list;
 	roomGroup = new THREE.Group();
-	roomScene.add(roomGroup);
 	ctx.ownMats = true;
 	const entries = DATA[id] || [];
 	const keysBefore = new Set(geoCache.keys());
@@ -205,6 +203,7 @@ const buildRoom = (id) => {
 	roomGroup.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
 	ctx.ownMats = false;
 	roomShadows(roomGroup);
+	world.roomGroup = roomGroup; // app/World.svelte mounts it in roomScene
 	world.roomItems = list;
 	const c = CONTENT.find((q) => q.id === id);
 	ui.room = {

@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C, V, rnd } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { CONTENT } from '../content/places.js';
 import { contentGroups } from '../buildings/build.js';
 import { bulbGeo, bulbOff, bulbOn, neonTex, theatreSign } from '../buildings/places.js';
@@ -31,7 +31,7 @@ CONTENT.forEach((c) => {
 	);
 	spot.position.set(c.x + 2.2, 6.5, c.z + 4.5);
 	spot.target.position.set(c.x, 0.8, c.z);
-	scene.add(spot, spot.target);
+	parts.add(spot, spot.target);
 	if (c.kind !== 'theater') {
 		const sg = k.sign;
 		if (!sg) return;
@@ -40,7 +40,7 @@ CONTENT.forEach((c) => {
 		return;
 	}
 	const { g, neon, bulbs, glowL, H } = theatreSign(c, { color: PINC[c.id] || '#ff5a78' });
-	scene.add(g);
+	parts.add(g);
 	k.signTop = V(g.position.x, g.position.y + H / 2 + 0.3, g.position.z);
 	g.userData.phase = rnd() * 6;
 	pins.push({ c, pin: g, neon, bulbs, glowL, base: 2.0, isNeon: true });

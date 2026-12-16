@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { cyl, mat, rbox } from '../core/materials.js';
 import { lampMat } from '../city/scenery.js';
 import { DISTRICTS } from '../content/places.js';
@@ -38,7 +38,7 @@ const pole = mat('#2f3346');
 const banner = (x, z, color) => {
 	const g = new THREE.Group();
 	g.position.set(x, 0.14, z);
-	scene.add(g);
+	parts.add(g);
 	cyl(0.025, 0.035, 1.1, pole, 0, 0, 0, g, 6);
 	const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampMat);
 	bulb.position.y = 1.2;

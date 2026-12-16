@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { V, rnd } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { glowMat, mat, rbox } from '../core/materials.js';
 import { bus, car, sailboat, tourBoat, waterTaxi } from '../city/vehicles.js';
 import { envTex } from '../city/terrain.js';
@@ -75,7 +75,7 @@ const stepMovers = (dt, canMove = () => true) =>
 	const L = lpath.reduce((sum, p, i) => sum + p.distanceTo(lpath[(i + 1) % lpath.length]), 0);
 	[CAR_GAP, 0].forEach((offset) => {
 		const car = new THREE.Group();
-		scene.add(car);
+		parts.add(car);
 		rbox(1.72, 0.5, 0.6, body, 0, 0.12, 0, car, 0.1);
 		rbox(
 			1.66,
@@ -119,7 +119,7 @@ const stepMovers = (dt, canMove = () => true) =>
 }
 const lane = (pts, off) => pts.map((p) => p.clone().add(off));
 const inCity = (obj) => {
-	scene.add(obj);
+	parts.add(obj);
 	return obj;
 };
 addMover(
@@ -226,7 +226,7 @@ const clouds = [];
 		s.position.set(a, b, c);
 		g.add(s);
 	});
-	scene.add(g);
+	parts.add(g);
 	clouds.push(g);
 });
 

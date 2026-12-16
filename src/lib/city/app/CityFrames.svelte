@@ -4,7 +4,7 @@
 	import { load } from './load.js';
 
 	// Inside the canvas, so the renderer exists: build the city (it builds as its modules are
-	// imported), mount what it puts in Threlte's tree (app/CityScene.svelte), then run it each
+	// imported, into core/parts.js), mount it with Threlte (app/CityScene.svelte), then run it each
 	// frame. Moving things is a task in Threlte's main stage; drawing what that frame returned is
 	// a task in its render stage.
 	const { renderStage } = useThrelte();

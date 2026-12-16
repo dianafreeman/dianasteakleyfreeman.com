@@ -2,10 +2,11 @@ import { THREE } from '../core/three.js';
 import { C, rnd } from '../core/env.js';
 import { renderer, scene } from '../core/renderer.js';
 import { cityEnv } from '../core/scene.js';
+import { parts } from '../core/parts.js';
 import { cyl, glowMat, mat, rbox, rgeo } from '../core/materials.js';
 
 const base = new THREE.Group();
-scene.add(base);
+parts.add(base);
 // Land runs x -21.9..7.3 and z -12.7..12.7 (landscape); the lake fills x 7.3..12.7.
 const LAND = { x0: -21.9, x1: 7.3, z0: -12.7, z1: 12.7 },
 	LZ0 = LAND.z0 + 0.1,

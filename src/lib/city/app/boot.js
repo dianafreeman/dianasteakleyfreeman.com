@@ -46,12 +46,16 @@ const tick = (now) => {
 	setTimeout(() => boot.remove(), reduce ? 0 : 700);
 	start();
 };
-// Shaders compile off the main thread where the browser allows it, so the bar keeps moving.
-renderer
-	.compileAsync(scene, camera)
-	.catch(() => {})
-	.then(() => {
-		drawAll();
-		began = prev = performance.now();
-		requestAnimationFrame(tick);
-	});
+// Called once the city is mounted in the scene (app/World.svelte). Shaders compile off the main
+// thread where the browser allows it, so the bar keeps moving.
+const boot = () =>
+	renderer
+		.compileAsync(scene, camera)
+		.catch(() => {})
+		.then(() => {
+			drawAll();
+			began = prev = performance.now();
+			requestAnimationFrame(tick);
+		});
+
+export { boot };

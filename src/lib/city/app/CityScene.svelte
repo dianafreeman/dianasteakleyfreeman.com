@@ -4,6 +4,7 @@
 	import { camera } from '../core/renderer.js';
 	import { roomCam } from './experience.js';
 	import { ui } from './state.svelte.js';
+	import World from './World.svelte';
 	import Labels from './Labels.svelte';
 	import Picking from './Picking.svelte';
 
@@ -28,5 +29,6 @@
 </script>
 
 <T is={active} makeDefault manual attach={false} dispose={false} />
+<World />
 <Labels />
 <Picking />

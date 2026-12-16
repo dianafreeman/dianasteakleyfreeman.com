@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { glowMat, mat, rbox } from '../core/materials.js';
 import { BRANCH_STREETS, BRANCH_X } from '../city/terrain.js';
 import { movers } from '../city/traffic.js';
@@ -73,7 +73,7 @@ const build = (sp) => {
 	const root = new THREE.Group();
 	root.position.set(sp.x, 0, sp.z);
 	if (sp.axis === 'z') root.rotation.y = -Math.PI / 2; // local +x runs along the road
-	scene.add(root);
+	parts.add(root);
 	const pivots = [-1, 1].map((side) => {
 		const pv = new THREE.Group();
 		pv.position.set(side * HALF, HINGE_Y, 0);

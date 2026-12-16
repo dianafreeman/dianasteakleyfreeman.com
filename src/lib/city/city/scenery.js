@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C, V, pick, rnd } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import {
 	PAL,
 	addWindows,
@@ -18,7 +18,7 @@ import { fronts, loft, loftCols, office, officeCols, tower, twoflat } from '../b
 import { lampMat, streetLamp, tree } from '../city/street.js';
 
 const scenery = new THREE.Group();
-scene.add(scenery);
+parts.add(scenery);
 pads
 	.filter((p) => p.kind.startsWith('walk') && p.z0 > -3)
 	.forEach((p) => {

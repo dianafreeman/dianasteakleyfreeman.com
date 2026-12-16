@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { V } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { glowMat, mat, rbox } from '../core/materials.js';
 import { addMover } from '../city/traffic.js';
 import { person, streetLamp, streetSign } from '../city/street.js';
@@ -8,7 +8,7 @@ import { person, streetLamp, streetSign } from '../city/street.js';
 const signAt = (x, z, ns, ew) => {
 	const g = streetSign({ ns, ew });
 	g.position.set(x, 0.14, z);
-	scene.add(g);
+	parts.add(g);
 };
 const STATE = ['State St', '0 E'],
 	MICH = ['Michigan Av', '100 E'],
@@ -22,23 +22,23 @@ signAt(-3.3, -1.6, STATE, ['Lake St', '200 N']);
 signAt(5.15, 2.95, ['Lake Shore Dr', '500 E'], null);
 {
 	const pv = mat('#d8cfc4', { tex: 'paving' });
-	rbox(3.3, 0.03, 3.2, pv, -6.35, 0.14, 5.7, scene, 0.02);
-	rbox(1.1, 0.12, 1.1, mat('#cfc6ba', { tex: 'stone' }), -6.35, 0.17, 5.9, scene, 0.04);
+	rbox(3.3, 0.03, 3.2, pv, -6.35, 0.14, 5.7, parts, 0.02);
+	rbox(1.1, 0.12, 1.1, mat('#cfc6ba', { tex: 'stone' }), -6.35, 0.17, 5.9, parts, 0.04);
 	const fw = new THREE.Mesh(
 		new THREE.CylinderGeometry(0.42, 0.42, 0.04, 24),
 		mat('#2e6c84', { roughness: 0.15, metalness: 0.2 })
 	);
 	fw.position.set(-6.35, 0.3, 5.9);
-	scene.add(fw);
+	parts.add(fw);
 	[
 		[-7.6, 4.6],
 		[-5.1, 4.6],
 		[-7.6, 7.0],
 		[-5.1, 7.0]
 	].forEach(([x, z]) => {
-		rbox(0.5, 0.06, 0.16, mat('#6b4a34'), x, 0.3, z, scene, 0.02);
+		rbox(0.5, 0.06, 0.16, mat('#6b4a34'), x, 0.3, z, parts, 0.02);
 		[-0.2, 0.2].forEach((dx) =>
-			rbox(0.04, 0.16, 0.14, mat('#2f3346'), x + dx, 0.17, z, scene, 0.01)
+			rbox(0.04, 0.16, 0.14, mat('#2f3346'), x + dx, 0.17, z, parts, 0.01)
 		);
 	});
 	[
@@ -47,7 +47,7 @@ signAt(5.15, 2.95, ['Lake Shore Dr', '500 E'], null);
 	].forEach(([x, z]) => {
 		const g = streetLamp({ bulb: glowMat('#ffd79a', 1.6) });
 		g.position.set(x, 0.17, z);
-		scene.add(g);
+		parts.add(g);
 	});
 }
 const people = [];
@@ -55,7 +55,7 @@ const people = [];
 	const stand = (x, z, y = 0.14) => {
 		const g = person();
 		g.position.set(x, y, z);
-		scene.add(g);
+		parts.add(g);
 		people.push(g);
 		return g;
 	};

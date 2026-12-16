@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { V } from '../core/env.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { glowMat, mat, rbox, sceneryMats } from '../core/materials.js';
 import { SANS, labelTex, plaque } from '../core/labels.js';
 import { scenery } from '../city/scenery.js';
@@ -163,7 +163,7 @@ const pillars = [];
 				rbox(0.74, 0.17, 0.03, mat('#15171c'), x, DECK_Y + 0.5, z, scenery, 0.01);
 				[1, -1].forEach((sd) =>
 					plaque(
-						scene,
+						parts,
 						tex,
 						0.7,
 						0.152,
@@ -175,7 +175,7 @@ const pillars = [];
 					)
 				);
 				[-0.3, 0.3].forEach((dx) =>
-					rbox(0.015, 0.13, 0.015, mat('#2f3346'), x + dx, DECK_Y + 0.66, z, scene, 0.005)
+					rbox(0.015, 0.13, 0.015, mat('#2f3346'), x + dx, DECK_Y + 0.66, z, parts, 0.005)
 				);
 			});
 		});
@@ -185,7 +185,7 @@ const pillars = [];
 			ez = Z - 0.85;
 		rbox(0.7, DECK_Y + 0.6, 0.7, mat('#4f5c55'), ex, 0.14, ez, scenery, 0.04, true);
 		rbox(0.5, 0.42, 0.04, glowMat('#ffe8c4', 0.35), ex, 0.3, ez + 0.36, scenery, 0.01);
-		rbox(0.08, 0.5, 0.36, mat('#15171c'), ex + 0.4, 1.1, ez + 0.25, scene, 0.02);
+		rbox(0.08, 0.5, 0.36, mat('#15171c'), ex + 0.4, 1.1, ez + 0.25, parts, 0.02);
 		const lTex = labelTex(256, 360, (g2, W, H) => {
 			g2.fillStyle = '#15171c';
 			g2.fillRect(0, 0, W, H);
@@ -201,7 +201,7 @@ const pillars = [];
 		});
 		[1, -1].forEach((sd) =>
 			plaque(
-				scene,
+				parts,
 				lTex,
 				0.34,
 				0.48,

@@ -48,12 +48,12 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Run Prettier over the older site files (only the city files are formatted)
 - [ ] Self-host the city fonts (Google Fonts can be slow on first load)
 - [ ] implement TypeScript for the city code
-- [ ] Port the scene to Threlte, in stages:
+- [x] Port the scene to Threlte, in stages:
   - [x] `<Canvas>` and Threlte's scheduler own the renderer and the loop, drawing only when something changes
   - [x] `<CameraControls>` replaces `flyTo`, the orbit setup and `clampTarget`
   - [x] `interactivity()` replaces the hand-written raycasting, and `<HTML>` replaces the projected labels
   - [x] The rail, room menu, intro, ride dialogs and HUD become Svelte components over a small state module
-  - [ ] The model builders stay plain functions, mounted with `<T is={...}>`
+  - [x] The model builders stay plain functions, mounted with `<T is={...}>`
 - [ ] Swagger docs for the API
 
 ## Performance (optional, if a device shows a problem)

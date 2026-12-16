@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { scene } from '../core/renderer.js';
+import { parts } from '../core/parts.js';
 import { lake } from '../city/terrain.js';
 import { boats, clouds, movers } from '../city/traffic.js';
 import { bridges } from '../city/bridges.js';
@@ -7,8 +7,9 @@ import { contentGroups } from '../buildings/build.js';
 import { pins } from '../buildings/signs.js';
 
 // The builders make one mesh per box, which is easy to write and far too many draw calls. Once
-// the city is built, this folds meshes that share a material into one mesh. It must run after
-// everything that adds to the scene and before anything animates it (see main.js).
+// the city is built, this folds meshes that share a material into one mesh. It works on the
+// builders' list (core/parts.js) before it is mounted, so it must run after every builder and
+// before anything animates the city (see main.js).
 //
 // Whatever moves as one rigid piece (a car, a boat, a cloud, a bridge leaf, a door, a flag) merges
 // inside itself, and so does each building that can be clicked, so moving, picking and hiding
@@ -41,7 +42,7 @@ const plain = (o) =>
 // Geometries only merge when they carry the same attributes and agree on being indexed.
 const shape = (g) => (g.index ? 'i' : 'n') + Object.keys(g.attributes).sort().join();
 
-scene.updateMatrixWorld(true);
+parts.list.forEach((p) => p.updateMatrixWorld(true));
 
 // Shadows from pieces lying flat (road dashes, plaques, paving) or too small to see (bulbs,
 // knobs) cost a draw in the shadow pass and show nothing, so those stop casting. Merging still
@@ -53,12 +54,14 @@ const FLAT = 0.04,
 const box = new THREE.Box3(),
 	size = new THREE.Vector3();
 let uncast = 0;
-scene.traverse((o) => {
-	if (!plain(o) || !o.castShadow) return;
-	if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-	box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(size);
-	if (size.y < FLAT || Math.max(size.x, size.y, size.z) < TINY) o.userData.noCast = true;
-});
+parts.list.forEach((p) =>
+	p.traverse((o) => {
+		if (!plain(o) || !o.castShadow) return;
+		if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+		box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(size);
+		if (size.y < FLAT || Math.max(size.x, size.y, size.z) < TINY) o.userData.noCast = true;
+	})
+);
 
 const groups = new Map();
 const walk = (o, root) => {
@@ -79,7 +82,10 @@ const walk = (o, root) => {
 	}
 	o.children.forEach((c) => walk(c, root));
 };
-walk(scene, scene);
+// Pieces that belong to no root merge into one group, added to the list at the end. A piece
+// that was itself on the list leaves the list when it merges.
+const statics = new THREE.Group();
+parts.list.forEach((p) => walk(p, statics));
 // Drops the flag again and settles who casts: a merged mesh casts if any of its pieces would.
 const settle = (meshes) => {
 	const casts = meshes[0].castShadow && meshes.some((m) => !m.userData.noCast);
@@ -90,6 +96,7 @@ const settle = (meshes) => {
 
 const inv = new THREE.Matrix4(),
 	m4 = new THREE.Matrix4();
+const gone = new Set();
 let before = 0,
 	after = 0;
 groups.forEach(({ root, meshes }) => {
@@ -110,9 +117,12 @@ groups.forEach(({ root, meshes }) => {
 	merged.renderOrder = first.renderOrder;
 	merged.layers.mask = first.layers.mask;
 	root.add(merged);
-	meshes.forEach((m) => m.parent.remove(m));
+	meshes.forEach((m) => (m.parent ? m.parent.remove(m) : gone.add(m)));
 	before += meshes.length;
 	after++;
 });
+
+parts.list = parts.list.filter((p) => !gone.has(p));
+parts.add(statics);
 
 export const merged = { before, after, uncast };

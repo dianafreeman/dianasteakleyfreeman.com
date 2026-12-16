@@ -1,6 +1,6 @@
 import { THREE } from '../core/three.js';
 import { C, V, rnd } from '../core/env.js';
-import { scene } from '../core/scene.js';
+import { parts } from '../core/parts.js';
 
 const canvasTex = (draw, size = 512, color = true) => {
 	const c = document.createElement('canvas');
@@ -265,7 +265,7 @@ const rgeo = (w, h, d, r) => {
 		);
 	return geoCache.get(k);
 };
-const rbox = (w, h, d, m, x, y, z, parent = scene, r = 0.07, scenery = false) => {
+const rbox = (w, h, d, m, x, y, z, parent = parts, r = 0.07, scenery = false) => {
 	const mesh = new THREE.Mesh(rgeo(w, h, d, r), m);
 	mesh.position.set(x, y + h / 2, z);
 	mesh.castShadow = mesh.receiveShadow = true;
@@ -273,7 +273,7 @@ const rbox = (w, h, d, m, x, y, z, parent = scene, r = 0.07, scenery = false) =>
 	if (scenery) sceneryMats.add(m);
 	return mesh;
 };
-const cyl = (rt, rb, h, m, x, y, z, parent = scene, seg = 16) => {
+const cyl = (rt, rb, h, m, x, y, z, parent = parts, seg = 16) => {
 	const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
 	mesh.position.set(x, y + h / 2, z);
 	mesh.castShadow = mesh.receiveShadow = true;
