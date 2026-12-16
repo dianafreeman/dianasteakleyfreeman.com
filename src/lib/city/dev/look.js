@@ -5,6 +5,7 @@ import { glowMats } from '../core/materials.js';
 import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
 import { HL, repaint } from '../app/highlight.js';
+import { TILT, setTilt } from './tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
 // The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
@@ -144,6 +145,33 @@ const GROUPS = [
 				set: setSurface
 			},
 			{ id: 'glass', label: 'Window glass', options: GLASS, get: glassNow, set: setGlass }
+		]
+	],
+	[
+		'Tilt-shift',
+		[
+			{
+				id: 'tilt',
+				label: 'Blur',
+				options: ['Off', 'On'],
+				get: () => (TILT.on ? 'On' : 'Off'),
+				set: (v) => setTilt(v === 'On')
+			},
+			...[
+				['tiltFocus', 'Sharp band at', 'focus', 0, 1],
+				['tiltBand', 'Band size', 'band', 0, 0.5],
+				['tiltFade', 'Fade', 'fade', 0.02, 0.8],
+				['tiltAmount', 'Strength (px)', 'amount', 0, 16]
+			].map(([id, label, key, min, max]) => ({
+				id,
+				label,
+				min,
+				max,
+				get: () => TILT[key],
+				set: (v) => {
+					TILT[key] = v;
+				}
+			}))
 		]
 	],
 	[

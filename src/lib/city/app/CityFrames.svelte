@@ -1,6 +1,6 @@
 <script>
 	import { useTask, useThrelte } from '@threlte/core';
-	import { renderer } from '../core/renderer.js';
+	import { post, renderer, scene } from '../core/renderer.js';
 	import { load } from './load.js';
 
 	// Inside the canvas, so the renderer exists: build the city (it builds as its modules are
@@ -28,7 +28,9 @@
 	);
 	useTask(
 		() => {
-			if (draw) renderer.render(...draw);
+			if (!draw) return;
+			if (post.city && draw[0] === scene) post.city(...draw);
+			else renderer.render(...draw);
 		},
 		{ stage: renderStage, autoInvalidate: false }
 	);
