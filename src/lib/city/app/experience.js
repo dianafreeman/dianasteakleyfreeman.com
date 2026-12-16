@@ -1,7 +1,7 @@
 import { THREE } from '../core/three.js';
 import { $, C, V, reduce } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
-import { TEX, ctx } from '../core/materials.js';
+import { TEX, ctx, geoCache } from '../core/materials.js';
 import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
 import { CONTENT, DISTRICTS } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
@@ -342,14 +342,17 @@ CONTENT.forEach((c) => {
 const buildRoom = (id) => {
 	if (roomGroup) {
 		roomScene.remove(roomGroup);
+		// A room owns its materials, its own pictures, and any geometry that isn't a shared box.
+		// Boxes it added to the shared cache (rooms pick some sizes at random) go with it.
+		roomGroup.userData.ownKeys.forEach((k) => geoCache.delete(k));
+		const sharedMaps = new Set([skylineTex, ...Object.values(TEX).map((t) => t.map)]),
+			sharedGeos = new Set(geoCache.values());
 		roomGroup.traverse((o) => {
-			if (
-				o.material &&
-				o.material.map &&
-				o.material.map !== skylineTex &&
-				!Object.values(TEX).some((t) => t.map === o.material.map)
-			)
-				o.material.map.dispose();
+			if (o.geometry && !sharedGeos.has(o.geometry)) o.geometry.dispose();
+			[].concat(o.material || []).forEach((m) => {
+				if (m.map && !sharedMaps.has(m.map)) m.map.dispose();
+				m.dispose();
+			});
 		});
 	}
 	roomItems = [];
@@ -358,7 +361,9 @@ const buildRoom = (id) => {
 	roomScene.add(roomGroup);
 	ctx.ownMats = true;
 	const entries = DATA[id] || [];
+	const keysBefore = new Set(geoCache.keys());
 	(ROOMS[id] || ROOMS.gallery)(roomGroup, entries);
+	roomGroup.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
 	ctx.ownMats = false;
 	roomGroup.traverse((o) => {
 		if (o.isMesh) {
@@ -1145,7 +1150,8 @@ const placeLabel = (el, p) => {
 	el.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
 };
 const timer = new THREE.Timer();
-const vOff = { x: 0, y: 0 };
+const vOff = { x: 0, y: 0 },
+	lit = {};
 // Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
 // traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
 let shadowTick = 0,
@@ -1173,30 +1179,35 @@ const loop = (now) => {
 		doorLight.position.copy(openDoor.k.doorLightAt);
 		doorLight.intensity = 1.3 * e;
 	}
-	if (!reduce) {
+	// Inside a room the city isn't drawn, so nothing in it needs to move.
+	const cityLive = !reduce && mode !== 'room';
+	if (cityLive) {
 		stepMovers(dt, canMove);
 		updateBridges(dt);
 		clouds.forEach((c, i) => {
 			c.position.y += Math.sin(now * 0.0004 + i) * 0.002;
 		});
-	} else if (!loop.placed) {
+	} else if (reduce && !loop.placed) {
 		movers.forEach((m) => place(m, m.t));
 		loop.placed = true;
 	}
-	if (!reduce) {
-		const t = now * 0.001,
-			pa = lakeGeo.attributes.position,
-			arr = pa.array;
-		for (let i = 0; i < arr.length; i += 3) {
-			const x = lakeBase[i],
-				z = lakeBase[i + 2];
-			arr[i + 1] =
-				Math.sin(x * 2.3 + t * 1.3) * 0.012 +
-				Math.sin(z * 1.4 - t * 0.9) * 0.016 +
-				Math.sin((x + z) * 3.1 + t * 2.1) * 0.006;
+	if (cityLive) {
+		const t = now * 0.001;
+		// The waves are slow, so the lake's surface is reshaped every other frame.
+		if ((frame = (frame + 1) % 2) === 0) {
+			const pa = lakeGeo.attributes.position,
+				arr = pa.array;
+			for (let i = 0; i < arr.length; i += 3) {
+				const x = lakeBase[i],
+					z = lakeBase[i + 2];
+				arr[i + 1] =
+					Math.sin(x * 2.3 + t * 1.3) * 0.012 +
+					Math.sin(z * 1.4 - t * 0.9) * 0.016 +
+					Math.sin((x + z) * 3.1 + t * 2.1) * 0.006;
+			}
+			pa.needsUpdate = true;
+			lakeGeo.computeVertexNormals();
 		}
-		pa.needsUpdate = true;
-		if ((frame = (frame + 1) % 2) === 0) lakeGeo.computeVertexNormals();
 		lakeN.offset.x += dt * 0.012;
 		lakeN.offset.y += dt * 0.007;
 		riverN.offset.x -= dt * 0.04;
@@ -1216,24 +1227,44 @@ const loop = (now) => {
 			wantY = intro ? 0 : desk ? 0 : railEl.offsetHeight * 0.42;
 		vOff.x += (wantX - vOff.x) * (reduce ? 1 : 0.06);
 		vOff.y += (wantY - vOff.y) * (reduce ? 1 : 0.06);
-		[camera, roomCam].forEach((cm) =>
-			cm.setViewOffset(innerWidth, innerHeight, vOff.x, vOff.y, innerWidth, innerHeight)
-		);
+		const view = `${innerWidth}|${innerHeight}|${vOff.x.toFixed(2)}|${vOff.y.toFixed(2)}`;
+		if (view !== vOff.view) {
+			vOff.view = view;
+			[camera, roomCam].forEach((cm) =>
+				cm.setViewOffset(innerWidth, innerHeight, vOff.x, vOff.y, innerWidth, innerHeight)
+			);
+		}
 		if (!desk && railEl.offsetHeight !== vOff.sheet) {
 			vOff.sheet = railEl.offsetHeight;
 			document.body.style.setProperty('--sheet', vOff.sheet + 'px');
 		}
-		document
-			.querySelectorAll('#r-places .r-item')
-			.forEach((b) => b.classList.toggle('lit', hoverPin === b.dataset.id && mode === 'city'));
-		roomItems.forEach(
-			(it) =>
-				it.railBtn &&
-				it.railBtn.classList.toggle(
-					'lit',
-					(roomPreview === it || hoverItem === it) && mode === 'room'
-				)
-		);
+		// The list's highlights only change when what is pointed at changes.
+		if (
+			lit.pin !== hoverPin ||
+			lit.mode !== mode ||
+			lit.pv !== roomPreview ||
+			lit.item !== hoverItem ||
+			lit.items !== roomItems
+		) {
+			Object.assign(lit, {
+				pin: hoverPin,
+				mode,
+				pv: roomPreview,
+				item: hoverItem,
+				items: roomItems
+			});
+			document
+				.querySelectorAll('#r-places .r-item')
+				.forEach((b) => b.classList.toggle('lit', hoverPin === b.dataset.id && mode === 'city'));
+			roomItems.forEach(
+				(it) =>
+					it.railBtn &&
+					it.railBtn.classList.toggle(
+						'lit',
+						(roomPreview === it || hoverItem === it) && mode === 'room'
+					)
+			);
+		}
 	}
 	if (mode === 'room') {
 		roomStep(now);
