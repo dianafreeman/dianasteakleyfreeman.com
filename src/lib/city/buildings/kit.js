@@ -1,6 +1,16 @@
 import { THREE } from '../core/three.js';
 import { V, rnd } from '../core/env.js';
-import { PAL, addWindow, addWindows, ctx, cyl, mat, rbox, texFor } from '../core/materials.js';
+import {
+	PAL,
+	addWindow,
+	addWindows,
+	ctx,
+	cyl,
+	mat,
+	rbox,
+	texFor,
+	windowGrid
+} from '../core/materials.js';
 
 // The city's building types. Each builds into a group g at a footprint (x, z, w, d) and height h,
 // standing on the board's surface at y = 0.14, and lists its windows (see addWindows). Nothing
@@ -16,14 +26,13 @@ const roofMat = () => mat('#4c4852', { roughness: 0.95 });
 const relief = (g, x, z, w, d, h, m, trim, o = {}) => {
 	if (!ctx.relief) return;
 	const y0 = 0.14,
-		gx = o.gx || 0.42,
-		sy = o.sy || 0.26,
-		gy = o.gy || 0.55,
-		top = o.top ?? 0.3,
-		base = o.base ? 0.28 : 0;
+		{ gx, sy, gy, top } = windowGrid(o),
+		base = o.base ? 0.34 : 0;
+	// The cornice overhangs boldly, a little past life, and stays just under the top of the
+	// trim band so their faces don't meet.
 	if (o.cornice !== false) {
-		rbox(w + 0.1, 0.05, d + 0.1, trim, x, y0 + h - 0.2, z, g, 0.015, true);
-		rbox(w + 0.28, 0.06, d + 0.28, trim, x, y0 + h + 0.01, z, g, 0.02, true);
+		rbox(w + 0.12, 0.06, d + 0.12, trim, x, y0 + h - 0.22, z, g, 0.02, true);
+		rbox(w + 0.36, 0.075, d + 0.36, trim, x, y0 + h, z, g, 0.025, true);
 	}
 	if (o.base) rbox(w + 0.08, base, d + 0.08, o.base, x, y0, z, g, 0.03, true);
 	if (o.courses)

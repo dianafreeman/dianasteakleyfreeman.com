@@ -185,6 +185,50 @@ const finishTex = (t) => {
 	return t;
 };
 Object.values(TEX).forEach(finishTex);
+
+// A faint grain for flat surfaces with relief (ctx.relief), like the painted card or plaster of an
+// architect's model: soft mottling about a tenth of a unit across, with a fine speckle for close
+// views. One small texture shared by every material that uses it, read once per pixel, with no
+// normal map. Drawn from a fixed hash rather than rnd(), and only when first asked for, so it
+// can't shift the city's layout. Values are linear, 0.94 to 1, so colors barely darken.
+const grainTex = () =>
+	canvasTex(
+		(g, S) => {
+			const hash = (x, y) => {
+				const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+				return v - Math.floor(v);
+			};
+			// Smooth noise on a coarse grid (wrapping, so the tile repeats without a seam).
+			const CELL = 16,
+				N = S / CELL,
+				smooth = (x, y) => {
+					const gx = x / CELL,
+						gy = y / CELL,
+						x0 = Math.floor(gx),
+						y0 = Math.floor(gy),
+						fx = gx - x0,
+						fy = gy - y0,
+						at = (i, j) => hash((((x0 + i) % N) + N) % N, (((y0 + j) % N) + N) % N),
+						sx = fx * fx * (3 - 2 * fx),
+						sy = fy * fy * (3 - 2 * fy);
+					const a = at(0, 0) + (at(1, 0) - at(0, 0)) * sx,
+						b = at(0, 1) + (at(1, 1) - at(0, 1)) * sx;
+					return a + (b - a) * sy;
+				};
+			const img = g.createImageData(S, S),
+				d = img.data;
+			for (let y = 0; y < S; y++)
+				for (let x = 0; x < S; x++) {
+					const v = 0.94 + smooth(x, y) * 0.04 + hash(x + 0.5, y + 0.5) * 0.02,
+						i = (y * S + x) * 4;
+					d[i] = d[i + 1] = d[i + 2] = Math.round(v * 255);
+					d[i + 3] = 255;
+				}
+			g.putImageData(img, 0, 0);
+		},
+		256,
+		false
+	);
 const mats = new Map();
 // ownMats: a room is being built, so its materials are its own (see app/experience.js).
 // relief: build with an architect's model's relief (see relief in buildings/kit.js); off in the
@@ -193,13 +237,17 @@ const ctx = { ownMats: false, relief: false };
 const makeMat = (hex, o) => {
 	const { tex, ...rest } = o;
 	const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
-	if (tex && TEX[tex]) {
+	if (tex === 'grain') {
+		TEX.grain ??= { map: grainTex() };
+		p.map = TEX.grain.map;
+	} else if (tex && TEX[tex]) {
 		p.map = TEX[tex].map;
 		if (TEX[tex].normal) p.normalMap = TEX[tex].normal;
 	}
 	return new THREE.MeshStandardMaterial(p);
 };
 const mat = (hex, o = {}) => {
+	if (ctx.relief && !o.tex) o = { ...o, tex: 'grain' };
 	if (ctx.ownMats) return makeMat(hex, o);
 	// Textures in the options are keyed by id; serialising one whole would read back its pixels.
 	const key =
@@ -302,13 +350,24 @@ const windowsInto = (to, build) => {
 		winTo = was;
 	}
 };
+// A building's window grid: pane size (sx, sy), spacing (gx, gy) and the wall left above the top
+// row. With relief (ctx.relief) it is caricatured, as a model maker would: fewer, bigger windows,
+// further apart, on fewer and taller storeys. relief in buildings/kit.js lays its piers and string
+// courses on the same grid.
+const windowGrid = (o = {}) => {
+	const g = {
+		sx: o.sx || 0.18,
+		sy: o.sy || 0.26,
+		gx: o.gx || 0.42,
+		gy: o.gy || 0.55,
+		top: o.top ?? 0.3
+	};
+	if (!ctx.relief) return g;
+	return { sx: g.sx * 1.4, sy: g.sy * 1.3, gx: g.gx * 1.6, gy: g.gy * 1.45, top: g.top };
+};
 const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
-	const sx = o.sx || 0.18,
-		sy = o.sy || 0.26,
-		gx = o.gx || 0.42,
-		gy = o.gy || 0.55,
-		litP = o.litP ?? 0.55,
-		top = o.top ?? 0.3;
+	const { sx, sy, gx, gy, top } = windowGrid(o),
+		litP = o.litP ?? 0.55;
 	const faces = [
 		{ len: w, pos: (a) => V(cx - w / 2 + a, 0, cz + d / 2 + 0.03), ry: 0 },
 		{ len: w, pos: (a) => V(cx + w / 2 - a, 0, cz - d / 2 - 0.03), ry: Math.PI },
@@ -374,6 +433,7 @@ export {
 	tintScenery,
 	geoCache,
 	worldUV,
+	windowGrid,
 	rgeo,
 	rbox,
 	cyl,
