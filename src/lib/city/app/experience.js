@@ -6,7 +6,7 @@ import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
 import { CONTENT, DISTRICTS } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
 import { canMove, updateBridges } from '../city/bridges.js';
-import { contentGroups } from '../buildings/build.js';
+import { contentGroups, doorLight } from '../buildings/build.js';
 import { RAILC, bulbOff, bulbOn, pins } from '../buildings/signs.js';
 import { skylineTex } from '../rooms/textures.js';
 import { DATA } from '../content/entries.js';
@@ -699,7 +699,7 @@ const leaveRoom = () => {
 			const k = contentGroups.get(focus);
 			openDoor = null;
 			k.hinge.rotation.y = 0;
-			k.doorLight.intensity = 0;
+			doorLight.intensity = 0;
 			camera.position.copy(k.door.clone().add(V(0.9, 1.1, 3.6)));
 			controls.target.copy(k.door.clone().add(V(0, 0.15, 0)));
 			veil(false);
@@ -799,14 +799,17 @@ $('brand-btn').addEventListener('click', () => {
 		});
 	}
 });
-{
+// The camera waits at the opening pose while the first frames are drawn behind the loading cover.
+// app/boot.js calls start() once the city is ready to be seen.
+atOpening();
+controls.enabled = false;
+const start = () => {
 	let seen = false;
 	try {
 		seen = localStorage.getItem('dsf-welcomed') === '1';
 	} catch {
 		// Storage can be blocked (private mode); the intro just shows again.
 	}
-	atOpening();
 	if (!seen) openWelcome(true);
 	else {
 		document.body.classList.add('intro-on');
@@ -820,7 +823,7 @@ $('brand-btn').addEventListener('click', () => {
 			400
 		);
 	}
-}
+};
 addEventListener('keydown', (e) => {
 	if (e.key !== 'Escape') return;
 	if (!welcome.hidden) {
@@ -1143,8 +1146,14 @@ const placeLabel = (el, p) => {
 };
 const clock = new THREE.Clock();
 const vOff = { x: 0, y: 0 };
+// Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
+// traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
+let shadowTick = 0,
+	shadowMode = null;
 const loop = (now) => {
 	const dt = Math.min(clock.getDelta(), 0.05);
+	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
+	shadowMode = mode;
 	if (tween) {
 		const t = Math.min(1, (now - tween.start) / tween.dur),
 			e = ease(t);
@@ -1160,7 +1169,8 @@ const loop = (now) => {
 		const t = Math.min(1, (now - openDoor.start) / 900),
 			e = ease(t);
 		openDoor.k.hinge.rotation.y = -1.25 * e;
-		openDoor.k.doorLight.intensity = 1.6 * e;
+		doorLight.position.copy(openDoor.k.doorLightAt);
+		doorLight.intensity = 1.6 * e;
 	}
 	if (!reduce) {
 		stepMovers(dt, canMove);
@@ -1286,6 +1296,7 @@ applyState();
 requestAnimationFrame(loop);
 
 export {
+	start,
 	OV_DIR,
 	active,
 	beginRide,

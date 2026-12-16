@@ -6,6 +6,8 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuff
 const DPR_CAP = Number(new URLSearchParams(location.search).get('dpr')) || 1.75;
 renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP));
 renderer.shadowMap.enabled = true;
+// The loop asks for a fresh shadow map when it wants one (see shadowTick in app/experience.js).
+renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 $('stage').appendChild(renderer.domElement);

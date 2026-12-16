@@ -54,6 +54,8 @@ const pins = [];
 CONTENT.forEach((c) => {
 	const k = contentGroups.get(c.id);
 	k.ring.visible = false;
+	// Places that aren't open yet are hidden, and get no light or sign of their own.
+	if (c.stage !== 'launch') return;
 	const spot = new THREE.SpotLight(
 		C('#ffe2b8'),
 		c.kind === 'twoflat' ? 0.9 : 1.6,

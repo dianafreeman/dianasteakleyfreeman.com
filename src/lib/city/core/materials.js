@@ -200,6 +200,9 @@ const worldUV = (geo) => {
 };
 // Corners are softened a little past what each call asks for, so no edge reads as hard; thin parts stay capped by their size.
 const soften = (r) => Math.max(r * 1.5, 0.025);
+// Small pieces get a single bevel instead of a two-step curve: a third of the triangles, and at
+// their size on screen the difference doesn't show.
+const cornerSteps = (w, h, d) => (Math.min(w, h, d) >= 0.5 ? 2 : 1);
 const rgeo = (w, h, d, r) => {
 	const k = [w, h, d, r].map((n) => n.toFixed(2)).join('|');
 	if (!geoCache.has(k))
@@ -207,7 +210,13 @@ const rgeo = (w, h, d, r) => {
 			k,
 			worldUV(
 				THREE.RoundedBoxGeometry
-					? new THREE.RoundedBoxGeometry(w, h, d, 2, Math.min(soften(r), w / 2.2, h / 2.2, d / 2.2))
+					? new THREE.RoundedBoxGeometry(
+							w,
+							h,
+							d,
+							cornerSteps(w, h, d),
+							Math.min(soften(r), w / 2.2, h / 2.2, d / 2.2)
+						)
 					: new THREE.BoxGeometry(w, h, d)
 			)
 		);

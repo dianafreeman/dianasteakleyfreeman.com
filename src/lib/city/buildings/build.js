@@ -18,6 +18,9 @@ import { SANS, SERIF, labelTex, pediment, plaque, spaced } from '../core/labels.
 import { roofMat, twoflat, waterTower } from '../city/scenery.js';
 
 const contentGroups = new Map();
+// One warm light for whichever door is open. Every light costs every lit pixel, so the doors share it.
+const doorLight = new THREE.PointLight(C('#ffc977'), 0, 4, 2);
+scene.add(doorLight);
 const buildContent = (c) => {
 	ctx.ownMats = true;
 	const g = new THREE.Group();
@@ -330,9 +333,6 @@ const buildContent = (c) => {
 		pl.position.set(doorX, doorY + 1.15, doorZ + 0.35);
 		g.add(pl);
 	}
-	const doorLight = new THREE.PointLight(C('#ffc977'), 0, 4, 2);
-	doorLight.position.set(doorX, doorY + 0.5, doorZ + 0.4);
-	g.add(doorLight);
 	const ring = new THREE.Mesh(
 		new THREE.RingGeometry(Math.max(w, d) * 0.72, Math.max(w, d) * 0.72 + 0.1, 48),
 		new THREE.MeshBasicMaterial({
@@ -368,7 +368,7 @@ const buildContent = (c) => {
 		c,
 		g,
 		hinge,
-		doorLight,
+		doorLightAt: V(doorX, doorY + 0.5, doorZ + 0.4),
 		ring,
 		lot,
 		sign,
@@ -391,4 +391,4 @@ const buildContent = (c) => {
 CONTENT.forEach(buildContent);
 sceneryMats.forEach((m) => m.color.lerp(C('#5a6382'), 0.3));
 
-export { contentGroups, buildContent };
+export { contentGroups, doorLight, buildContent };
