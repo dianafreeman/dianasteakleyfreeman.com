@@ -1,12 +1,11 @@
 import { THREE } from '../core/three.js';
 import { $, C } from '../core/env.js';
 
-const post = !!(THREE.EffectComposer && THREE.UnrealBloomPass);
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-if (!post) renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.outputEncoding = THREE.sRGBEncoding;
 $('stage').appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -44,4 +43,4 @@ const fill = new THREE.DirectionalLight(C('#7f8fd0'), 1.06);
 fill.position.set(16, 12, -10);
 scene.add(fill);
 
-export { post, renderer, scene, camera, sky, sun, fill };
+export { renderer, scene, camera, sky, sun, fill };

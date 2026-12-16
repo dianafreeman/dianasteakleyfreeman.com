@@ -92,8 +92,9 @@ Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `wi
 
 ### Performance record
 
-Per frame, desktop overview, including the shadow pass:
+Per frame, desktop overview, including the shadow pass. Removing post-processing barely moves these counts; what it saves is about 13 full-screen passes a frame, which they don't show.
 
 | When                                        | Draw calls | Triangles | Geometries | Room draw calls |
 | ------------------------------------------- | ---------- | --------- | ---------- | --------------- |
 | Three.js 0.128, before any performance work | 3,429      | 860,462   | 873        | 533             |
+| Bloom and post-processing removed           | 3,416      | 860,916   | 872        | 519             |

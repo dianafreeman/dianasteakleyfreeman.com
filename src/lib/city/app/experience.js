@@ -1,13 +1,12 @@
 import { THREE } from '../core/three.js';
 import { $, C, V, reduce } from '../core/env.js';
-import { camera, post, renderer, scene } from '../core/renderer.js';
-import { TEX, ctx, sceneryMats } from '../core/materials.js';
-import { foam, lakeBase, lakeGeo, lakeN, pads, riverN } from '../city/terrain.js';
+import { camera, renderer, scene } from '../core/renderer.js';
+import { TEX, ctx } from '../core/materials.js';
+import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
 import { CONTENT, DISTRICTS } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
 import { canMove, updateBridges } from '../city/bridges.js';
 import { contentGroups } from '../buildings/build.js';
-import { darkWinMat } from '../city/windows.js';
 import { RAILC, bulbOff, bulbOn, pins } from '../buildings/signs.js';
 import { skylineTex } from '../rooms/textures.js';
 import { DATA } from '../content/entries.js';
@@ -64,52 +63,13 @@ const clampTarget = () => {
 const OPENING = { p: V(-6.525, 3.6, 17.2), t: V(-8.825, 1.7, 10.6) };
 let introDrift = false;
 
-let composer = null,
-	renderPass = null,
-	bloom = null;
-if (post) {
-	const hdr = new THREE.WebGLRenderTarget(
-		innerWidth * renderer.getPixelRatio(),
-		innerHeight * renderer.getPixelRatio(),
-		{ type: THREE.HalfFloatType, format: THREE.RGBAFormat }
-	);
-	composer = new THREE.EffectComposer(renderer, hdr);
-	renderPass = new THREE.RenderPass(scene, camera);
-	composer.addPass(renderPass);
-	bloom = new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0, 0.07, 1.49);
-	composer.addPass(bloom);
-	composer.addPass(new THREE.ShaderPass(THREE.GammaCorrectionShader));
-}
-
-let stageKey = 'launch',
-	fade = false,
-	focus = null,
+const stageKey = 'launch';
+let focus = null,
 	tween = null;
 const order = { launch: 0, talks: 1, later: 2 };
 const active = (c) => order[c.stage] <= order[stageKey];
 
-const mkBtn = (label, sub, onClick, dot) => {
-	const b = document.createElement('button');
-	b.type = 'button';
-	if (dot) {
-		const d = document.createElement('span');
-		d.className = 'dot';
-		d.style.background = dot;
-		b.appendChild(d);
-	}
-	const t = document.createElement(sub ? 'b' : 'span');
-	t.textContent = label;
-	b.appendChild(t);
-	if (sub) {
-		const sm = document.createElement('small');
-		sm.textContent = sub;
-		b.appendChild(sm);
-	}
-	b.addEventListener('click', onClick);
-	return b;
-};
 const goContact = () => {
-	closeMenus();
 	if (mode === 'room' && roomId === 'home') {
 		const it = roomItems.find((q) => q.data.id === 'contact');
 		if (it) focusItem(it);
@@ -296,8 +256,7 @@ $('rail').addEventListener('focusout', (e) => {
 	}
 });
 const renderList = renderNav;
-const origColors = new Map();
-let applyState = () => {
+const applyState = () => {
 	CONTENT.forEach((c) => {
 		const k = contentGroups.get(c.id),
 			on = active(c);
@@ -307,24 +266,8 @@ let applyState = () => {
 		k.label.sm.textContent = on ? c.desc : '';
 		k.label.el.className = 'sign' + (on ? '' : ' lot');
 	});
-	sceneryMats.forEach((m) => {
-		if (!origColors.has(m)) origColors.set(m, m.color.clone());
-		m.color.copy(origColors.get(m));
-		if (fade) m.color.lerp(C('#59607a'), 0.65);
-	});
-	darkWinMat.color.copy(C(fade ? '#2c3146' : '#3a4260'));
-	document
-		.querySelectorAll('[data-stage]')
-		.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.stage === stageKey)));
 	renderList();
 };
-document.querySelectorAll('[data-stage]').forEach((b) =>
-	b.addEventListener('click', () => {
-		stageKey = b.dataset.stage;
-		applyState();
-		$('live').textContent = 'Showing the ' + b.textContent.trim() + ' set';
-	})
-);
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const flyTo = (pos, target, dur, after) => {
@@ -349,7 +292,6 @@ let saved = null,
 	openDoor = null,
 	mode = 'city',
 	roomId = null,
-	roomN = 3,
 	roomFocusItem = null;
 const roomScene = new THREE.Scene();
 roomScene.background = scene.background;
@@ -521,7 +463,6 @@ const setRect = (el, r) =>
 const openScreenPage = (it) => {
 	roomFocusItem = it;
 	setHover(null);
-	closeMenus();
 	roomControls.enabled = false;
 	const scr = it.g.userData.screen;
 	let pos, tgt;
@@ -618,10 +559,6 @@ const goInside = (id) => {
 			document.body.dataset.mode = 'room';
 			$('r-city').hidden = true;
 			$('r-room').hidden = false;
-			if (renderPass) {
-				renderPass.scene = roomScene;
-				renderPass.camera = roomCam;
-			}
 			const h = roomHome();
 			roomCam.position.copy(sph(0.78, 1.25, 4.5, V(1.6, 1.3, 2.6)));
 			roomControls.target.set(0.6, 1.2, 0);
@@ -755,15 +692,10 @@ const leaveRoom = () => {
 		() => {
 			mode = 'city';
 			document.body.dataset.mode = 'city';
-			closeMenus();
 			$('r-room').hidden = true;
 			$('r-city').hidden = false;
 			roomPreview = null;
 			roomControls.enabled = false;
-			if (renderPass) {
-				renderPass.scene = scene;
-				renderPass.camera = camera;
-			}
 			const k = contentGroups.get(focus);
 			openDoor = null;
 			k.hinge.rotation.y = 0;
@@ -784,7 +716,6 @@ const leaveRoom = () => {
 $('c-back').addEventListener('click', unfocusItem);
 $('pg-close').addEventListener('click', unfocusItem);
 $('r-out').addEventListener('click', leaveRoom);
-const closeMenus = () => {};
 $('contact-link').addEventListener('click', goContact);
 $('overview-link').addEventListener('click', () => {
 	if (mode !== 'city' || focus) return;
@@ -805,7 +736,6 @@ const atOpening = () => {
 	camera.lookAt(OPENING.t);
 };
 const openWelcome = (instant) => {
-	closeMenus();
 	if (mode === 'room') return;
 	document.body.classList.add('intro-on');
 	controls.enabled = false;
@@ -857,7 +787,6 @@ $('help-btn').addEventListener('click', () => {
 	openWelcome(false);
 });
 $('brand-btn').addEventListener('click', () => {
-	closeMenus();
 	if (mode === 'room') leaveRoom();
 	else if (!focus) {
 		previewId = null;
@@ -900,10 +829,6 @@ addEventListener('keydown', (e) => {
 	}
 	if (mode === 'city' && previewId) {
 		endPreview(true);
-		return;
-	}
-	if (![...document.querySelectorAll('.menu')].every((m) => m.hidden)) {
-		closeMenus();
 		return;
 	}
 	if (roomFocusItem) unfocusItem();
@@ -952,28 +877,6 @@ const roomStep = (now) => {
 		roomGroup.userData.leds.forEach((l, i) => {
 			l.visible = Math.sin(now * 0.004 + i * 1.7) > -0.6;
 		});
-};
-
-let rotTween = null;
-const rotate = (dir) => {
-	if (focus) return;
-	const off = camera.position.clone().sub(controls.target);
-	const from = Math.atan2(off.x, off.z),
-		to = Math.round((from + (dir * Math.PI) / 2) / (Math.PI / 2)) * (Math.PI / 2);
-	if (reduce) {
-		setAz(to);
-		return;
-	}
-	rotTween = { from, to, start: performance.now(), dur: 900 };
-};
-const setAz = (az) => {
-	const off = camera.position.clone().sub(controls.target),
-		r = Math.hypot(off.x, off.z);
-	camera.position.set(
-		controls.target.x + Math.sin(az) * r,
-		camera.position.y,
-		controls.target.z + Math.cos(az) * r
-	);
 };
 
 const ray = new THREE.Raycaster(),
@@ -1172,7 +1075,6 @@ const beginRide = () => {
 	hoverPin = null;
 	sticky = false;
 	tween = null;
-	rotTween = null;
 	introDrift = false;
 	controls.enabled = false;
 	document.body.classList.add('riding');
@@ -1215,7 +1117,6 @@ const resize = () => {
 	roomCam.aspect = camera.aspect;
 	roomCam.fov = camera.aspect < 0.8 ? 44 : 30;
 	roomCam.updateProjectionMatrix();
-	if (composer) composer.setSize(innerWidth, innerHeight);
 	fitOverview();
 	const m = isMobile();
 	controls.enablePan = !m;
@@ -1254,11 +1155,6 @@ const loop = (now) => {
 			tween = null;
 			a && a();
 		}
-	}
-	if (rotTween) {
-		const t = Math.min(1, (now - rotTween.start) / rotTween.dur);
-		setAz(rotTween.from + (rotTween.to - rotTween.from) * ease(t));
-		if (t === 1) rotTween = null;
 	}
 	if (openDoor) {
 		const t = Math.min(1, (now - openDoor.start) / 900),
@@ -1330,7 +1226,7 @@ const loop = (now) => {
 	}
 	if (mode === 'room') {
 		roomStep(now);
-		composer ? composer.render() : renderer.render(roomScene, roomCam);
+		renderer.render(roomScene, roomCam);
 		requestAnimationFrame(loop);
 		return;
 	}
@@ -1383,226 +1279,29 @@ const loop = (now) => {
 		k.label.el.classList.toggle('show', hoverPin === c.id && !focus && !previewId);
 		k.label.el.classList.toggle('dim', !!focus);
 	});
-	{
-		if (document.body.classList.contains('ui-map')) {
-			const off = camera.position.clone().sub(controls.target);
-			$('mm').setAttribute('transform', `rotate(${(Math.atan2(off.x, off.z) * 180) / Math.PI})`);
-		}
-	}
-	composer ? composer.render() : renderer.render(scene, camera);
+	renderer.render(scene, camera);
 	requestAnimationFrame(loop);
-};
-const NS = 'http://www.w3.org/2000/svg';
-const el = (tag, attrs, parent) => {
-	const e = document.createElementNS(NS, tag);
-	Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
-	parent.appendChild(e);
-	return e;
-};
-const drawMinimap = () => {
-	const g = $('mm');
-	if (!g) return;
-	g.replaceChildren();
-	el('rect', { x: -12.7, y: -12.7, width: 25.4, height: 25.4, rx: 1.2, fill: '#cfc4ad' }, g);
-	el('rect', { x: 7.3, y: -12.7, width: 5.4, height: 25.4, fill: '#7fb3c2' }, g);
-	el('rect', { x: -12.6, y: -4.55, width: 19.9, height: 1.1, fill: '#7fb3c2' }, g);
-	pads.forEach((q) =>
-		el(
-			'rect',
-			{
-				x: q.x0,
-				y: q.z0,
-				width: q.x1 - q.x0,
-				height: q.z1 - q.z0,
-				rx: 0.3,
-				fill: q.kind === 'park' ? '#b9cfa8' : '#efe6d2'
-			},
-			g
-		)
-	);
-	el(
-		'path',
-		{
-			d: 'M -4 -11.2 L -4 3.5 L 4.2 3.5',
-			fill: 'none',
-			stroke: '#6b6150',
-			'stroke-width': 0.35,
-			'stroke-dasharray': '0.6 0.4'
-		},
-		g
-	);
-	el('rect', { x: -9.2, y: -9.8, width: 2.5, height: 2.5, fill: '#6b6150' }, g);
-	el('rect', { x: -0.95, y: -11.15, width: 3.1, height: 3.1, fill: '#6b6150' }, g);
-	CONTENT.forEach((c, i) => {
-		const on = active(c),
-			m = el('g', { transform: `translate(${c.x} ${c.z})`, style: on ? 'cursor:pointer' : '' }, g);
-		el(
-			'circle',
-			{ r: 1.0, fill: on ? '#c9583e' : '#b3a993', stroke: '#fff', 'stroke-width': 0.2 },
-			m
-		);
-		const t = el(
-			'text',
-			{
-				'text-anchor': 'middle',
-				'dominant-baseline': 'central',
-				'font-size': 1.1,
-				'font-weight': 700,
-				fill: '#fff',
-				'font-family': 'Instrument Sans, sans-serif'
-			},
-			m
-		);
-		t.textContent = String(i + 1);
-		if (on) m.addEventListener('click', () => enter(c.id));
-	});
-	const n = el('g', {}, g);
-	el(
-		'text',
-		{
-			x: 10,
-			y: -10.6,
-			'text-anchor': 'middle',
-			'font-size': 1.2,
-			'font-weight': 700,
-			fill: '#2a4f5c',
-			'font-family': 'Instrument Sans, sans-serif'
-		},
-		n
-	).textContent = 'Lake';
-};
-const setUI = (k) => {
-	document.body.classList.remove('ui-sign', 'ui-map', 'ui-clay');
-	document.body.classList.add('ui-' + k);
-	document
-		.querySelectorAll('[data-ui]')
-		.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ui === k)));
-};
-document
-	.querySelectorAll('[data-ui]')
-	.forEach((b) => b.addEventListener('click', () => setUI(b.dataset.ui)));
-const _applyState = applyState;
-applyState = () => {
-	_applyState();
-	drawMinimap();
 };
 applyState();
 requestAnimationFrame(loop);
 
 export {
-	lens,
-	ride,
+	OV_DIR,
+	active,
 	beginRide,
 	endRide,
-	rideInto,
-	hop,
-	neighbor,
-	sticky,
-	bloom,
-	isMobile,
-	centerCard,
-	steer,
-	boxRect,
-	itemRect,
-	frame,
-	controls,
-	OVERVIEW,
-	OV_DIR,
-	OV_D,
-	fitOverview,
-	clampTarget,
-	OPENING,
-	introDrift,
-	composer,
-	renderPass,
-	stageKey,
-	fade,
 	focus,
-	tween,
-	order,
-	active,
-	mkBtn,
-	goContact,
-	previewId,
-	previewHome,
-	intentT,
-	leaveT,
-	lastPtr,
-	railItem,
-	renderNav,
-	PV,
-	previewPose,
+	lens,
+	mode,
+	ride,
+	rideInto,
+	veil,
+	isMobile,
 	startPreview,
 	endPreview,
-	commit,
-	renderList,
-	origColors,
-	applyState,
-	ease,
-	flyTo,
-	hoverPin,
-	saved,
-	openDoor,
-	mode,
-	roomId,
-	roomN,
-	roomFocusItem,
-	roomScene,
-	roomCam,
-	roomControls,
-	roomKey,
-	roomGroup,
-	roomItems,
-	labels,
-	buildRoom,
-	rTween,
-	screenRect,
-	setRect,
-	openScreenPage,
-	closeScreenPage,
-	sph,
-	roomFly,
-	roomHome,
-	veil,
-	pendingItem,
-	goInside,
-	enter,
-	closeCard,
-	roomPreview,
-	roomLeaveT,
-	itemPose,
 	startRoomPreview,
 	endRoomPreview,
-	unfocusItem,
-	focusItem,
-	leaveRoom,
-	closeMenus,
-	intro,
-	welcome,
-	atOpening,
-	openWelcome,
-	closeWelcome,
-	hoverItem,
-	setHover,
-	roomStep,
-	rotTween,
-	rotate,
-	setAz,
-	ray,
-	ptr,
-	downAt,
-	dragging,
-	endDrag,
-	pickRoom,
-	resize,
-	proj,
-	placeLabel,
-	clock,
-	vOff,
-	loop,
-	NS,
-	el,
-	drawMinimap,
-	setUI,
-	_applyState
+	roomItems,
+	steer,
+	roomScene
 };

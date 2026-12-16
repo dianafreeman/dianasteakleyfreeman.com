@@ -3,7 +3,7 @@ import { C } from '../core/env.js';
 import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
 import { glowMats } from '../core/materials.js';
 import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
-import { bloom, roomScene } from '../app/experience.js';
+import { roomScene } from '../app/experience.js';
 
 // Development panel for the city's lighting and filters. Opens with ?tune; values persist in this browser
 // until Reset. "Copy values" puts them on the clipboard to paste back into the code.
@@ -131,36 +131,6 @@ const GROUPS = [
 	[
 		'Filters',
 		[
-			{
-				id: 'bloomStrength',
-				label: 'Bloom strength',
-				min: 0,
-				max: 2,
-				get: () => bloom?.strength ?? 0,
-				set: (v) => {
-					if (bloom) bloom.strength = v;
-				}
-			},
-			{
-				id: 'bloomRadius',
-				label: 'Bloom spread',
-				min: 0,
-				max: 1,
-				get: () => bloom?.radius ?? 0,
-				set: (v) => {
-					if (bloom) bloom.radius = v;
-				}
-			},
-			{
-				id: 'bloomThreshold',
-				label: 'Bloom cutoff',
-				min: 0,
-				max: 3,
-				get: () => bloom?.threshold ?? 0,
-				set: (v) => {
-					if (bloom) bloom.threshold = v;
-				}
-			},
 			{
 				id: 'tone',
 				label: 'Tone mapping',
