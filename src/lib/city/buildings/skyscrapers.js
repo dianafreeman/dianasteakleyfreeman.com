@@ -16,7 +16,8 @@ import { relief } from './kit.js';
 // into a group g around (x, z) on the board's surface (y = 0.14), lists its windows (lit ones
 // chosen by position, see hashAt) and adds nothing to the scene: city/scenery.js places them and
 // the stories show them on their own. With relief (ctx.relief), they get an architect's model's
-// detailing like the rest of the kit.
+// detailing like the rest of the kit, but keep their windows as they are (plain): on towers this
+// tall, the kit's fewer, bigger windows looked wrong.
 
 // A red light on top of a mast, as on the real towers (rt and rb: its radius at top and bottom).
 const mast = (g, x, y, z, h, rt, rb) => {
@@ -36,7 +37,7 @@ const SEARS_ROWS = [
 const sears = (g, x0, z0, { s = 0.82, rows = SEARS_ROWS } = {}) => {
 	const m = mat('#3e414e'),
 		trim = mat('#5a5e6c'),
-		grid = { sx: 0.1, sy: 0.24, gx: 0.2, gy: 0.36, top: 0.1 };
+		grid = { sx: 0.1, sy: 0.24, gx: 0.2, gy: 0.36, top: 0.1, plain: true };
 	rows.forEach((row, i) =>
 		row.forEach((h, j) => {
 			const x = x0 + (j - 1) * s,
@@ -131,11 +132,7 @@ const hancock = (g, hx, hz, { H = 9.6 } = {}) => {
 		g.add(lines);
 	}
 	// Windows on the four faces, row by row, standing just off the tapering wall.
-	const step = ctx.relief ? 0.38 * 1.45 : 0.38,
-		across = ctx.relief ? 0.28 * 1.6 : 0.28,
-		sx = ctx.relief ? 0.14 : 0.1,
-		sy = ctx.relief ? 0.26 : 0.2;
-	for (let y = 0.5; y < H - 0.4; y += step) {
+	for (let y = 0.5; y < H - 0.4; y += 0.38) {
 		const half = B + (T - B) * (y / H) + 0.02;
 		[
 			[0, half, 0],
@@ -143,10 +140,10 @@ const hancock = (g, hx, hz, { H = 9.6 } = {}) => {
 			[half, 0, Math.PI / 2],
 			[-half, 0, -Math.PI / 2]
 		].forEach(([dx, dz, ry]) => {
-			for (let a = -half + 0.25; a < half - 0.15; a += across) {
+			for (let a = -half + 0.25; a < half - 0.15; a += 0.28) {
 				const p =
 					ry === 0 || ry === Math.PI ? V(hx + a, 0.14 + y, hz + dz) : V(hx + dx, 0.14 + y, hz + a);
-				addWindow(hashAt(p) < 0.4, { p, ry, sx, sy });
+				addWindow(hashAt(p) < 0.4, { p, ry, sx: 0.1, sy: 0.2, plain: true });
 			}
 		});
 	}

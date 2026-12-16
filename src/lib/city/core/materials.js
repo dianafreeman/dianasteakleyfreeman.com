@@ -346,8 +346,9 @@ const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
 const winLit = [],
 	winDark = [];
 let winTo = { lit: winLit, dark: winDark };
+// With relief, a window gets a sill, lintel and jambs (core/windowmesh.js), unless it is plain.
 const addWindow = (lit, w) =>
-	(lit ? winTo.lit : winTo.dark).push(ctx.relief ? { ...w, relief: true } : w);
+	(lit ? winTo.lit : winTo.dark).push(ctx.relief && !w.plain ? { ...w, relief: true } : w);
 const windowsInto = (to, build) => {
 	const was = winTo;
 	winTo = to;
@@ -359,8 +360,9 @@ const windowsInto = (to, build) => {
 };
 // A building's window grid: pane size (sx, sy), spacing (gx, gy) and the wall left above the top
 // row. With relief (ctx.relief) it is caricatured, as a model maker would: fewer, bigger windows,
-// further apart, on fewer and taller storeys. relief in buildings/kit.js lays its piers and string
-// courses on the same grid.
+// further apart, on fewer and taller storeys, unless o.plain keeps the windows as they are (the
+// skyscrapers, where the caricature looks wrong). relief in buildings/kit.js lays its piers and
+// string courses on the same grid.
 const windowGrid = (o = {}) => {
 	const g = {
 		sx: o.sx || 0.18,
@@ -369,7 +371,7 @@ const windowGrid = (o = {}) => {
 		gy: o.gy || 0.55,
 		top: o.top ?? 0.3
 	};
-	if (!ctx.relief) return g;
+	if (!ctx.relief || o.plain) return g;
 	return { sx: g.sx * 1.4, sy: g.sy * 1.3, gx: g.gx * 1.6, gy: g.gy * 1.45, top: g.top };
 };
 const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
@@ -395,7 +397,7 @@ const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
 					continue;
 				const p = f.pos(off + i * gx);
 				p.y = y + sy / 2;
-				addWindow(hashAt(p) < litP, { p, ry: f.ry, sx, sy, detail: ctx.ownMats });
+				addWindow(hashAt(p) < litP, { p, ry: f.ry, sx, sy, detail: ctx.ownMats, plain: o.plain });
 			}
 		}
 	});
