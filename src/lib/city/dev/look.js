@@ -163,16 +163,6 @@ const GROUPS = [
 					HL.glow = v;
 					repaint();
 				}
-			},
-			{
-				id: 'hlGlowColor',
-				label: 'Glow color',
-				color: true,
-				get: () => hex(HL.glowColor),
-				set: (v) => {
-					HL.glowColor.copy(C(v));
-					repaint();
-				}
 			}
 		]
 	],

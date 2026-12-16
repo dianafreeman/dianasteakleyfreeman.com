@@ -20,7 +20,8 @@ sceneryMats.forEach(tintScenery);
 // Each open place gets its own copies of the materials it shares with the rest of the city, so
 // it can glow when highlighted (app/highlight.js) without its neighbours glowing too. Only
 // materials with no glow of their own are copied, once per place, so its pieces still merge as
-// before. The copies start out identical, so nothing changes until a place is highlighted.
+// before. A copy glows in its own color and texture, so the building brightens without changing
+// hue; the glow is off until the place is highlighted, so nothing changes at rest.
 CONTENT.filter(active).forEach((c) => {
 	const k = contentGroups.get(c.id),
 		own = new Map();
@@ -28,7 +29,13 @@ CONTENT.filter(active).forEach((c) => {
 	k.g.traverse((o) => {
 		const m = o.isMesh && o.material;
 		if (!m || Array.isArray(m) || !m.isMeshStandardMaterial || m.emissive.getHex() !== 0) return;
-		if (!own.has(m)) own.set(m, m.clone());
+		if (!own.has(m)) {
+			const copy = m.clone();
+			copy.emissive.copy(copy.color);
+			copy.emissiveMap = copy.map;
+			copy.emissiveIntensity = 0;
+			own.set(m, copy);
+		}
 		o.material = own.get(m);
 	});
 	k.glow = [...own.values()];

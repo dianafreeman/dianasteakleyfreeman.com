@@ -3,14 +3,13 @@ import { contentGroups } from '../buildings/build.js';
 import { ui } from './state.svelte.js';
 
 // A highlighted place (pointed at, in view, or being entered) is lit like a stage: its spotlight
-// (buildings/signs.js) brightens and warms, and the building takes on a warm glow through its own
-// copies of its materials (buildings/build.js). Both fade in and out, or switch at once with
-// reduced motion. The dev panel's Look section tunes these values.
+// (buildings/signs.js) brightens and warms, and the building brightens in its own colors through
+// its own copies of its materials (buildings/build.js). Both fade in and out, or switch at once
+// with reduced motion. The dev panel's Look section tunes these values.
 const HL = {
 	spot: 2.4, // the spotlight's brightness when highlighted, as a multiple of its resting brightness
 	spotColor: C('#ffc27a'),
-	glow: 0.16, // the building's glow (emissive intensity)
-	glowColor: C('#ffcf87'),
+	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
 	rate: 7 // how quickly it fades: higher is quicker
 };
 
@@ -22,7 +21,6 @@ const paint = (k) => {
 	k.spot.intensity = k.spot.userData.base * (1 + (HL.spot - 1) * h);
 	k.spot.color.lerpColors(k.spot.userData.color, HL.spotColor, h);
 	k.glow.forEach((m) => {
-		m.emissive.copy(HL.glowColor);
 		m.emissiveIntensity = HL.glow * h;
 	});
 };
