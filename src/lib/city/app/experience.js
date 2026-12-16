@@ -14,7 +14,7 @@ import { DATA } from '../content/entries.js';
 import { roomCtx, roomShadows } from '../rooms/kit.js';
 import { ROOMS } from '../rooms/index.js';
 
-let frame = 0;
+let lakeFrame = 0;
 const isMobile = () => innerWidth <= 760;
 // The card a scripted scroll of the phone card strip is heading for. The caller has already
 // previewed it, so ui/mobile.js skips the cards the scroll passes on the way (on a slow phone a
@@ -1119,8 +1119,9 @@ const rideInto = (id, close, back) => {
 	saved = { p: back.p.clone(), t: back.t.clone() };
 };
 
+// The canvas keeps the renderer sized to the window (see app/CityCanvas.svelte); the cameras
+// and controls follow here.
 const resize = () => {
-	renderer.setSize(innerWidth, innerHeight);
 	camera.aspect = innerWidth / innerHeight;
 	lens();
 	roomCam.aspect = camera.aspect;
@@ -1182,13 +1183,12 @@ const unchanged = (cam, now) => {
 	lastDraw = now;
 	return false;
 };
-const loop = (now) => {
+// One frame of the city: moves what moves and returns the scene and camera to draw, or null when
+// nothing needs drawing. app/CityCanvas.svelte runs it from Threlte's scheduler.
+const frame = (now) => {
 	timer.update(now);
 	const dt = Math.min(timer.getDelta(), 0.05);
-	if (covered) {
-		requestAnimationFrame(loop);
-		return;
-	}
+	if (covered) return null;
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
 	shadowMode = mode;
 	if (tween) {
@@ -1217,14 +1217,14 @@ const loop = (now) => {
 		clouds.forEach((c, i) => {
 			c.position.y += Math.sin(now * 0.0004 + i) * 0.002;
 		});
-	} else if (reduce && !loop.placed) {
+	} else if (reduce && !frame.placed) {
 		movers.forEach((m) => place(m, m.t));
-		loop.placed = true;
+		frame.placed = true;
 	}
 	if (cityLive) {
 		const t = now * 0.001;
 		// The waves are slow, so the lake's surface is reshaped every other frame.
-		if ((frame = (frame + 1) % 2) === 0) {
+		if ((lakeFrame = (lakeFrame + 1) % 2) === 0) {
 			const pa = lakeGeo.attributes.position,
 				arr = pa.array;
 			for (let i = 0; i < arr.length; i += 3) {
@@ -1298,9 +1298,7 @@ const loop = (now) => {
 	}
 	if (mode === 'room') {
 		roomStep(now);
-		if (!unchanged(roomCam, now)) renderer.render(roomScene, roomCam);
-		requestAnimationFrame(loop);
-		return;
+		return unchanged(roomCam, now) ? null : [roomScene, roomCam];
 	}
 	pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
 		pin.visible = active(c);
@@ -1351,13 +1349,12 @@ const loop = (now) => {
 		k.label.el.classList.toggle('show', hoverPin === c.id && !focus && !previewId);
 		k.label.el.classList.toggle('dim', !!focus);
 	});
-	if (!unchanged(camera, now)) renderer.render(scene, camera);
-	requestAnimationFrame(loop);
+	return unchanged(camera, now) ? null : [scene, camera];
 };
 applyState();
-requestAnimationFrame(loop);
 
 export {
+	frame,
 	start,
 	OV_DIR,
 	active,

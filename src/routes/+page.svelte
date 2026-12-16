@@ -2,9 +2,11 @@
 	import { onMount } from 'svelte';
 	import '$lib/city/styles/app.css';
 
-	// The city builds itself as a side effect of importing its modules, against the markup below.
-	// Its signs are drawn to canvases as it builds, so the fonts need to be in first; a slow font
-	// server only holds it up briefly. The #boot cover stays up until app/boot.js lifts it.
+	// The city builds itself as a side effect of importing its modules, against the markup below,
+	// once Threlte's canvas has made the renderer (src/lib/city/app/CityCanvas.svelte). Its signs
+	// are drawn to canvases as it builds, so the fonts need to be in first; a slow font server only
+	// holds it up briefly. The #boot cover stays up until app/boot.js lifts it.
+	let CityCanvas = $state(null);
 	onMount(async () => {
 		document.body.classList.add('booting');
 		const fonts = ["700 20px 'Instrument Sans'", "600 20px 'Instrument Sans'", '600 20px Fraunces'];
@@ -12,10 +14,12 @@
 			Promise.all(fonts.map((f) => document.fonts.load(f))).catch(() => {}),
 			new Promise((r) => setTimeout(r, 2500))
 		]);
-		import('$lib/city/main.js').catch((e) => {
+		try {
+			CityCanvas = (await import('$lib/city/app/CityCanvas.svelte')).default;
+		} catch (e) {
 			document.getElementById('boot')?.classList.add('failed');
 			throw e;
-		});
+		}
 	});
 </script>
 
@@ -33,7 +37,9 @@
 	<p class="boot-note boot-fail">The city couldn’t load. Reload the page to try again.</p>
 	<noscript><p class="boot-note">This page needs JavaScript to show the city.</p></noscript>
 </div>
-<div id="stage" aria-hidden="true"></div>
+<div id="stage" aria-hidden="true">
+	{#if CityCanvas}<CityCanvas />{/if}
+</div>
 <aside class="rail" id="rail" aria-label="Site navigation">
 	<div class="r-top">
 		<button type="button" class="r-name" id="brand-btn">Diana Steakley-Freeman</button>
