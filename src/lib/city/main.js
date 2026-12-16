@@ -14,6 +14,7 @@ import './city/bridges.js';
 import './buildings/build.js';
 import './city/windows.js';
 import './buildings/signs.js';
+import './core/merge.js';
 import './rooms/textures.js';
 import './rooms/kit.js';
 import './rooms/home.js';

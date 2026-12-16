@@ -142,7 +142,9 @@ for (const view of VIEWS) {
 		const { ctx, page } = await open(browser, view);
 		const perf = async () => {
 			await page.waitForTimeout(4000);
-			return JSON.stringify(await page.evaluate(() => window.__city.perf()));
+			return JSON.stringify(
+				await page.evaluate(() => ({ ...window.__city.perf(), merged: window.__city.merged }))
+			);
 		};
 		console.log(`perf ${view.name} overview ${await perf()}`);
 		const item = place(page, 'library');

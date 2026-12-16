@@ -2,7 +2,9 @@ import { THREE } from '../core/three.js';
 import { $, C } from '../core/env.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+// Sharpness against speed: the cap on device pixels drawn per CSS pixel. ?dpr=1.25 overrides it for testing.
+const DPR_CAP = Number(new URLSearchParams(location.search).get('dpr')) || 1.75;
+renderer.setPixelRatio(Math.min(devicePixelRatio, DPR_CAP));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;

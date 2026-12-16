@@ -98,3 +98,4 @@ Per frame, desktop overview, including the shadow pass. Removing post-processing
 | ------------------------------------------- | ---------- | --------- | ---------- | --------------- |
 | Three.js 0.128, before any performance work | 3,429      | 860,462   | 873        | 533             |
 | Bloom and post-processing removed           | 3,416      | 860,916   | 872        | 519             |
+| Meshes merged by material (core/merge.js)   | 934        | 862,320   | 447        | 519             |
