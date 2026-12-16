@@ -7,6 +7,48 @@ import { PAL, addWindow, addWindows, ctx, cyl, mat, rbox, texFor } from '../core
 // here adds to the scene: city/scenery.js places the background blocks, buildings/places.js the
 // buildings that can be clicked, and the stories show them on their own.
 const roofMat = () => mat('#4c4852', { roughness: 0.95 });
+
+// An architect's model's relief, while ctx.relief is on (see core/materials.js): a stepped
+// cornice, a base course, string courses between the window rows and piers between the window
+// columns, in the wall's material m and the trim's. o carries the building's window grid (as
+// addWindows takes it) and which of these it gets. The windows' own sills, lintels and jambs are
+// drawn with them (core/windowmesh.js). Nothing here calls rnd(), so it can't shift the layout.
+const relief = (g, x, z, w, d, h, m, trim, o = {}) => {
+	if (!ctx.relief) return;
+	const y0 = 0.14,
+		gx = o.gx || 0.42,
+		sy = o.sy || 0.26,
+		gy = o.gy || 0.55,
+		top = o.top ?? 0.3,
+		base = o.base ? 0.28 : 0;
+	if (o.cornice !== false) {
+		rbox(w + 0.1, 0.05, d + 0.1, trim, x, y0 + h - 0.2, z, g, 0.015, true);
+		rbox(w + 0.28, 0.06, d + 0.28, trim, x, y0 + h + 0.01, z, g, 0.02, true);
+	}
+	if (o.base) rbox(w + 0.08, base, d + 0.08, o.base, x, y0, z, g, 0.03, true);
+	if (o.courses)
+		for (let y = y0 + 0.35; y + gy + sy < y0 + h - top; y += gy)
+			rbox(w + 0.06, 0.03, d + 0.06, trim, x, y + sy + (gy - sy) / 2 - 0.015, z, g, 0.01, true);
+	if (o.piers) {
+		// Between the columns addWindows lays out along a face, as offsets from the face's middle.
+		const between = (len) => {
+			const n = Math.max(1, Math.floor((len - 0.2) / gx)),
+				off = (len - (n - 1) * gx) / 2;
+			return Array.from({ length: n + 1 }, (_, i) => off + (i - 0.5) * gx - len / 2).filter(
+				(u) => Math.abs(u) < len / 2 - 0.08
+			);
+		};
+		const ph = h - base - 0.2;
+		[1, -1].forEach((sd) => {
+			between(w).forEach((u) =>
+				rbox(0.05, ph, 0.05, m, x + u, y0 + base, z + sd * (d / 2 + 0.015), g, 0.01, true)
+			);
+			between(d).forEach((u) =>
+				rbox(0.05, ph, 0.05, m, x + sd * (w / 2 + 0.015), y0 + base, z + u, g, 0.01, true)
+			);
+		});
+	}
+};
 const twoflat = (g, x, z, w, d, h, color, scenery, front = true, o = {}) => {
 	const m = scenery ? mat(color) : mat(color, { tex: texFor(color) });
 	const trim = scenery ? mat(PAL.trim) : mat(PAL.trim, { tex: 'stone' }),
@@ -44,6 +86,7 @@ const twoflat = (g, x, z, w, d, h, color, scenery, front = true, o = {}) => {
 		litP: o.litP,
 		top: 0.35
 	});
+	relief(g, x, z, w, d, h, m, trim, { top: 0.35 });
 };
 const waterTower = (g, x, y, z) => {
 	[
@@ -73,7 +116,14 @@ const office = (g, x, z, w, d, h, color) => {
 	rbox(w + 0.1, 0.14, d + 0.1, mat(PAL.trim), x, 0.14 + h - 0.06, z, g, 0.04, true);
 	rbox(w - 0.04, 0.03, d - 0.04, roofMat(), x, 0.14 + h + 0.08, z, g, 0.01);
 	rbox(w * 0.45, 0.32, d * 0.4, mat('#6c7080'), x, 0.14 + h, z, g, 0.04, true);
-	addWindows(x, z, w, d, 0.14, h, { sx: 0.15, sy: 0.26, gx: 0.3, gy: 0.42, litP: 0.42 });
+	const grid = { sx: 0.15, sy: 0.26, gx: 0.3, gy: 0.42 };
+	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: 0.42 });
+	relief(g, x, z, w, d, h, mat(color), mat(PAL.trim), {
+		...grid,
+		courses: true,
+		piers: true,
+		base: mat('#a39b90')
+	});
 };
 const officeCols = ['#c9c1b6', '#d9d2c4', '#b9b4ad', '#c4a88a', '#9aa3b0', '#e3d8c6'];
 // West Loop: brick lofts with big factory windows, some with water towers.
@@ -82,14 +132,28 @@ const loft = (g, x, z, w, d, h, color, o = {}) => {
 	rbox(w, h, d, mat(color), x, 0.14, z, g, 0.06, true);
 	rbox(w + 0.1, 0.16, d + 0.1, mat('#7a4a40'), x, 0.14 + h - 0.08, z, g, 0.03, true);
 	rbox(w - 0.06, 0.03, d - 0.06, roofMat(), x, 0.14 + h + 0.08, z, g, 0.01);
-	addWindows(x, z, w, d, 0.14, h, { sx: 0.26, sy: 0.32, gx: 0.5, gy: 0.62, litP: 0.5, top: 0.4 });
+	const grid = { sx: 0.26, sy: 0.32, gx: 0.5, gy: 0.62, top: 0.4 };
+	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: 0.5 });
+	relief(g, x, z, w, d, h, mat(color), mat('#7a4a40'), {
+		...grid,
+		courses: true,
+		piers: true,
+		base: mat('#6f4a40')
+	});
 	if (o.waterTower ?? rnd() < 0.45)
 		waterTower(g, x + (rnd() - 0.5) * w * 0.4, 0.14 + h + 0.08, z - d * 0.15);
 };
 const tower = (g, x, z, w, d, h, color, o = {}) => {
 	rbox(w, h, d, mat(color), x, 0.14, z, g, 0.1, true);
 	rbox(w * 0.7, 0.5, d * 0.7, mat(PAL.trim), x, 0.14 + h, z, g, 0.08, true);
-	addWindows(x, z, w, d, 0.14, h, { sx: 0.14, sy: 0.22, gx: 0.3, gy: 0.42, litP: o.litP ?? 0.5 });
+	const grid = { sx: 0.14, sy: 0.22, gx: 0.3, gy: 0.42 };
+	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: o.litP ?? 0.5 });
+	relief(g, x, z, w, d, h, mat(color), mat(PAL.trim), {
+		...grid,
+		cornice: false,
+		piers: true,
+		base: mat('#8a8f9f')
+	});
 };
 
 export { roofMat, twoflat, waterTower, fronts, office, officeCols, loftCols, loft, tower };

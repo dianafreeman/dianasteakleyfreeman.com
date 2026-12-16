@@ -186,7 +186,10 @@ const finishTex = (t) => {
 };
 Object.values(TEX).forEach(finishTex);
 const mats = new Map();
-const ctx = { ownMats: false };
+// ownMats: a room is being built, so its materials are its own (see app/experience.js).
+// relief: build with an architect's model's relief (see relief in buildings/kit.js); off in the
+// city for now, on beside the plain version in the stories.
+const ctx = { ownMats: false, relief: false };
 const makeMat = (hex, o) => {
 	const { tex, ...rest } = o;
 	const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
@@ -288,7 +291,8 @@ const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
 const winLit = [],
 	winDark = [];
 let winTo = { lit: winLit, dark: winDark };
-const addWindow = (lit, w) => (lit ? winTo.lit : winTo.dark).push(w);
+const addWindow = (lit, w) =>
+	(lit ? winTo.lit : winTo.dark).push(ctx.relief ? { ...w, relief: true } : w);
 const windowsInto = (to, build) => {
 	const was = winTo;
 	winTo = to;

@@ -42,6 +42,38 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 	if (im.instanceColor) im.instanceColor.needsUpdate = true;
 	return im;
 };
+// With relief (ctx.relief in core/materials.js), each window gets a sill under it, a lintel over
+// it and a jamb each side, so the pane looks set into the wall. Each piece is [x, y, width,
+// height, depth] beside the pane's center, sized from the pane; it stands on the wall, which is
+// 0.03 behind the pane's center. All of them are one instanced mesh, made only when some window
+// has relief, so the city's draw count is unchanged without it.
+const ledgeGeo = new THREE.BoxGeometry(1, 1, 1);
+const LEDGES = [
+	(w) => [0, -(w.sy / 2 + 0.02), w.sx + 0.1, 0.04, 0.09],
+	(w) => [0, w.sy / 2 + 0.02, w.sx + 0.06, 0.04, 0.06],
+	(w) => [-(w.sx / 2 + 0.015), 0, 0.03, w.sy, 0.05],
+	(w) => [w.sx / 2 + 0.015, 0, 0.03, w.sy, 0.05]
+];
+const ledgeMesh = (list, m) => {
+	const im = new THREE.InstancedMesh(ledgeGeo, m, list.length * LEDGES.length);
+	const q = new THREE.Quaternion(),
+		e = new THREE.Euler(),
+		mtx = new THREE.Matrix4();
+	let i = 0;
+	list.forEach((w) => {
+		q.setFromEuler(e.set(0, w.ry, 0));
+		LEDGES.forEach((piece) => {
+			const [x, y, sx, sy, sz] = piece(w);
+			const p = V(x, y, sz / 2 - 0.03)
+				.applyQuaternion(q)
+				.add(w.p);
+			mtx.compose(p, q, V(sx, sy, sz));
+			im.setMatrixAt(i++, mtx);
+		});
+	});
+	im.castShadow = im.receiveShadow = true;
+	return im;
+};
 const windowMeshes = (lit, dark, mats) => [
 	windowMesh(
 		[...lit, ...dark].filter((w) => w.detail),
@@ -63,7 +95,10 @@ const windowMeshes = (lit, dark, mats) => [
 		0,
 		['#ffcf87', '#ffd9a0', '#e9d9bd', '#f0c890'].map(C)
 	),
-	windowMesh(dark, mats.dark)
+	windowMesh(dark, mats.dark),
+	...[[...lit, ...dark].filter((w) => w.relief)]
+		.filter((list) => list.length)
+		.map((list) => ledgeMesh(list, mats.frame))
 ];
 
 export { OFF, windowMats, windowMesh, windowMeshes };
