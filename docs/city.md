@@ -14,16 +14,17 @@ It started as a standalone Vite prototype and now lives in this SvelteKit app as
 
 ## Places (src/lib/city/content/places.json)
 
-| id | Building | Rail label | What lives there |
-|---|---|---|---|
-| home | Chicago two-flat | Home | About, career chapters, résumé, contact |
-| workshop | Brick loft, painted wall sign | Workshop | Code and experiences |
-| library | Beaux-Arts, columns, carved name | Library | Research, essays, poetry |
-| hall | Grand theatre, neon blade sign, marquee | Theatre | Talks and presentations |
-| community | Tan-brick community center, canopy sign, Chicago flag | Community Center | Organizations, causes, resources (cards are placeholders) |
-| gallery / coffee | not built yet (stage "later") | | Art (Studio), poetry |
+| id               | Building                                              | Rail label       | What lives there                                          |
+| ---------------- | ----------------------------------------------------- | ---------------- | --------------------------------------------------------- |
+| home             | Chicago two-flat                                      | Home             | About, career chapters, résumé, contact                   |
+| workshop         | Brick loft, painted wall sign                         | Workshop         | Code and experiences                                      |
+| library          | Beaux-Arts, columns, carved name                      | Library          | Research, essays, poetry                                  |
+| hall             | Grand theatre, neon blade sign, marquee               | Theatre          | Talks and presentations                                   |
+| community        | Tan-brick community center, canopy sign, Chicago flag | Community Center | Organizations, causes, resources (cards are placeholders) |
+| gallery / coffee | not built yet (stage "later")                         |                  | Art (Studio), poetry                                      |
 
 Rules:
+
 - A building exists only when it has at least one entry. Nothing is shown empty. Placeholders are allowed only where Diana asked for them.
 - The rail label, the in-world sign, and the room title use the same name.
 - Each building carries its name in its own architectural way. Only the theatre uses neon.

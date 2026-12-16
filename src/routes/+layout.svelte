@@ -1,6 +1,6 @@
 <script>
-  import Seo from "$lib/components/Seo.svelte";
-  import GoogleAnalytics from "$lib/components/GoogleAnalytics.svelte";
+	import Seo from '$lib/components/Seo.svelte';
+	import GoogleAnalytics from '$lib/components/GoogleAnalytics.svelte';
 </script>
 
 <GoogleAnalytics />

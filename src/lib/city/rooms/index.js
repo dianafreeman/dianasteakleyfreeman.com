@@ -7,6 +7,14 @@ import { communityRoom } from '../rooms/community.js';
 import { galleryRoom } from '../rooms/gallery.js';
 import { coffeeRoom } from '../rooms/coffee.js';
 
-const ROOMS = { home: homeRoom, workshop: workshopRoom, library: libraryRoom, hall: hallRoom, community: communityRoom, gallery: galleryRoom, coffee: coffeeRoom };
+const ROOMS = {
+	home: homeRoom,
+	workshop: workshopRoom,
+	library: libraryRoom,
+	hall: hallRoom,
+	community: communityRoom,
+	gallery: galleryRoom,
+	coffee: coffeeRoom
+};
 
 export { ROOMS };

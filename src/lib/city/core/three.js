@@ -8,4 +8,13 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { GammaCorrectionShader } from 'three/examples/jsm/shaders/GammaCorrectionShader.js';
 
 // One namespace so modules can keep writing THREE.X, including the example add-ons.
-export const THREE = { ...T, OrbitControls, RoundedBoxGeometry, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, GammaCorrectionShader };
+export const THREE = {
+	...T,
+	OrbitControls,
+	RoundedBoxGeometry,
+	EffectComposer,
+	RenderPass,
+	ShaderPass,
+	UnrealBloomPass,
+	GammaCorrectionShader
+};

@@ -22,7 +22,7 @@ const config = {
 	},
 	extensions: ['.svelte'],
 	kit: {
-		adapter: adapter({ fallback: 'fallback.html'}),
+		adapter: adapter({ fallback: 'fallback.html' }),
 		prerender: {
 			entries: ['*', '/404', ...subcategories],
 			handleHttpError: ({ path, referrer, message }) => {
