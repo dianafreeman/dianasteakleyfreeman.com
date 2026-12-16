@@ -15,8 +15,8 @@ const windowMats = (env) => ({
 		polygonOffsetUnits: -1
 	}),
 	// Lit panes: brightness is the material color.
-	litDetail: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.82, 0.68), ...OFF }),
-	litPlain: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.63, 0.59, 0.52), ...OFF }),
+	litDetail: new THREE.MeshBasicMaterial({ color: new THREE.Color(1.11, 1.01, 0.84), ...OFF }),
+	litPlain: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.77, 0.73, 0.64), ...OFF }),
 	dark: new THREE.MeshStandardMaterial({
 		color: C('#3a4260'),
 		roughness: 0.2,

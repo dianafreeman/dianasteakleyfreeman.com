@@ -21,10 +21,12 @@ const skyTexture = () => {
 	return t;
 };
 
-// Evening light: a cool sky, a low warm sun that casts the shadows, and a blue fill from behind.
+// Night: the sky light is out (it stays, at 0, so the dev panel's Look section can bring it back),
+// a faint warm sun still casts the shadows, and a blue fill from behind carries most of the light.
+// The lamps, the lit windows and each open place's spotlight do the rest.
 const cityLights = (target) => {
-	const sky = new THREE.HemisphereLight(C('#b9c6ff'), C('#3a2f3c'), 1.73);
-	const sun = new THREE.DirectionalLight(C('#ffd9b0'), 5.34);
+	const sky = new THREE.HemisphereLight(C('#b9c6ff'), C('#3a2f3c'), 0);
+	const sun = new THREE.DirectionalLight(C('#ffd9b0'), 0.7);
 	sun.position.set(-22.6, 26, 14);
 	sun.target.position.set(-4.6, 0, 0);
 	sun.castShadow = true;
@@ -39,7 +41,7 @@ const cityLights = (target) => {
 	});
 	sun.shadow.bias = -0.0008;
 	sun.shadow.normalBias = 0.045;
-	const fill = new THREE.DirectionalLight(C('#7f8fd0'), 3.33);
+	const fill = new THREE.DirectionalLight(C('#7f8fd0'), 2.82);
 	fill.position.set(16, 12, -10);
 	target.add(sky, sun, sun.target, fill);
 	return { sky, sun, fill };
