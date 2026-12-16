@@ -1,6 +1,19 @@
 import preprocess from 'svelte-preprocess';
 import path from 'path';
+import fs from 'fs';
 import adapter from '@sveltejs/adapter-static';
+
+// Subcategory pages (e.g. /projects/science) are one folder deep in src/content. Nothing on the home
+// page links to them, so list them for the prerender crawler.
+const subcategories = fs
+	.readdirSync('src/content', { withFileTypes: true })
+	.filter((d) => d.isDirectory())
+	.flatMap((d) =>
+		fs
+			.readdirSync(path.join('src/content', d.name), { withFileTypes: true })
+			.filter((s) => s.isDirectory())
+			.map((s) => `/${d.name}/${s.name}`)
+	);
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
@@ -11,7 +24,7 @@ const config = {
 	kit: {
 		adapter: adapter({ fallback: 'fallback.html'}),
 		prerender: {
-			entries: ['/404'],
+			entries: ['*', '/404', ...subcategories],
 			handleHttpError: ({ path, referrer, message }) => {
 				// throw new Error(message); // fail the build
 				console.error(message);

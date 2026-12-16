@@ -1,0 +1,32 @@
+{
+  "afterHops": 5,
+  "title": "You seem like an explorer, care to go for a ride?",
+  "car": {
+    "label": "Drive a car",
+    "sub": "Take the streets at your own pace"
+  },
+  "train": {
+    "label": "Ride the L",
+    "sub": "From one stop to the next"
+  },
+  "decline": "Not now",
+  "drive": {
+    "title": "Driving",
+    "hint": "Arrow keys or WASD to drive. C changes the view.",
+    "hintTouch": "Steer on the left, go and reverse on the right.",
+    "exit": "Stop driving",
+    "door": "Step inside the {name}",
+    "doors": {
+      "home": "Go home",
+      "services": "Step inside City Hall"
+    }
+  },
+  "l": {
+    "title": "Riding the L",
+    "next": "Next stop: {name}",
+    "arriving": "Now arriving",
+    "rideOn": "Ride on to {name}",
+    "getOff": "Get off here",
+    "exit": "Leave the train"
+  }
+}

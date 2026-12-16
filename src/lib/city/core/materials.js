@@ -1,0 +1,149 @@
+import { THREE } from '../core/three.js';
+import { $, C, V, rnd } from '../core/env.js';
+import { scene } from '../core/renderer.js';
+
+const canvasTex = (draw, size = 512, color = true) => {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  draw(c.getContext('2d'), size);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (color) t.encoding = THREE.sRGBEncoding;
+  return t;
+};
+const speckle = (g, S, n, a) => { for (let i = 0; i < n; i++) { g.fillStyle = `rgba(0,0,0,${(rnd() * a).toFixed(3)})`; g.fillRect(rnd() * S, rnd() * S, 1.6, 1.6); } };
+const brickPair = () => {
+  const draw = (bump) => (g, S) => {
+    const rows = 16, bh = S / rows, bw = S / 6;
+    g.fillStyle = bump ? '#000000' : '#ffffff'; g.fillRect(0, 0, S, S);
+    for (let r = 0; r < rows; r++) {
+      const off = (r % 2) * bw / 2;
+      for (let x = -bw; x < S + bw; x += bw) {
+        const v = bump ? 255 : Math.round(168 + ((r * 7 + Math.round(x)) % 11) * 4 + rnd() * 18);
+        g.fillStyle = bump ? '#ffffff' : `rgb(${v},${Math.round(v * 0.97)},${Math.round(v * 0.95)})`;
+        g.fillRect(x + off + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+      }
+    }
+    if (!bump) speckle(g, S, 2500, 0.08);
+  };
+  return { map: canvasTex(draw(false)), bump: canvasTex(draw(true), 512, false), rep: 0.9, bs: 0.012 };
+};
+const stonePair = () => {
+  const S = 512, rows = 6, bh = S / rows, layout = [];
+  for (let r = 0; r < rows; r++) { const ws = []; let sum = 0; while (sum < S - 60) { const w = 90 + rnd() * 80; ws.push(Math.min(w, S - sum)); sum += w; } if (sum < S) ws.push(S - sum); layout.push({ ws, off: rnd() * S, tone: ws.map(() => Math.round(225 + rnd() * 28)) }); }
+  const draw = (bump) => (g) => {
+    g.fillStyle = bump ? '#000000' : '#d9d4cc'; g.fillRect(0, 0, S, S);
+    layout.forEach((row, r) => {
+      let x = row.off;
+      row.ws.forEach((w, i) => {
+        [x, x - S].forEach((xx) => { g.fillStyle = bump ? '#ffffff' : `rgb(${row.tone[i]},${row.tone[i] - 3},${row.tone[i] - 8})`; g.fillRect(xx + 2, r * bh + 2, w - 4, bh - 4); });
+        x = (x + w) % S;
+      });
+    });
+    if (!bump) speckle(g, S, 6000, 0.07);
+  };
+  return { map: canvasTex(draw(false)), bump: canvasTex(draw(true), 512, false), rep: 0.85, bs: 0.01 };
+};
+const panelPair = () => {
+  const draw = (bump) => (g, S) => {
+    g.fillStyle = bump ? '#ffffff' : '#f4f4f6'; g.fillRect(0, 0, S, S);
+    g.fillStyle = bump ? '#000000' : '#c9cbd3';
+    for (let i = 0; i < 10; i++) g.fillRect((i * S) / 10, 0, 3, S);
+    for (let j = 0; j < 14; j++) g.fillRect(0, (j * S) / 14, S, 2);
+    if (!bump) speckle(g, S, 1500, 0.05);
+  };
+  return { map: canvasTex(draw(false)), bump: canvasTex(draw(true), 512, false), rep: 0.6, bs: 0.006 };
+};
+const pavingPair = () => {
+  const draw = (bump) => (g, S) => {
+    g.fillStyle = bump ? '#ffffff' : '#f2f0ee'; g.fillRect(0, 0, S, S);
+    if (!bump) speckle(g, S, 3000, 0.06);
+    g.fillStyle = bump ? '#000000' : '#cfcbc6';
+    for (let i = 0; i < 4; i++) { g.fillRect((i * S) / 4, 0, 3, S); g.fillRect(0, (i * S) / 4, S, 3); }
+  };
+  return { map: canvasTex(draw(false)), bump: canvasTex(draw(true), 512, false), rep: 0.5, bs: 0.006 };
+};
+const asphaltPair = () => {
+  const draw = () => (g, S) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); speckle(g, S, 14000, 0.16); for (let i = 0; i < 30; i++) { g.strokeStyle = 'rgba(0,0,0,.06)'; g.lineWidth = 1; g.beginPath(); const x = rnd() * S, y = rnd() * S; g.moveTo(x, y); g.lineTo(x + rnd() * 60 - 30, y + rnd() * 60 - 30); g.stroke(); } };
+  return { map: canvasTex(draw()), bump: null, rep: 0.35, bs: 0 };
+};
+const TEX = { brick: brickPair(), stone: stonePair(), panel: panelPair(), paving: pavingPair(), asphalt: asphaltPair() };
+Object.values(TEX).forEach((t) => { t.map.repeat.set(t.rep, t.rep); if (t.bump) t.bump.repeat.set(t.rep, t.rep); });
+const mats = new Map();
+const ctx = { ownMats: false };
+const makeMat = (hex, o) => {
+  const { tex, ...rest } = o;
+  const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
+  if (tex && TEX[tex]) { p.map = TEX[tex].map; if (TEX[tex].bump) { p.bumpMap = TEX[tex].bump; p.bumpScale = TEX[tex].bs; } }
+  return new THREE.MeshStandardMaterial(p);
+};
+const mat = (hex, o = {}) => {
+  if (ctx.ownMats) return makeMat(hex, o);
+  const key = hex + JSON.stringify(o);
+  if (!mats.has(key)) mats.set(key, makeMat(hex, o));
+  return mats.get(key);
+};
+// Self-lit parts (lamps, bulbs, panes). Each keeps its base intensity so the ?tune panel can scale them all.
+const glowMats = new Set();
+const glowMat = (hex, i = 1) => { const m = new THREE.MeshStandardMaterial({ color: C(hex), emissive: C(hex), emissiveIntensity: i * 4.8, roughness: 0.6 }); m.userData.glow = i * 4.8; glowMats.add(m); return m; };
+const sceneryMats = new Set();
+const geoCache = new Map();
+const worldUV = (geo) => {
+  const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
+  if (!uv || !n) return geo;
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    if (ay >= ax && ay >= az) uv.setXY(i, p.getX(i), p.getZ(i));
+    else if (ax >= az) uv.setXY(i, p.getZ(i), p.getY(i));
+    else uv.setXY(i, p.getX(i), p.getY(i));
+  }
+  uv.needsUpdate = true;
+  return geo;
+};
+// Corners are softened a little past what each call asks for, so no edge reads as hard; thin parts stay capped by their size.
+const soften = (r) => Math.max(r * 1.5, 0.025);
+const rgeo = (w, h, d, r) => {
+  const k = [w, h, d, r].map((n) => n.toFixed(2)).join('|');
+  if (!geoCache.has(k)) geoCache.set(k, worldUV(THREE.RoundedBoxGeometry ? new THREE.RoundedBoxGeometry(w, h, d, 2, Math.min(soften(r), w / 2.2, h / 2.2, d / 2.2)) : new THREE.BoxGeometry(w, h, d)));
+  return geoCache.get(k);
+};
+const rbox = (w, h, d, m, x, y, z, parent = scene, r = 0.07, scenery = false) => {
+  const mesh = new THREE.Mesh(rgeo(w, h, d, r), m);
+  mesh.position.set(x, y + h / 2, z);
+  mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh);
+  if (scenery) sceneryMats.add(m);
+  return mesh;
+};
+const cyl = (rt, rb, h, m, x, y, z, parent = scene, seg = 16) => {
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), m);
+  mesh.position.set(x, y + h / 2, z); mesh.castShadow = mesh.receiveShadow = true;
+  parent.add(mesh); return mesh;
+};
+
+const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
+const winLit = [], winDark = [];
+const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
+  const sx = o.sx || 0.18, sy = o.sy || 0.26, gx = o.gx || 0.42, gy = o.gy || 0.55, litP = o.litP ?? 0.55, top = o.top ?? 0.3;
+  const faces = [
+    { len: w, pos: (a) => V(cx - w / 2 + a, 0, cz + d / 2 + 0.03), ry: 0 },
+    { len: w, pos: (a) => V(cx + w / 2 - a, 0, cz - d / 2 - 0.03), ry: Math.PI },
+    { len: d, pos: (a) => V(cx + w / 2 + 0.03, 0, cz + d / 2 - a), ry: Math.PI / 2 },
+    { len: d, pos: (a) => V(cx - w / 2 - 0.03, 0, cz - d / 2 + a), ry: -Math.PI / 2 }
+  ];
+  faces.forEach((f) => {
+    const n = Math.max(1, Math.floor((f.len - 0.2) / gx)), off = (f.len - (n - 1) * gx) / 2;
+    for (let y = y0 + 0.35; y + sy < y0 + h - top; y += gy) {
+      for (let i = 0; i < n; i++) {
+        if (o.skipFront && f.ry === 0 && Math.abs(off + i * gx - w / 2 - (o.skipAt || 0)) < (o.skipW ?? 0.45) && y < y0 + (o.skipH || 1.0)) continue;
+        const p = f.pos(off + i * gx); p.y = y + sy / 2;
+        (rnd() < litP ? winLit : winDark).push({ p, ry: f.ry, sx, sy, detail: ctx.ownMats });
+      }
+    }
+  });
+};
+
+const STONE_HUES = ['#e3d8c6', '#c9c1b6', '#efe5d3', '#d9d2c4'];
+const texFor = (hex) => (STONE_HUES.includes(hex) ? 'stone' : 'brick');
+const PAL = { brick: '#c47a68', brick2: '#b3675a', lime: '#e3d8c6', grey: '#c9c1b6', cream: '#efe5d3', rose: '#d99a8c', sage: '#a9b8a0', blue: '#9fb3c9', lav: '#b9aecb', butter: '#e8d3a4', trim: '#f4ede2', roof: '#8a7f7a', steel: '#7b8a86', dark: '#3a3e4c' };
+
+export { glowMats, canvasTex, speckle, brickPair, stonePair, panelPair, pavingPair, asphaltPair, TEX, mats, ctx, makeMat, mat, glowMat, sceneryMats, geoCache, worldUV, rgeo, rbox, cyl, winGeo, winLit, winDark, addWindows, STONE_HUES, texFor, PAL };

@@ -1,0 +1,6 @@
+[
+  {"id": "neighborhood", "name": "Neighborhood", "color": "#6f9a78"},
+  {"id": "systems", "name": "Systems", "color": "#c0634a"},
+  {"id": "science", "name": "Science", "color": "#4f93ab"},
+  {"id": "society", "name": "Society", "color": "#9a6c98"}
+]

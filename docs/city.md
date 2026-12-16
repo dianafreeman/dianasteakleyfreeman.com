@@ -1,0 +1,83 @@
+# Design context: Diana's Chicago
+
+This is the background a new contributor (human or agent) needs before changing anything. Read it in full before your first change.
+
+## What this is
+
+Diana Steakley-Freeman's portfolio site: a miniature, clay-styled Chicago diorama built in Three.js. Each building that has content is a section of the site. Clicking a building flies the camera to its door, and the visitor steps inside a room where the content lives as objects.
+
+It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is still plain Three.js 0.128 under src/lib/city/, started from src/routes/+page.svelte, which also holds its markup. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. The eventual stack is SvelteKit + Threlte.
+
+## The idea the city carries
+
+"The city is made of ordinary people." Downtown is the institutions: Theatre, Library, Workshop, offices, and towers emblematic of the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary Chicago two-flats. Diana's home is one of them, the same size as its neighbors. Only the lit windows and the name on the transom set it apart. Never make her house bigger, grander, or louder than its neighbors. That contrast is the point.
+
+## Places (src/lib/city/content/places.json)
+
+| id | Building | Rail label | What lives there |
+|---|---|---|---|
+| home | Chicago two-flat | Home | About, career chapters, résumé, contact |
+| workshop | Brick loft, painted wall sign | Workshop | Code and experiences |
+| library | Beaux-Arts, columns, carved name | Library | Research, essays, poetry |
+| hall | Grand theatre, neon blade sign, marquee | Theatre | Talks and presentations |
+| community | Tan-brick community center, canopy sign, Chicago flag | Community Center | Organizations, causes, resources (cards are placeholders) |
+| gallery / coffee | not built yet (stage "later") | | Art (Studio), poetry |
+
+Rules:
+- A building exists only when it has at least one entry. Nothing is shown empty. Placeholders are allowed only where Diana asked for them.
+- The rail label, the in-world sign, and the room title use the same name.
+- Each building carries its name in its own architectural way. Only the theatre uses neon.
+
+## Layout facts
+
+- The tabletop is square. Lake Michigan is on the east (+x), and the river runs north of downtown into the lake, under a Lake Shore Drive bridge.
+- Streets: State St (x = -4), Michigan Av (x = 3), Lake Shore Dr (x ≈ 5.8). East–west: Lake St (z = -2.2, with the L overhead), Randolph St (z = 3.5, where downtown buildings face), Cermak Rd (z = 11.85, in the neighborhood).
+- The L runs north–south over State and east–west over Lake, with State/Lake station signage.
+- Theatre square (plaza, fountain, benches) sits across Randolph from the theatre so its facade is visible.
+- `rnd()` is a seeded generator shared by everything. Changing the order or number of `rnd()` calls changes the scenery layout. That's fine, but check the result visually.
+
+## Experience principles (Diana's own standards)
+
+- "A masterclass in experience design that considers everything and balances it cleanly." Every part must be legible.
+- The legible layer drives the world. Essential text lives in the rail and in pages; text in the world reinforces it. Hovering or focusing a rail item moves the camera, so people discover the scene mechanics by accident.
+- UI blends into the scene and feels theatrical: dark, slightly transparent overlays and type over the image. It must not look like a stock dialog or a generic app card. She rejected cream dialogs, white bars, and glassy panels with unreadable text.
+- No gold theme. Accents are a single warm light (#ffd9a0 family) on the active item. Color comes from the scene (window light, the neon) rather than from the UI.
+- Type: Instrument Sans throughout. Her name in the intro is weight contrast only, with no decorative serif or italic gold. She found those "cheap and elementary".
+- Enterable buildings get texture, detail and spotlights. Scenery stays low-detail, plain clay, and slightly cooled so it recedes.
+- Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights).
+
+## Interaction model
+
+- Desktop: left rail. Hovering (with a 170 ms intent delay) or focusing an item glides the camera to a preview pose for that building, defined per building in `PV` in experience.js. Leaving the rail returns the camera. Clicking a building in the scene focuses it the same way, and that focus stays until the visitor clicks empty ground, presses Escape or asks for the whole city. While a building is focused, the arrow keys (or the arrow pad under the scene) hop to the nearest place in that direction on screen. Clicking commits: the camera flies to the door, the door opens, and the visitor goes inside. Inside, the rail lists the room's contents. Hovering an item frames it, and clicking opens it. Workshop monitors grow into a full page.
+- Phone (≤ 760 px): the rail becomes a bottom sheet of swipeable cards. The centered card drives the camera (src/lib/city/ui/mobile.js), and the first card returns to the wide view. Tapping a card enters. The city only rotates (no pan or zoom, fixed tilt). The arrow pad sits above the card sheet whenever a place is centered. Rooms use one composed shot (no orbit), and every item opens as a page that grows out of the object.
+- First visit: theatrical intro. It opens close on Diana's lit window, then pulls back to the whole city. localStorage `dsf-welcomed` skips it on return.
+
+## Known debts (fix opportunistically, not all at once)
+
+1. `src/lib/city/app/experience.js` (~600 lines) still holds camera, rail, rooms navigation, intro, pointer handling and the render loop together, sharing module-level `let` state. Split it into camera/, rail/, rooms-nav/, intro/, input/ and loop/ modules around a small shared store. Module-level mutable state can't be reassigned across ES modules, so it needs a store object.
+2. Dead code from earlier iterations: the stage switcher (`data-stage`, `stageKey`, `fade`), the minimap (`drawMinimap`, `setUI`, `data-ui`), `closeMenus` (a no-op), `mkBtn`, `WORD`, and CSS for `.bar`, `.panel`, `.seg`, `.dialog`, `.nav`, `.menuwrap`, `#card` (only the desktop non-screen item path still uses #card). Remove it carefully and verify with screenshots.
+3. Imports were generated by a script, so some are unused. Lint them away.
+4. Fonts load from Google Fonts. Self-host them before production.
+5. three is pinned to 0.128 on purpose. Newer versions change color management and light units, and the look would shift. Upgrade only as a deliberate step with before-and-after screenshots.
+6. The Community Center cards are placeholders. Diana will supply the organizations.
+
+## The ride easter egg (src/lib/city/app/ride.js)
+
+- Every deliberate move from one place to another is counted: the arrow keys or pad, clicking another building, or swiping cards on a phone (pointing along the desktop rail is a peek and does not count). On the `afterHops`th hop (src/lib/city/content/ride.json, default 5), a dialog in the intro's style asks "You seem like an explorer, care to go for a ride?" It is offered once per browser session (sessionStorage `dsf-ride-offered`), never with reduced motion, and not while inside a room.
+- **Drive a car:** the car starts on the street in front of the focused place. Arrow keys or WASD drive it; phones get on-screen pedals. C or "Change view" switches between the driver's seat and a follow camera (phones start in the follow camera). Roads are everything that isn't a block, water or an L pillar. Bridges count as road only while they're down, and they wait for the driven car like any other. Stopping in front of a door offers the way in; leaving that room returns to the view from before the ride.
+- **Ride the L:** the visitor boards at the station nearest the focused place and rides the lead car's front window to the next station. On arrival they can ride on or get off, which flies out to a city view over that station. The other cars and boats keep moving.
+- Escape or the exit button ends either ride and flies back out to the city.
+- All the copy lives in src/lib/city/content/ride.json. experience.js exposes `ride.step` (run each frame in place of the orbit controls), `beginRide`, `endRide` and `rideInto`.
+
+## Verifying visual changes
+
+A change isn't done until you've looked at it. Headless Chrome with SwiftShader renders WebGL well enough for screenshots:
+
+```
+yarn build && yarn preview --port 4174
+# then use Playwright with chromium args:
+#   --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
+# set localStorage 'dsf-welcomed' to '1' to skip the intro,
+# hover '#r-places .r-item[data-id=library]' etc. to get preview shots,
+# and check both a 1400×860 desktop and a 390×844 phone viewport.
+```
