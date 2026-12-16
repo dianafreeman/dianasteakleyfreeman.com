@@ -6,13 +6,14 @@ This is the background a new contributor (human or agent) needs before changing 
 
 Diana Steakley-Freeman's portfolio site: a miniature, clay-styled Chicago diorama built in Three.js. Each building that has content is a section of the site. Clicking a building flies the camera to its door, and the visitor steps inside a room where the content lives as objects.
 
-It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/routes/+page.svelte, which also holds its markup. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. The scene is moving to Threlte in stages (listed in TODO.md).
+It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/routes/+page.svelte. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. The scene is moving to Threlte in stages (listed in TODO.md).
 
 How it is put together:
 
 - The page waits for the fonts, then loads src/lib/city/app/CityCanvas.svelte: Threlte's `<Canvas>`, which makes the renderer with `makeRenderer` (core/renderer.js) and owns the frame loop. Its props set the pixel-ratio cap, plain PCF shadows and no tone mapping; Threlte's defaults differ, so leaving one out changes the look.
 - Inside it, app/CityFrames.svelte imports the city (main.js), which builds as its modules load. Each frame a Threlte task calls `frame(now)` in app/experience.js, which moves what moves and returns the scene and camera to draw (the city or a room) or null when nothing needs drawing; a task in Threlte's render stage draws it. Threlte's own drawing is off.
 - What the page shows over the city (the rail, the welcome, the arrow pad, the ride screens, the item card and page) is Svelte components in src/lib/city/ui/, gathered in ui/CityUI.svelte and prerendered with the page, so the rail's text is in the HTML. They show `ui`, the city's shared state in app/state.svelte.js, and call the city through `act` in the same module. app/experience.js and app/ride.js change `ui` and fill in `act` as they load. state.svelte.js imports nothing from the city, so the components can render before it loads; until then their buttons do nothing (the loading cover is up).
+- Pointing and clicking go through Threlte's `interactivity()`, set up in app/CityScene.svelte with the camera being drawn (the city's or the room's) as Threlte's camera. app/Picking.svelte gives the clickable places, and a room's items, their pointer events and passes them to the city through `act`. The place signs are app/Labels.svelte: one Threlte `<HTML>` per place, placed above its building and drawn into the page's `#labels` layer.
 - Threlte 8 ships its components in TypeScript and needs a recent Svelte 5, so the Svelte files are preprocessed with `vitePreprocess` (svelte.config.js).
 - The camera: app/rig.js wraps camera-controls, with one rig for the city and one for rooms. camera-controls handles the visitor's dragging, zooming and panning, with their limits, smoothing and the box the view's center stays within. Scripted moves (previews, the door, the intro, the return from a ride) are flights: a straight path with eased speed over a fixed time. A flight can end outside the limits; once the visitor has the camera back, the rig pulls it inside, as the old orbit controls did. The library is used directly rather than through Threlte's `<CameraControls>`, because the city switches between two cameras that it draws itself.
 
@@ -98,7 +99,7 @@ The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 
-Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, and the ride and traffic modules the checks use). `?perf&off=shadows,lights,blur` starts with those switched off.
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, the shared `ui` state, and the ride and traffic modules the checks use). `?perf&off=shadows,lights,blur` starts with those switched off.
 
 ### Dev panel (`?dev`)
 

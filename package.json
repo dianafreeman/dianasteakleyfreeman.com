@@ -50,6 +50,7 @@
     "@sveltejs/adapter-netlify": "^4.3.6",
     "@sveltejs/adapter-static": "^3.0.8",
     "@threlte/core": "8.7.0",
+    "@threlte/extras": "9.25.1",
     "camera-controls": "3.1.2",
     "gray-matter": "^4.0.3",
     "marked": "^14.1.2",

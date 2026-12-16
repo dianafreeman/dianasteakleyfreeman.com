@@ -51,7 +51,7 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Port the scene to Threlte, in stages:
   - [x] `<Canvas>` and Threlte's scheduler own the renderer and the loop, drawing only when something changes
   - [x] `<CameraControls>` replaces `flyTo`, the orbit setup and `clampTarget`
-  - [ ] `interactivity()` replaces the hand-written raycasting, and `<HTML>` replaces the projected labels
+  - [x] `interactivity()` replaces the hand-written raycasting, and `<HTML>` replaces the projected labels
   - [x] The rail, room menu, intro, ride dialogs and HUD become Svelte components over a small state module
   - [ ] The model builders stay plain functions, mounted with `<T is={...}>`
 - [ ] Swagger docs for the API

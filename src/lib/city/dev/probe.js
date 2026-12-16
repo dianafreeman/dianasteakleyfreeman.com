@@ -2,10 +2,11 @@ import { renderer, scene, sun } from '../core/renderer.js';
 import * as ride from '../app/ride.js';
 import * as traffic from '../city/traffic.js';
 import { merged } from '../core/merge.js';
+import { ui } from '../app/state.svelte.js';
 
 // Development probe: loaded with ?perf, and by the dev panel (?dev). It exposes window.__city for
-// tests/city and the console: the renderer's per-frame counts, a rolling frame time, and the ride
-// and traffic modules.
+// tests/city and the console: the renderer's per-frame counts, a rolling frame time, the shared
+// state (ui), and the ride and traffic modules.
 
 const params = new URLSearchParams(location.search);
 renderer.info.autoReset = false;
@@ -102,6 +103,6 @@ const stats = () => ({
 	...counts()
 });
 
-window.__city = { merged, ride, traffic, perf, counts };
+window.__city = { merged, ride, traffic, ui, perf, counts };
 
 export { stats, setOff, offNow };

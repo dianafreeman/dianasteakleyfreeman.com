@@ -153,17 +153,12 @@ const commit = (id) => {
 	enter(id);
 	if (home && st.saved) st.saved = { p: home.p.clone(), t: home.t.clone() };
 };
-const applyState = () => {
-	CONTENT.forEach((c) => {
-		const k = contentGroups.get(c.id),
-			on = active(c);
-		k.g.visible = on;
-		k.lot.visible = false;
-		k.label.t.textContent = on ? c.name : 'Coming later';
-		k.label.sm.textContent = on ? c.desc : '';
-		k.label.el.className = 'sign' + (on ? '' : ' lot');
-	});
-};
+// Places not open yet stay dark.
+CONTENT.forEach((c) => {
+	const k = contentGroups.get(c.id);
+	k.g.visible = active(c);
+	k.lot.visible = false;
+});
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const roomScene = new THREE.Scene();
@@ -182,24 +177,6 @@ const room = rig(roomCam, renderer.domElement, {
 });
 roomLights(roomScene);
 let roomGroup = null;
-
-const labels = $('labels');
-CONTENT.forEach((c) => {
-	const b = document.createElement('button');
-	b.type = 'button';
-	b.className = 'sign';
-	b.setAttribute('tabindex', '-1');
-	b.setAttribute('aria-hidden', 'true');
-	b.style.setProperty('--c', c.sw);
-	const t = document.createElement('b'),
-		sm = document.createElement('small');
-	b.append(t, sm);
-	b.addEventListener('click', () => {
-		if (active(c)) enter(c.id);
-	});
-	labels.appendChild(b);
-	contentGroups.get(c.id).label = { el: b, t, sm };
-});
 
 const buildRoom = (id) => {
 	if (roomGroup) {
@@ -490,6 +467,7 @@ const leaveRoom = () => {
 	ui.covered = false;
 	st.roomFocusItem = null;
 	setHover(null);
+	ui.tip = null;
 	veil(true);
 	setTimeout(
 		() => {
@@ -643,12 +621,55 @@ const roomStep = (now, dt) => {
 		});
 };
 
-const ray = new THREE.Raycaster(),
-	ptr = new THREE.Vector2();
-let downAt = null;
-renderer.domElement.addEventListener('pointerdown', (e) => {
-	downAt = [e.clientX, e.clientY];
-});
+// Pointing and clicking in the scene. app/Picking.svelte gives the places and room items pointer
+// events and calls these; only the nearest thing under the pointer counts.
+const cursor = (on) => {
+	renderer.domElement.style.cursor = on ? 'pointer' : 'grab';
+};
+// A first click on a building looks at it (the same view as pointing at it in the rail); a
+// second click on it goes inside.
+const pickPlace = (id) => {
+	if (ui.mode !== 'city' || ui.focus) return;
+	if (ui.previewId === id) {
+		commit(id);
+		return;
+	}
+	startPreview(id, true);
+	centerCard(placeCard(id));
+};
+const pointPlace = (id) => {
+	if (ui.focus || ui.riding) return;
+	ui.hoverPin = id;
+	cursor(true);
+};
+const leavePlace = (id) => {
+	if (ui.focus || ui.riding || ui.hoverPin !== id) return;
+	ui.hoverPin = null;
+	cursor(false);
+};
+// A click on empty ground lets go of the place in view.
+const missPlace = () => {
+	if (ui.mode === 'city' && !ui.focus && ui.previewId) endPreview(true);
+};
+const pickItem = (it) => {
+	if (ui.mode !== 'room' || room.flying) return;
+	focusItem(it);
+};
+// Pointing at a room item lights it and names it beside the pointer (with a mouse, while the
+// camera is still).
+const pointItem = (it, e) => {
+	const on = e.pointerType === 'mouse' && !room.flying;
+	setHover(on ? it : null);
+	cursor(on);
+	ui.tip = on ? { text: it.data.title, x: e.clientX, y: e.clientY } : null;
+};
+const leaveItem = (it) => {
+	if (st.hoverItem === it) setHover(null);
+	ui.tip = null;
+	cursor(false);
+};
+// camera-controls ends a drag on pointerup; when the mouse button is let go outside the window
+// that never arrives, so a drag is ended by hand when the pointer comes back with no button down.
 let dragging = false;
 const endDrag = (id) => {
 	if (!dragging) return;
@@ -676,67 +697,6 @@ document.addEventListener(
 );
 addEventListener('blur', () => endDrag());
 document.addEventListener('mouseleave', () => endDrag());
-const pickRoom = (e) => {
-	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-	ray.setFromCamera(ptr, roomCam);
-	const hit = ray.intersectObjects(
-		items().map((i) => i.g),
-		true
-	)[0];
-	if (!hit) return null;
-	let o = hit.object;
-	while (o && !o.userData.item) o = o.parent;
-	return o ? items().find((i) => i.g === o) : null;
-};
-renderer.domElement.addEventListener('pointerup', (e) => {
-	if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
-	if (ui.mode === 'room') {
-		if (room.flying) return;
-		const it = pickRoom(e);
-		if (it) focusItem(it);
-		return;
-	}
-	if (ui.focus) return;
-	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-	ray.setFromCamera(ptr, camera);
-	const groups = CONTENT.filter(active)
-		.map((c) => contentGroups.get(c.id).g)
-		.concat(pins.filter((q) => active(q.c)).map((q) => q.pin));
-	const hit = ray.intersectObjects(groups, true)[0];
-	// First click focuses a building (same view as pointing at it in the rail); a second click on it goes inside.
-	let o = hit && hit.object;
-	while (o && !o.userData.content) o = o.parent;
-	if (o) {
-		const id = o.userData.content;
-		if (ui.previewId === id) {
-			commit(id);
-			return;
-		}
-		startPreview(id, true);
-		centerCard(placeCard(id));
-	} else if (ui.previewId) endPreview(true);
-});
-renderer.domElement.addEventListener('pointermove', (e) => {
-	if (ui.mode === 'room') {
-		const it = e.pointerType === 'mouse' && !room.flying ? pickRoom(e) : null;
-		setHover(it);
-		renderer.domElement.style.cursor = it ? 'pointer' : 'grab';
-		ui.tip = it ? { text: it.data.title, x: e.clientX, y: e.clientY } : null;
-		return;
-	}
-	ui.tip = null;
-	if (ui.focus || ui.riding) return;
-	ptr.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-	ray.setFromCamera(ptr, camera);
-	const groups = CONTENT.filter(active)
-		.map((c) => contentGroups.get(c.id).g)
-		.concat(pins.filter((q) => active(q.c)).map((q) => q.pin));
-	const hit = ray.intersectObjects(groups, true)[0];
-	let o = hit && hit.object;
-	while (o && !o.userData.content) o = o.parent;
-	ui.hoverPin = o ? o.userData.content : null;
-	renderer.domElement.style.cursor = ui.hoverPin ? 'pointer' : 'grab';
-});
 
 // While a building is focused, the arrow keys (or the arrow pad) hop to the nearest place in that direction on screen.
 // Each hop is announced as a 'city:hop' event; app/ride.js counts them.
@@ -876,16 +836,6 @@ const resize = () => {
 addEventListener('resize', resize);
 resize();
 
-const proj = V(0, 0, 0);
-const placeLabel = (el, p) => {
-	proj.copy(p).project(camera);
-	if (proj.z > 1) {
-		el.style.display = 'none';
-		return;
-	}
-	el.style.display = '';
-	el.style.transform = `translate(${((proj.x + 1) / 2) * innerWidth}px, ${((1 - proj.y) / 2) * innerHeight}px) translate(-50%, -100%)`;
-};
 const timer = new THREE.Timer();
 const vOff = { x: 0, y: 0 };
 let lakeFrame = 0;
@@ -996,8 +946,7 @@ const frame = (now) => {
 		return unchanged(roomCam, now) ? null : [roomScene, roomCam];
 	}
 	const hoverPin = ui.hoverPin,
-		focus = ui.focus,
-		previewId = ui.previewId;
+		focus = ui.focus;
 	pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
 		pin.visible = active(c);
 		const hov = hoverPin === c.id && !focus,
@@ -1032,20 +981,8 @@ const frame = (now) => {
 	if (ride.step) ride.step(dt, now);
 	else city.update(dt);
 	updatePad();
-	CONTENT.forEach((c) => {
-		const k = contentGroups.get(c.id);
-		if (!active(c)) {
-			k.label.el.style.display = 'none';
-			return;
-		}
-		placeLabel(k.label.el, k.signTop || k.top);
-		k.label.el.classList.toggle('show', hoverPin === c.id && !focus && !previewId);
-		k.label.el.classList.toggle('dim', !!focus);
-	});
 	return unchanged(camera, now) ? null : [scene, camera];
 };
-applyState();
-
 // What the page's components can ask for (see app/state.svelte.js); rail entries for room items
 // pass their index.
 Object.assign(act, {
@@ -1066,7 +1003,15 @@ Object.assign(act, {
 	replayIntro,
 	closeWelcome,
 	brand,
-	hop
+	hop,
+	enter,
+	pickPlace,
+	pointPlace,
+	leavePlace,
+	missPlace,
+	pickItem,
+	pointItem,
+	leaveItem
 });
 
 export {
@@ -1086,5 +1031,6 @@ export {
 	rideInto,
 	veil,
 	startPreview,
-	roomScene
+	roomScene,
+	roomCam
 };

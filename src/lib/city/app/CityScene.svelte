@@ -1,0 +1,32 @@
+<script>
+	import { T } from '@threlte/core';
+	import { interactivity } from '@threlte/extras';
+	import { camera } from '../core/renderer.js';
+	import { roomCam } from './experience.js';
+	import { ui } from './state.svelte.js';
+	import Labels from './Labels.svelte';
+	import Picking from './Picking.svelte';
+
+	// What lives in Threlte's tree once the city has loaded (app/CityFrames.svelte mounts it).
+	// The camera being drawn (the city's, or the room's) is Threlte's default camera, so the
+	// labels (<HTML>) project with it. `manual` keeps Threlte from resizing it: app/experience.js
+	// does that, with the view offset for the rail.
+	const active = $derived(ui.mode === 'room' ? roomCam : camera);
+
+	// Pointer events on the city's objects (app/Picking.svelte). The ray goes from the camera being
+	// drawn through the pointer. A click counts if the pointer moved less than 5 px since it went
+	// down; more than that is a drag that turns the camera.
+	interactivity({
+		clickDistanceThreshold: 5,
+		compute: (e, state) => {
+			state.pointer.update((p) =>
+				p.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+			);
+			state.raycaster.setFromCamera(state.pointer.current, active);
+		}
+	});
+</script>
+
+<T is={active} makeDefault manual attach={false} dispose={false} />
+<Labels />
+<Picking />
