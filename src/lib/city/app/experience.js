@@ -500,12 +500,25 @@ const openScreenPage = (it) => {
 		setRect(pg, itemRect(it));
 		pg.classList.remove('full', 'closing');
 		pg.hidden = false;
-		requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('full')));
+		requestAnimationFrame(() =>
+			requestAnimationFrame(() => {
+				pg.classList.add('full');
+				if (reduce) covered = true;
+			})
+		);
 		$('live').textContent = 'Opened ' + it.data.title;
 		setTimeout(() => $('pg-title').focus({ preventScroll: true }), reduce ? 0 : 800);
 	});
 };
+// Once a page has grown to fill the screen, nothing behind it shows, so the loop stops drawing.
+let covered = false;
+$('page').addEventListener('transitionend', (e) => {
+	const pg = $('page');
+	if (e.target === pg && e.propertyName === 'width')
+		covered = pg.classList.contains('full') && !pg.classList.contains('closing');
+});
 const closeScreenPage = () => {
+	covered = false;
 	const pg = $('page'),
 		it = roomFocusItem;
 	pg.classList.add('closing');
@@ -690,6 +703,7 @@ const leaveRoom = () => {
 	if (mode !== 'room') return;
 	closeCard();
 	$('page').hidden = true;
+	covered = false;
 	roomFocusItem = null;
 	setHover(null);
 	veil(true);
@@ -1159,6 +1173,10 @@ let shadowTick = 0,
 const loop = (now) => {
 	timer.update(now);
 	const dt = Math.min(timer.getDelta(), 0.05);
+	if (covered) {
+		requestAnimationFrame(loop);
+		return;
+	}
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
 	shadowMode = mode;
 	if (tween) {

@@ -102,3 +102,4 @@ Per frame, desktop overview, including the shadow pass. Removing post-processing
 | Meshes merged by material (core/merge.js)   | 934        | 862,320            | 447        | 519             |
 | One door light, shadows every other frame   | 932 or 577 | 431,568 or 266,228 | 447        | 519             |
 | Three.js 0.187                              | 934 or 576 | 435,216 or 264,308 | 436        | 480             |
+| Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180 | 436        | 480             |

@@ -27,13 +27,14 @@ contentGroups.forEach((k) => {
 	[k.g, k.hinge, k.g.userData.flag].forEach((o) => o && roots.add(o));
 });
 
+const own = (o) => Object.keys(o.userData).filter((k) => k !== 'noCast').length;
 const plain = (o) =>
 	o.isMesh &&
 	!o.isInstancedMesh &&
 	!o.isSkinnedMesh &&
 	!Array.isArray(o.material) &&
 	!o.children.length &&
-	!Object.keys(o.userData).length &&
+	!own(o) &&
 	!o.geometry.morphAttributes.position &&
 	o.matrixWorld.determinant() > 0;
 
@@ -41,6 +42,24 @@ const plain = (o) =>
 const shape = (g) => (g.index ? 'i' : 'n') + Object.keys(g.attributes).sort().join();
 
 scene.updateMatrixWorld(true);
+
+// Shadows from pieces lying flat (road dashes, plaques, paving) or too small to see (bulbs,
+// knobs) cost a draw in the shadow pass and show nothing, so those stop casting. Merging still
+// groups pieces by whether they cast to begin with, and a merged mesh stops casting only when
+// every piece in it is flat or tiny: splitting groups further would cost more draws than it
+// saves. Sizes are in world units; a building storey is about 1.
+const FLAT = 0.04,
+	TINY = 0.12;
+const box = new THREE.Box3(),
+	size = new THREE.Vector3();
+let uncast = 0;
+scene.traverse((o) => {
+	if (!plain(o) || !o.castShadow) return;
+	if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+	box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).getSize(size);
+	if (size.y < FLAT || Math.max(size.x, size.y, size.z) < TINY) o.userData.noCast = true;
+});
+
 const groups = new Map();
 const walk = (o, root) => {
 	if (skip.has(o) || !o.visible) return;
@@ -61,13 +80,24 @@ const walk = (o, root) => {
 	o.children.forEach((c) => walk(c, root));
 };
 walk(scene, scene);
+// Drops the flag again and settles who casts: a merged mesh casts if any of its pieces would.
+const settle = (meshes) => {
+	const casts = meshes[0].castShadow && meshes.some((m) => !m.userData.noCast);
+	meshes.forEach((m) => delete m.userData.noCast);
+	if (meshes[0].castShadow && !casts) uncast += meshes.length;
+	return casts;
+};
 
 const inv = new THREE.Matrix4(),
 	m4 = new THREE.Matrix4();
 let before = 0,
 	after = 0;
 groups.forEach(({ root, meshes }) => {
-	if (meshes.length < 2) return;
+	const casts = settle(meshes);
+	if (meshes.length < 2) {
+		meshes[0].castShadow = casts;
+		return;
+	}
 	inv.copy(root.matrixWorld).invert();
 	const geo = THREE.mergeGeometries(
 		meshes.map((m) => m.geometry.clone().applyMatrix4(m4.multiplyMatrices(inv, m.matrixWorld)))
@@ -75,7 +105,7 @@ groups.forEach(({ root, meshes }) => {
 	if (!geo) return; // the utility has logged why
 	const first = meshes[0],
 		merged = new THREE.Mesh(geo, first.material);
-	merged.castShadow = first.castShadow;
+	merged.castShadow = casts;
 	merged.receiveShadow = first.receiveShadow;
 	merged.renderOrder = first.renderOrder;
 	merged.layers.mask = first.layers.mask;
@@ -85,4 +115,4 @@ groups.forEach(({ root, meshes }) => {
 	after++;
 });
 
-export const merged = { before, after };
+export const merged = { before, after, uncast };
