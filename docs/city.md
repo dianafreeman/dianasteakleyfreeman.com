@@ -72,13 +72,28 @@ Rules:
 
 ## Verifying visual changes
 
-A change isn't done until you've looked at it. Headless Chrome with SwiftShader renders WebGL well enough for screenshots:
+A change isn't done until you've looked at it.
 
 ```
-yarn build && yarn preview --port 4174
-# then use Playwright with chromium args:
-#   --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist
-# set localStorage 'dsf-welcomed' to '1' to skip the intro,
-# hover '#r-places .r-item[data-id=library]' etc. to get preview shots,
-# and check both a 1400×860 desktop and a 390×844 phone viewport.
+yarn test:city                      # builds, then runs every check
+node tests/city/run.mjs shots perf  # or only some of: shots offer rides perf (needs a build)
 ```
+
+The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×860 desktop and a 390×844 phone viewport:
+
+- `shots` writes overview, preview, door and room screenshots to tests/city/out/ for you to look at.
+- `offer` checks the ride offer appears on the fifth move and not before.
+- `rides` steps a train ride and a car drive by hand and screenshots them.
+- `perf` prints the renderer's per-frame counts in the overview and in a room.
+
+Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
+
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, and the ride and traffic modules the checks use). `?tune` opens the look-tuning panel.
+
+### Performance record
+
+Per frame, desktop overview, including the shadow pass:
+
+| When                                        | Draw calls | Triangles | Geometries | Room draw calls |
+| ------------------------------------------- | ---------- | --------- | ---------- | --------------- |
+| Three.js 0.128, before any performance work | 3,429      | 860,462   | 873        | 533             |
