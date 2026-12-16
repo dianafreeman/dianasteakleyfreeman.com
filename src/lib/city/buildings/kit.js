@@ -35,9 +35,11 @@ const relief = (g, x, z, w, d, h, m, trim, o = {}) => {
 		rbox(w + 0.36, 0.075, d + 0.36, trim, x, y0 + h, z, g, 0.025, true);
 	}
 	if (o.base) rbox(w + 0.08, base, d + 0.08, o.base, x, y0, z, g, 0.03, true);
+	// String courses are a quiet shadow line in the wall's own color; piers stand out a little
+	// (more with o.bold, as on the Sears).
 	if (o.courses)
 		for (let y = y0 + 0.35; y + gy + sy < y0 + h - top; y += gy)
-			rbox(w + 0.06, 0.03, d + 0.06, trim, x, y + sy + (gy - sy) / 2 - 0.015, z, g, 0.01, true);
+			rbox(w + 0.03, 0.02, d + 0.03, m, x, y + sy + (gy - sy) / 2 - 0.01, z, g, 0.005, true);
 	if (o.piers) {
 		// Between the columns addWindows lays out along a face, as offsets from the face's middle.
 		const between = (len) => {
@@ -47,13 +49,16 @@ const relief = (g, x, z, w, d, h, m, trim, o = {}) => {
 				(u) => Math.abs(u) < len / 2 - 0.08
 			);
 		};
-		const ph = h - base - 0.2;
+		const ph = h - base - 0.2,
+			pw = o.bold ? 0.05 : 0.035,
+			pd = o.bold ? 0.05 : 0.03,
+			out = o.bold ? 0.015 : 0.005; // the pier's middle past the wall: it stands pd / 2 + out proud
 		[1, -1].forEach((sd) => {
 			between(w).forEach((u) =>
-				rbox(0.05, ph, 0.05, m, x + u, y0 + base, z + sd * (d / 2 + 0.015), g, 0.01, true)
+				rbox(pw, ph, pd, m, x + u, y0 + base, z + sd * (d / 2 + out), g, 0.01, true)
 			);
 			between(d).forEach((u) =>
-				rbox(0.05, ph, 0.05, m, x + sd * (w / 2 + 0.015), y0 + base, z + u, g, 0.01, true)
+				rbox(pd, ph, pw, m, x + sd * (w / 2 + out), y0 + base, z + u, g, 0.01, true)
 			);
 		});
 	}

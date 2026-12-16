@@ -46,7 +46,7 @@ const sears = (g, x0, z0, { s = 0.82, rows = SEARS_ROWS } = {}) => {
 			addWindows(x, z, s, s, 0.14, h, { ...grid, litP: 0.42 });
 			// Each setback gets a dark cap, and the tube's faces piers between the window columns.
 			if (ctx.relief) rbox(s + 0.08, 0.06, s + 0.08, trim, x, 0.14 + h - 0.06, z, g, 0.01, true);
-			relief(g, x, z, s, s, h, m, trim, { ...grid, cornice: false, piers: true });
+			relief(g, x, z, s, s, h, m, trim, { ...grid, cornice: false, piers: true, bold: true });
 		})
 	);
 	const top = Math.max(...rows.flat());
