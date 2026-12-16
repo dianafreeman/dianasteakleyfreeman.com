@@ -34,19 +34,30 @@ export const launch = () =>
 // Serves the production build (yarn build first) unless CITY_URL points somewhere else.
 export const serve = async () => {
 	if (process.env.CITY_URL) return () => {};
+	// A server left on the port would serve an older build's file list.
+	if (
+		await fetch(URL).then(
+			() => true,
+			() => false
+		)
+	)
+		throw new Error(`port ${PORT} is already serving; stop that server first`);
+	// Its own process group, so stopping it also stops the vite process npx starts.
 	const child = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], {
 		cwd: ROOT,
-		stdio: 'ignore'
+		stdio: 'ignore',
+		detached: true
 	});
+	const stop = () => process.kill(-child.pid);
 	for (let i = 0; i < 60; i++) {
 		try {
-			if ((await fetch(URL)).ok) return () => child.kill();
+			if ((await fetch(URL)).ok) return stop;
 		} catch {
 			// Not up yet.
 		}
 		await new Promise((r) => setTimeout(r, 500));
 	}
-	child.kill();
+	stop();
 	throw new Error('preview server did not start');
 };
 
