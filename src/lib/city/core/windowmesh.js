@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { C, V, rnd } from '../core/env.js';
+import { C, V, hashAt } from '../core/env.js';
 import { winGeo } from '../core/materials.js';
 
 // Draws listed windows (see addWindows in core/materials.js) as instanced meshes: frames around
@@ -36,7 +36,7 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 		const p = w.p.clone().add(V(-Math.sin(w.ry) * back, 0, -Math.cos(w.ry) * back));
 		mtx.compose(p, q, V(w.sx + grow, w.sy + grow * 1.2, 1));
 		im.setMatrixAt(i, mtx);
-		if (colors) im.setColorAt(i, colors[Math.floor(rnd() * colors.length)]);
+		if (colors) im.setColorAt(i, colors[Math.floor(hashAt(w.p, 1) * colors.length)]);
 	});
 	im.count = list.length;
 	if (im.instanceColor) im.instanceColor.needsUpdate = true;

@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { C, V, rnd } from '../core/env.js';
+import { C, V, hashAt, rnd } from '../core/env.js';
 import { parts } from '../core/parts.js';
 
 const canvasTex = (draw, size = 512, color = true) => {
@@ -395,7 +395,7 @@ const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
 					continue;
 				const p = f.pos(off + i * gx);
 				p.y = y + sy / 2;
-				addWindow(rnd() < litP, { p, ry: f.ry, sx, sy, detail: ctx.ownMats });
+				addWindow(hashAt(p) < litP, { p, ry: f.ry, sx, sy, detail: ctx.ownMats });
 			}
 		}
 	});

@@ -44,7 +44,7 @@ Rules:
 - Streets: State St (x = -4), Michigan Av (x = 3), Lake Shore Dr (x ≈ 5.8). East–west: Lake St (z = -2.2, with the L overhead), Randolph St (z = 3.5, where downtown buildings face), Cermak Rd (z = 11.85, in the neighborhood).
 - The L runs north–south over State and east–west over Lake, with State/Lake station signage.
 - Theatre square (plaza, fountain, benches) sits across Randolph from the theatre so its facade is visible.
-- `rnd()` is a seeded generator shared by everything. Changing the order or number of `rnd()` calls changes the scenery layout. That's fine, but check the result visually.
+- `rnd()` is a seeded generator shared by everything. Changing the order or number of `rnd()` calls changes the scenery layout. That's fine, but check the result visually. Windows don't use it: whether one is lit, and its color, come from its position (`hashAt` in core/env.js), so buildings can gain or lose windows without reshuffling the city.
 
 ## Experience principles (Diana's own standards)
 

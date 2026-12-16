@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { V, rnd } from '../core/env.js';
+import { V, hashAt, rnd } from '../core/env.js';
 import {
 	PAL,
 	addWindow,
@@ -70,15 +70,16 @@ const twoflat = (g, x, z, w, d, h, color, scenery, front = true, o = {}) => {
 		const bx = x + w * 0.2;
 		rbox(0.52, h - 0.8, 0.22, m, bx, 0.56, z + d / 2 + 0.1, g, 0.03, scenery);
 		rbox(0.58, 0.06, 0.28, trim, bx, 0.14 + h - 0.3, z + d / 2 + 0.1, g, 0.02, scenery);
-		[0.95, 1.75].forEach((wy) =>
-			addWindow(rnd() < (o.litP ?? 0.6), {
-				p: V(bx, wy, z + d / 2 + 0.225),
+		[0.95, 1.75].forEach((wy) => {
+			const p = V(bx, wy, z + d / 2 + 0.225);
+			addWindow(hashAt(p) < (o.litP ?? 0.6), {
+				p,
 				ry: 0,
 				sx: 0.3,
 				sy: 0.42,
 				detail: ctx.ownMats
-			})
-		);
+			});
+		});
 		const sx0 = x - w * 0.25;
 		[
 			[0.66, 0.33],
