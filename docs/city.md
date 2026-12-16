@@ -77,7 +77,7 @@ A change isn't done until you've looked at it.
 
 ```
 yarn test:city                      # builds, then runs every check
-node tests/city/run.mjs shots perf  # or only some of: shots offer rides perf (needs a build)
+node tests/city/run.mjs shots perf  # or only some of: shots offer rides still perf (needs a build)
 ```
 
 The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×860 desktop and a 390×844 phone viewport:
@@ -85,11 +85,12 @@ The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×
 - `shots` writes overview, preview, door and room screenshots to tests/city/out/ for you to look at.
 - `offer` checks the ride offer appears on the fifth move and not before.
 - `rides` steps a train ride and a car drive by hand and screenshots them.
+- `still` opens the city with reduced motion and checks it draws only when something changes.
 - `perf` prints the renderer's per-frame counts in the overview and in a room.
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 
-Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, and the ride and traffic modules the checks use). `?tune` opens the look-tuning panel.
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, and the ride and traffic modules the checks use). `?tune` opens the look-tuning panel.
 
 ### Performance record
 
@@ -104,13 +105,9 @@ Per frame, desktop overview, including the shadow pass. Removing post-processing
 | Three.js 0.187                              | 934 or 576 | 435,216 or 264,308 | 436        | 480             |
 | Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180 | 436        | 480             |
 
-Other changes that don't show in these counts: the city stops updating while a room is open, the lake's surface is reshaped every other frame, nothing is drawn while a full page covers the scene, and leaving a room frees everything it created.
+Other changes that don't show in these counts: the city stops updating while a room is open, the lake's surface is reshaped every other frame, nothing is drawn while a full page covers the scene, leaving a room frees everything it created, and with reduced motion a frame is drawn only when something in it changes (about once a second at rest; `yarn test:city still` checks it).
 
-Not done yet:
-
-- The six building spotlights are the costliest lights left. Replacing them with a glow built into the materials would change the look slightly, so it needs a before-and-after decision.
-- The pixel-ratio cap (1.75) hasn't been compared with 1.5 on a phone, for sharpness against speed.
-- With reduced motion, the loop still draws every frame even when nothing moves.
+What could still be done, if a device shows a problem, is listed under Performance in TODO.md.
 
 ## Models in Storybook
 

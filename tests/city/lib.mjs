@@ -61,9 +61,11 @@ export const serve = async () => {
 	throw new Error('preview server did not start');
 };
 
-// Opens the city past its intro, with analytics blocked, and collects page errors.
-export const open = async (browser, view, { perf = true } = {}) => {
+// Opens the city past its intro, with analytics blocked, and collects page errors. reduce opens it
+// as for a visitor who asked for reduced motion.
+export const open = async (browser, view, { perf = true, reduce = false } = {}) => {
 	const ctx = await browser.newContext({
+		reducedMotion: reduce ? 'reduce' : 'no-preference',
 		viewport: view.viewport,
 		hasTouch: view.touch,
 		isMobile: view.touch,

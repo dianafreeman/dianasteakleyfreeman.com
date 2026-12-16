@@ -1,6 +1,7 @@
 import { VIEWS, launch, open, place, serve } from './lib.mjs';
 
-// The city checks: node tests/city/run.mjs [shots] [offer] [rides] [perf] (all when none named).
+// The city checks: node tests/city/run.mjs [shots] [offer] [rides] [still] [perf] (all when none
+// named).
 // Screenshots land in tests/city/out for a person to look at; the rest pass or fail.
 
 const want = process.argv.slice(2);
@@ -134,6 +135,30 @@ for (const view of VIEWS) {
 			check(!errors.length, `${view.name}: ${what} without page errors ${errors.join(' | ')}`);
 			await ctx.close();
 		}
+	}
+
+	// With reduced motion the scene is drawn only when something in it changes: at rest about once a
+	// second, and again as soon as a place is pointed at.
+	if (on('still')) {
+		const { ctx, page, errors, shot } = await open(browser, view, { reduce: true });
+		const counts = () => page.evaluate(() => window.__city.counts());
+		await page.waitForTimeout(3000);
+		const a = await counts();
+		await page.waitForTimeout(3000);
+		const b = await counts();
+		const draws = b.draws - a.draws,
+			frames = b.frames - a.frames;
+		check(
+			draws <= 4 && frames > draws + 5,
+			`${view.name}: at rest, ${draws} draws in ${frames} frames`
+		);
+		const item = place(page, 'library');
+		if (view.touch) await item.scrollIntoViewIfNeeded();
+		else await item.hover();
+		await shot('still-preview', 2500);
+		check((await counts()).draws > b.draws, `${view.name}: drew again when a place was pointed at`);
+		check(!errors.length, `${view.name}: reduced motion without page errors ${errors.join(' | ')}`);
+		await ctx.close();
 	}
 
 	// Renderer counts in the overview and in a room. Frame time under software WebGL is only

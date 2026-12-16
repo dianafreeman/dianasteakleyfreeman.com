@@ -1157,6 +1157,31 @@ const vOff = { x: 0, y: 0 },
 // traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
 let shadowTick = 0,
 	shadowMode = null;
+// With reduced motion nothing moves on its own, so a frame is only drawn when something it shows
+// has changed: the camera, the window, or what is pointed at, previewed or open. Once a second it
+// draws anyway, in case a change came from somewhere else.
+let lastKey = '',
+	lastDraw = 0;
+const unchanged = (cam, now) => {
+	if (!reduce) return false;
+	const key = [
+		...cam.position.toArray(),
+		...cam.quaternion.toArray(),
+		...cam.projectionMatrix.elements,
+		mode,
+		hoverPin,
+		focus,
+		previewId,
+		roomPreview?.data?.id,
+		hoverItem?.data?.id,
+		roomItems.length,
+		openDoor ? Math.min(1, (now - openDoor.start) / 900) : -1
+	].join();
+	if (key === lastKey && now - lastDraw < 1000) return true;
+	lastKey = key;
+	lastDraw = now;
+	return false;
+};
 const loop = (now) => {
 	timer.update(now);
 	const dt = Math.min(timer.getDelta(), 0.05);
@@ -1273,7 +1298,7 @@ const loop = (now) => {
 	}
 	if (mode === 'room') {
 		roomStep(now);
-		renderer.render(roomScene, roomCam);
+		if (!unchanged(roomCam, now)) renderer.render(roomScene, roomCam);
 		requestAnimationFrame(loop);
 		return;
 	}
@@ -1326,7 +1351,7 @@ const loop = (now) => {
 		k.label.el.classList.toggle('show', hoverPin === c.id && !focus && !previewId);
 		k.label.el.classList.toggle('dim', !!focus);
 	});
-	renderer.render(scene, camera);
+	if (!unchanged(camera, now)) renderer.render(scene, camera);
 	requestAnimationFrame(loop);
 };
 applyState();

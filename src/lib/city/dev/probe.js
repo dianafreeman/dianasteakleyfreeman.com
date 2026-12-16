@@ -10,8 +10,11 @@ const params = new URLSearchParams(location.search);
 renderer.info.autoReset = false;
 const last = { calls: 0, triangles: 0 };
 let prev = performance.now(),
-	ms = 0;
+	ms = 0,
+	frames = 0,
+	draws = 0;
 const tick = (now) => {
+	frames++;
 	last.calls = renderer.info.render.calls;
 	last.triangles = renderer.info.render.triangles;
 	renderer.info.reset();
@@ -30,6 +33,7 @@ let renderMs = 0,
 const render = renderer.render.bind(renderer);
 renderer.render = (...args) => {
 	const t = performance.now();
+	draws++;
 	render(...args);
 	renderAcc += performance.now() - t;
 };
@@ -69,5 +73,7 @@ window.__city = {
 		textures: renderer.info.memory.textures,
 		programs: renderer.info.programs?.length ?? 0,
 		frameMs: Math.round(ms * 10) / 10
-	})
+	}),
+	// Frames the page has run and scenes it has drawn, since it opened.
+	counts: () => ({ frames, draws })
 };
