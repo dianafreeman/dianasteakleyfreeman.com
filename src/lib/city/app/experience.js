@@ -15,7 +15,7 @@ import { roomCtx, roomShadows } from '../rooms/kit.js';
 import { ROOMS } from '../rooms/index.js';
 import { centerCard, placeCard } from '../ui/cards.js';
 import { rig } from './rig.js';
-import { act, input, ui, world } from './state.svelte.js';
+import { act, input, moment, ui, world } from './state.svelte.js';
 import S from '$content/strings.json';
 import { highlight } from './highlight.js';
 
@@ -902,7 +902,8 @@ resize();
 
 const timer = new THREE.Timer();
 const vOff = { x: 0, y: 0 };
-let lakeFrame = 0;
+let lakeFrame = 0,
+	worldNow = 0;
 // Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
 // traffic moves, so every other frame is enough; with reduced motion nothing moves, so rarely.
 let shadowTick = 0,
@@ -937,6 +938,12 @@ const unchanged = (cam, now) => {
 const frame = (now) => {
 	timer.update(now);
 	const dt = Math.min(timer.getDelta(), 0.05);
+	// The world's own clock: traffic, water, signs and the slow drift. A moment (dev/moments.js)
+	// stops it, so the frame holds still, unless it was asked to run live. The camera, doors and
+	// screens keep real time.
+	const wdt = moment.id && !moment.live ? 0 : dt;
+	worldNow += wdt * 1000;
+	const wnow = worldNow;
 	if (ui.covered) return null;
 	const mode = ui.mode;
 	renderer.shadowMap.needsUpdate = shadowMode !== mode || shadowTick++ % (reduce ? 30 : 2) === 0;
@@ -952,19 +959,20 @@ const frame = (now) => {
 	// Inside a room the city isn't drawn, so nothing in it needs to move.
 	const cityLive = !reduce && mode !== 'room';
 	if (cityLive) {
-		stepMovers(dt, canMove);
-		updateBridges(dt);
-		clouds.forEach((c, i) => {
-			c.position.y += Math.sin(now * 0.0004 + i) * 0.002;
-		});
+		stepMovers(wdt, canMove);
+		updateBridges(wdt);
+		if (wdt)
+			clouds.forEach((c, i) => {
+				c.position.y += Math.sin(wnow * 0.0004 + i) * 0.002;
+			});
 	} else if (reduce && !frame.placed) {
 		movers.forEach((m) => place(m, m.t));
 		frame.placed = true;
 	}
 	if (cityLive) {
-		const t = now * 0.001;
+		const t = wnow * 0.001;
 		// The waves are slow, so the lake's surface is reshaped every other frame.
-		if ((lakeFrame = (lakeFrame + 1) % 2) === 0) {
+		if (wdt && (lakeFrame = (lakeFrame + 1) % 2) === 0) {
 			const pa = lakeGeo.attributes.position,
 				arr = pa.array;
 			for (let i = 0; i < arr.length; i += 3) {
@@ -978,9 +986,9 @@ const frame = (now) => {
 			pa.needsUpdate = true;
 			lakeGeo.computeVertexNormals();
 		}
-		lakeN.offset.x += dt * 0.012;
-		lakeN.offset.y += dt * 0.007;
-		riverN.offset.x -= dt * 0.04;
+		lakeN.offset.x += wdt * 0.012;
+		lakeN.offset.y += wdt * 0.007;
+		riverN.offset.x -= wdt * 0.04;
 		foam.material.opacity = 0.4 + Math.sin(t * 1.7) * 0.18;
 		boats.forEach((b, i) => {
 			b.position.y = 0.03 + Math.sin(t * 1.4 + i) * 0.02;
@@ -1020,16 +1028,16 @@ const frame = (now) => {
 		// The theatre's sign stays steady until it's highlighted, so it doesn't read as the centerpiece.
 		if (isNeon && live) {
 			const r =
-				Math.sin(now * 0.013 + pin.userData.phase * 7) +
-				Math.sin(now * 0.0047 + pin.userData.phase * 3);
+				Math.sin(wnow * 0.013 + pin.userData.phase * 7) +
+				Math.sin(wnow * 0.0047 + pin.userData.phase * 3);
 			if (r > 1.93) f = 0.3;
 		}
 		const v = (isNeon ? (hov ? 3.2 : 2.0) : hov ? base * 1.45 : base) * f;
 		neon.color.setRGB(v, v, v);
 		if (glowL) glowL.intensity = (hov ? 1.0 : 0.55) * f;
 		const fl = contentGroups.get(c.id).g.userData.flag;
-		if (fl && !reduce) fl.rotation.y = Math.sin(now * 0.002) * 0.25;
-		const step = Math.floor(now / (hov ? 90 : 160));
+		if (fl && !reduce) fl.rotation.y = Math.sin(wnow * 0.002) * 0.25;
+		const step = Math.floor(wnow / (hov ? 90 : 160));
 		bulbs.forEach((bl, i) => {
 			bl.material = !live || (step + Math.floor(i / 2)) % 3 !== 0 ? bulbOn : bulbOff;
 		});
@@ -1045,12 +1053,12 @@ const frame = (now) => {
 		if (Math.abs(az) > SWAY) st.sway = -Math.sign(az);
 		else if (SWAY - az * st.sway < 0.02) st.sway = -st.sway;
 		const slow = THREE.MathUtils.clamp((SWAY - Math.abs(az)) / 0.3, 0.2, 1),
-			a = -st.sway * DRIFT * slow * dt,
+			a = -st.sway * DRIFT * slow * wdt,
 			c0 = Math.cos(a),
 			s0 = Math.sin(a);
 		city.set(V(t.x + off.x * c0 - off.z * s0, t.y + off.y, t.z + off.x * s0 + off.z * c0), t);
 	}
-	if (ride.step) ride.step(dt, now);
+	if (ride.step) ride.step(wdt, now);
 	else city.update(dt);
 	updatePad();
 	return unchanged(camera, now) ? null : [scene, camera];
@@ -1091,6 +1099,7 @@ export {
 	OVERVIEW,
 	frame,
 	start,
+	openWelcome,
 	city,
 	room,
 	commit,

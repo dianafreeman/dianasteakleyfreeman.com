@@ -1,6 +1,7 @@
 import { $, reduce } from '../core/env.js';
 import { renderer, scene, camera } from '../core/renderer.js';
 import { start } from './experience.js';
+import { moment } from './state.svelte.js';
 
 // The loading cover (#boot in the page) hides the city while it starts up. Each thing is slow the
 // first time it is drawn: its shader compiles and its geometry and textures upload. So behind the
@@ -44,7 +45,12 @@ const tick = (now) => {
 	boot.classList.add('out');
 	document.body.classList.remove('booting');
 	setTimeout(() => boot.remove(), reduce ? 0 : 700);
-	start();
+	// ?moment=name (or a Storybook story) opens on one scene instead of the welcome.
+	const q = new URLSearchParams(location.search);
+	moment.id ??= q.get('moment');
+	if (q.has('live')) moment.live = true;
+	if (moment.id) import('../dev/moments.js').then((m) => m.play(moment.id));
+	else start();
 };
 // Called once the city is mounted in the scene (app/World.svelte). Shaders compile off the main
 // thread where the browser allows it, so the bar keeps moving.

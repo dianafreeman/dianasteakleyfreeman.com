@@ -47,6 +47,12 @@ export const world = new World();
 // they load; until then the buttons do nothing (the loading cover is up anyway).
 export const act = {};
 
+// A moment to open on instead of the welcome (dev/moments.js), for looking at one scene: set by
+// ?moment=name on the page, or by a Storybook story (dev/MomentStory.svelte) before the city
+// loads. The city holds still in it unless live is set (?live, or the story's control). booted is
+// the moment this page opened on.
+export const moment = { id: null, live: false, booted: null };
+
 // Not shown, but shared between the rail and the city.
 export const input = {
 	lastPtr: 'mouse', // how the visitor last pointed: 'mouse', 'touch', 'pen' or 'kb'

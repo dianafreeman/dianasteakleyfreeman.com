@@ -181,3 +181,14 @@ Builders put a building's front to the south (+z). `turned` in core/materials.js
 Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit, the skyscrapers and the places keep the city's footprint arguments, and their stories call them at the origin.
 
 To add a model: move its builder into a module that only builds (or give it its own), have the city module place what it returns, and add a story with the city's values as args. Check the city is unchanged with `yarn test:city` and the counts in the performance record: moving code must not change the order of calls to `rnd()`, or the random layout changes with it.
+
+## Moments
+
+A moment is one scene of the experience, set up on the real page so it can be looked at on its own: the intro, the ride offer, driving, driving stopped at a door, the L arriving at a station, the L between stations. Each is a short script in src/lib/city/dev/moments.js that starts from the whole city (skipping the welcome) and puts the experience into that state.
+
+- On the site: `?moment=name`, e.g. `http://localhost:5173/?moment=drive-door`. Add `&live` to keep the city moving.
+- In Storybook: City/Moments (dev/moments.stories.js), through dev/MomentStory.svelte, which renders the real page (src/routes/+page.svelte). The city builds once per page, so switching to another moment reloads the frame. The `live` control keeps the city moving.
+
+The city holds still in a moment: traffic, boats, bridges, water, sign flicker and the slow drift run on the world's own clock (`wdt` and `wnow` in `frame`, app/experience.js), which stops unless the moment is live. The camera, doors and the page's own animations keep real time. Moments use the visitor's storage like a visit does (a drive moment unlocks the steering wheel, for example).
+
+To add one: add a script to `MOMENTS` in dev/moments.js, and a story with the same name in dev/moments.stories.js. The stories file repeats the names, since importing moments.js would build the city before the page mounts.
