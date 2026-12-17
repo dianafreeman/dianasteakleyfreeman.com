@@ -11,15 +11,20 @@ import { hancock, sears } from '../buildings/skyscrapers.js';
 
 const scenery = new THREE.Group();
 parts.add(scenery);
+// Background buildings stand back from the edges of their blocks, leaving a sidewalk all round:
+// EDGE from any edge, and a front row of two-flats STOOP from the street, so their stoops stay on
+// the block. Rows line up on the street side, so their fronts (or backs) make a straight line.
+const EDGE = 0.45,
+	STOOP = 0.8;
 pads
 	.filter((p) => p.kind.startsWith('walk') && p.z0 > -3)
 	.forEach((p) => {
 		if (p.z0 < 3) {
-			for (let x = p.x0 + 0.25; x < p.x1 - 1.0; ) {
+			for (let x = p.x0 + EDGE; x < p.x1 - 1.0; ) {
 				const w = 1.3 + rnd() * 0.6,
 					d = 2.9 + rnd() * 0.3,
 					h = 3.3 + rnd() * 2.2;
-				if (x + w > p.x1 - 0.2) break;
+				if (x + w > p.x1 - EDGE) break;
 				if (!occupied(x, x + w, 0.9 - d / 2, 0.9 + d / 2))
 					office(scenery, x + w / 2, 0.9, w, d, h, pick(officeCols));
 				x += w + 0.12;
@@ -27,16 +32,17 @@ pads
 			return;
 		}
 		[
-			['front', p.z1 - 1.3],
-			['back', p.z0 + 1.25]
+			['front', (d) => p.z1 - STOOP - d / 2],
+			['back', (d) => p.z0 + EDGE + d / 2]
 		]
 			.filter(([row]) => row === 'front' || p.kind === 'walk')
-			.forEach(([row, cz]) => {
-				for (let x = p.x0 + 0.3; x < p.x1 - 1.0; ) {
+			.forEach(([row, at]) => {
+				for (let x = p.x0 + EDGE; x < p.x1 - 1.0; ) {
 					const w = 1.2 + rnd() * 0.35,
 						d = 1.9 + rnd() * 0.3,
-						h = 2.3 + rnd() * 0.35;
-					if (x + w > p.x1 - 0.25) break;
+						h = 2.3 + rnd() * 0.35,
+						cz = at(d);
+					if (x + w > p.x1 - EDGE) break;
 					if (!occupied(x, x + w, cz - d / 2, cz + d / 2))
 						twoflat(scenery, x + w / 2, cz, w, d, h, pick(fronts), true, row === 'front');
 					x += w + 0.1;
@@ -44,13 +50,15 @@ pads
 			});
 	});
 
-// West Loop: brick lofts, some with water towers, plus a rail yard.
-const loftRow = (p, cz, dMin, dSpan) => {
-	for (let x = p.x0 + 0.2; x < p.x1 - 1.2; ) {
+// West Loop: brick lofts, some with water towers, plus a rail yard. at(d) is where a row's loft of
+// depth d is centered.
+const loftRow = (p, at, dMin, dSpan) => {
+	for (let x = p.x0 + EDGE; x < p.x1 - 1.2; ) {
 		const w = 1.5 + rnd() * 0.8,
 			d = dMin + rnd() * dSpan,
-			h = 2.4 + rnd() * 1.4;
-		if (x + w > p.x1 - 0.15) break;
+			h = 2.4 + rnd() * 1.4,
+			cz = at(d);
+		if (x + w > p.x1 - EDGE) break;
 		if (!occupied(x, x + w, cz - d / 2, cz + d / 2))
 			loft(scenery, x + w / 2, cz, w, d, h, pick(loftCols));
 		x += w + 0.12;
@@ -80,11 +88,11 @@ pads
 		const depth = p.z1 - p.z0;
 		if (p.z0 < -10) {
 			railYard(p.x0, p.x1, p.z0 + 0.2, p.z1 - 3.6);
-			loftRow(p, p.z1 - 1.6, 2.4, 0.5);
-		} else if (depth < 5) loftRow(p, (p.z0 + p.z1) / 2, 3.2, 0.5);
+			loftRow(p, (d) => p.z1 - EDGE - d / 2, 2.4, 0.5);
+		} else if (depth < 5) loftRow(p, () => (p.z0 + p.z1) / 2, 3.2, 0.5);
 		else {
-			loftRow(p, p.z1 - 1.6, 2.6, 0.4);
-			loftRow(p, p.z0 + 1.6, 2.6, 0.4);
+			loftRow(p, (d) => p.z1 - EDGE - d / 2, 2.6, 0.4);
+			loftRow(p, (d) => p.z0 + EDGE + d / 2, 2.6, 0.4);
 		}
 	});
 
@@ -163,7 +171,7 @@ pads
 			gap = 0.1,
 			d = 2.1,
 			x0 = (p.x0 + p.x1) / 2 - 1.5 * w - gap,
-			cz = p.z0 + 0.6 + d / 2,
+			cz = p.z0 + STOOP + d / 2,
 			doors = ['#2f4a3c', '#5a2a2a'];
 		for (let i = 0; i < 2; i++) {
 			const x = x0 + w / 2 + i * (w + gap),
