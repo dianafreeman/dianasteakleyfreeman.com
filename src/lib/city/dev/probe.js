@@ -1,12 +1,14 @@
 import { renderer, scene, sun } from '../core/renderer.js';
-import * as ride from '../app/ride.js';
-import * as traffic from '../city/traffic.js';
-import { merged } from '../core/merge.js';
-import { ui } from '../app/state.svelte.js';
+import { H } from '../threlte/handles.js';
+import { ui } from '../run/state.svelte.js';
+import { finish, keys, rideState } from '../run/rides/ride.js';
+import { openAsk } from '../run/rides/offer.js';
+import { startDrive } from '../run/rides/drive.js';
+import { startTrain } from '../run/rides/train.js';
 
 // Development probe: loaded with ?perf, and by the dev panel (?dev). It exposes window.__city for
 // tests/city and the console: the renderer's per-frame counts, a rolling frame time, the shared
-// state (ui), and the ride and traffic modules.
+// state (ui), the rides and the traffic handles (the train and the movers).
 
 const params = new URLSearchParams(location.search);
 renderer.info.autoReset = false;
@@ -103,6 +105,14 @@ const stats = () => ({
 	...counts()
 });
 
-window.__city = { merged, ride, traffic, ui, perf, counts };
+const ride = { startDrive, startTrain, openAsk, finish, rideState, keys };
+window.__city = {
+	merged: H.merged,
+	ride,
+	traffic: { train: H.train, movers: H.movers },
+	ui,
+	perf,
+	counts
+};
 
 export { stats, setOff, offNow };

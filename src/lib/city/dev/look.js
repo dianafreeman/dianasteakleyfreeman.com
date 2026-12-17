@@ -1,11 +1,18 @@
-import { THREE } from '../core/three.js';
+import {
+	ACESFilmicToneMapping,
+	AgXToneMapping,
+	CineonToneMapping,
+	LinearToneMapping,
+	NeutralToneMapping,
+	NoToneMapping,
+	ReinhardToneMapping
+} from '../core/three.js';
 import { C } from '../core/env.js';
 import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
-import { glowMats } from '../core/materials.js';
-import { darkWinMat } from '../city/windows.js';
-import { roomScene } from '../app/experience.js';
-import { EVENING, HL, NIGHT, repaint } from '../app/highlight.js';
-import { MODES, TILT, setTilt } from '../app/tiltshift.js';
+import { H } from '../threlte/handles.js';
+import { roomScene } from '../camera/cameras.js';
+import { EVENING, HL, NIGHT, repaint } from '../run/highlight.js';
+import { MODES, TILT, setTilt } from '../run/tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
 // The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
@@ -15,13 +22,13 @@ import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './s
 const KEY = 'dsf-tune-3';
 const hex = (c) => '#' + c.getHexString();
 const TONES = {
-	None: THREE.NoToneMapping,
-	Linear: THREE.LinearToneMapping,
-	Reinhard: THREE.ReinhardToneMapping,
-	Cineon: THREE.CineonToneMapping,
-	ACES: THREE.ACESFilmicToneMapping,
-	AgX: THREE.AgXToneMapping,
-	Neutral: THREE.NeutralToneMapping
+	None: NoToneMapping,
+	Linear: LinearToneMapping,
+	Reinhard: ReinhardToneMapping,
+	Cineon: CineonToneMapping,
+	ACES: ACESFilmicToneMapping,
+	AgX: AgXToneMapping,
+	Neutral: NeutralToneMapping
 };
 const recompile = () =>
 	[scene, roomScene].forEach((s) =>
@@ -32,7 +39,7 @@ const recompile = () =>
 		)
 	);
 const state = { glow: 1 };
-// The lights' and lit windows' brightness at evening: app/highlight.js figures night from them.
+// The lights' and lit windows' brightness at evening: run/highlight.js figures night from them.
 const evening = (id) => ({
 	get: () => EVENING[id],
 	set: (v) => {
@@ -110,8 +117,8 @@ const GROUPS = [
 				id: 'darkWin',
 				label: 'Unlit windows',
 				color: true,
-				get: () => hex(darkWinMat.color),
-				set: (v) => darkWinMat.color.copy(C(v))
+				get: () => hex(H.windows.dark.color),
+				set: (v) => H.windows.dark.color.copy(C(v))
 			},
 			{
 				id: 'glow',
@@ -121,7 +128,7 @@ const GROUPS = [
 				get: () => state.glow,
 				set: (v) => {
 					state.glow = v;
-					glowMats.forEach((m) => {
+					H.glowMats.forEach((m) => {
 						m.emissiveIntensity = m.userData.glow * v;
 					});
 				}

@@ -1,9 +1,21 @@
-import { THREE } from '../core/three.js';
+import {
+	BackSide,
+	CanvasTexture,
+	DirectionalLight,
+	HemisphereLight,
+	Mesh,
+	MeshBasicMaterial,
+	PMREMGenerator,
+	SRGBColorSpace,
+	Scene,
+	SphereGeometry
+} from '../core/three.js';
 import { C } from '../core/env.js';
+import { LIGHTS, SKY } from '../look.js';
 
 // The city's scene, and the sky and lights it is seen under. Nothing here touches the page, so
 // model builders and their stories can import it without starting the city.
-const scene = new THREE.Scene();
+const scene = new Scene();
 
 const skyTexture = () => {
 	const c = document.createElement('canvas');
@@ -11,36 +23,44 @@ const skyTexture = () => {
 	c.height = 256;
 	const g = c.getContext('2d'),
 		gr = g.createLinearGradient(0, 0, 0, 256);
-	gr.addColorStop(0, '#182344');
-	gr.addColorStop(0.55, '#34447a');
-	gr.addColorStop(1, '#8a9bc7');
+	SKY.gradient.forEach(([at, color]) => gr.addColorStop(at, color));
 	g.fillStyle = gr;
 	g.fillRect(0, 0, 4, 256);
-	const t = new THREE.CanvasTexture(c);
-	t.colorSpace = THREE.SRGBColorSpace;
+	const t = new CanvasTexture(c);
+	t.colorSpace = SRGBColorSpace;
 	return t;
+};
+
+// The lights are described in look.js. A directional light casts shadows from an orthographic
+// box around the board; a hemisphere light is the sky's color above and the ground's below.
+const hemi = ({ color, ground, intensity }) => new HemisphereLight(C(color), C(ground), intensity);
+const directional = ({ color, intensity, position, target, shadow }) => {
+	const l = new DirectionalLight(C(color), intensity);
+	l.position.set(...position);
+	if (target) l.target.position.set(...target);
+	if (shadow) {
+		l.castShadow = true;
+		l.shadow.mapSize.set(shadow.size, shadow.size);
+		const b = shadow.box;
+		Object.assign(l.shadow.camera, {
+			left: -b,
+			right: b,
+			top: b,
+			bottom: -b,
+			near: shadow.near,
+			far: shadow.far
+		});
+		l.shadow.bias = shadow.bias;
+		l.shadow.normalBias = shadow.normalBias;
+	}
+	return l;
 };
 
 // Evening light: a cool sky, a low warm sun that casts the shadows, and a blue fill from behind.
 const cityLights = (target) => {
-	const sky = new THREE.HemisphereLight(C('#b9c6ff'), C('#3a2f3c'), 1.73);
-	const sun = new THREE.DirectionalLight(C('#ffd9b0'), 5.34);
-	sun.position.set(-22.6, 26, 14);
-	sun.target.position.set(-4.6, 0, 0);
-	sun.castShadow = true;
-	sun.shadow.mapSize.set(2048, 2048);
-	Object.assign(sun.shadow.camera, {
-		left: -24,
-		right: 24,
-		top: 24,
-		bottom: -24,
-		near: 1,
-		far: 90
-	});
-	sun.shadow.bias = -0.0008;
-	sun.shadow.normalBias = 0.045;
-	const fill = new THREE.DirectionalLight(C('#7f8fd0'), 3.33);
-	fill.position.set(16, 12, -10);
+	const sky = hemi(LIGHTS.city.sky),
+		sun = directional(LIGHTS.city.sun),
+		fill = directional(LIGHTS.city.fill);
 	target.add(sky, sun, sun.target, fill);
 	return { sky, sun, fill };
 };
@@ -48,14 +68,8 @@ const cityLights = (target) => {
 // Indoors: a warm room light and one key light through the open front, fitted to the rooms'
 // shared footprint (see rooms/kit.js).
 const roomLights = (target) => {
-	const sky = new THREE.HemisphereLight(C('#ffe9d2'), C('#4a3a40'), 1.88);
-	const key = new THREE.DirectionalLight(C('#ffe4c4'), 2.83);
-	key.position.set(7, 11, 8);
-	key.castShadow = true;
-	key.shadow.mapSize.set(2048, 2048);
-	Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 40 });
-	key.shadow.bias = -0.0008;
-	key.shadow.normalBias = 0.04;
+	const sky = hemi(LIGHTS.room.sky),
+		key = directional(LIGHTS.room.key);
 	target.add(sky, key);
 	return { sky, key };
 };
@@ -63,24 +77,16 @@ const roomLights = (target) => {
 // What shiny surfaces (dark windows, water) reflect: the sky with a few warm and cool glows on the
 // horizon. It needs a renderer to bake it.
 const cityEnv = (renderer, background) => {
-	const pm = new THREE.PMREMGenerator(renderer),
-		es = new THREE.Scene();
+	const pm = new PMREMGenerator(renderer),
+		es = new Scene();
 	es.add(
-		new THREE.Mesh(
-			new THREE.SphereGeometry(50, 32, 16),
-			new THREE.MeshBasicMaterial({ map: background, side: THREE.BackSide })
+		new Mesh(
+			new SphereGeometry(50, 32, 16),
+			new MeshBasicMaterial({ map: background, side: BackSide })
 		)
 	);
-	[
-		[-25, 6, -30, '#ffcf87', 3],
-		[12, 5, -36, '#ffd9b0', 2.5],
-		[34, 3, -8, '#b9c6ff', 3],
-		[-34, 4, 10, '#ffcf87', 2]
-	].forEach(([x, y, z, c, r]) => {
-		const b = new THREE.Mesh(
-			new THREE.SphereGeometry(r, 12, 8),
-			new THREE.MeshBasicMaterial({ color: C(c) })
-		);
+	LIGHTS.horizon.forEach(([x, y, z, c, r]) => {
+		const b = new Mesh(new SphereGeometry(r, 12, 8), new MeshBasicMaterial({ color: C(c) }));
 		b.position.set(x, y, z);
 		es.add(b);
 	});

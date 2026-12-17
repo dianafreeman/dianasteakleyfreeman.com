@@ -1,8 +1,9 @@
 <script>
 	import { stats, setOff, offNow } from '../probe.js';
-	import { merged } from '../../core/merge.js';
+	import { H } from '../../threlte/handles.js';
 	import { DPR_CAP } from '../../core/renderer.js';
 	import { reloadWith } from '../url.js';
+	import { SHADOWS } from '../../look.js';
 
 	// Live counts from dev/probe.js, switches to find what costs the most, and the pixel-ratio cap.
 	let s = $state(stats());
@@ -17,6 +18,8 @@
 		['blur', 'Backdrop blur']
 	];
 	const CAPS = [1, 1.25, 1.5, 1.75, 2];
+	const CADENCES = [1, 2, 3, 4, 8];
+	let every = $state(SHADOWS.every);
 	const n = (v) => v.toLocaleString();
 </script>
 
@@ -40,7 +43,7 @@
 	<dt>Frames run / drawn</dt>
 	<dd>{n(s.frames)} / {n(s.draws)}</dd>
 	<dt>Merged meshes</dt>
-	<dd>{n(merged.before)} → {n(merged.after)}</dd>
+	<dd>{n(H.merged.before)} → {n(H.merged.after)}</dd>
 </dl>
 
 <h4>Turn off</h4>
@@ -56,6 +59,22 @@
 		/>{label}</label
 	>
 {/each}
+
+<label class="dev-pick"
+	>Shadow pass every
+	<select
+		bind:value={every}
+		onchange={() => {
+			SHADOWS.every = every;
+		}}
+	>
+		{#each CADENCES as c (c)}<option value={c}>{c === 1 ? 'frame' : c + ' frames'}</option>{/each}
+	</select></label
+>
+<p class="dev-note">
+	A camera flight can look uneven when frames with a shadow pass alternate with frames without;
+	compare the intro's pull-back at each setting.
+</p>
 
 <label class="dev-pick"
 	>Pixel-ratio cap

@@ -1,9 +1,9 @@
 <script>
 	import { untrack } from 'svelte';
-	import CityPage from '../app/CityPage.svelte';
-	import { moment } from '../app/state.svelte.js';
+	import CityPage from '../threlte/CityPage.svelte';
+	import { moment } from '../run/state.svelte.js';
 
-	// A moment (dev/moments.js) on the real page (app/CityPage.svelte), for Storybook. The city builds once per page, so a
+	// A moment (dev/moments.js) on the real page (threlte/CityPage.svelte), for Storybook. The city builds once per page, so a
 	// frame that already opened on another moment reloads to start clean; Storybook keeps the
 	// chosen story in the frame's address. live keeps the city moving.
 	let { id, live = false } = $props();

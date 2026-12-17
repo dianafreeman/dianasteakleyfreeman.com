@@ -1,7 +1,10 @@
 <script>
-	import * as xp from '../../app/experience.js';
+	import { city, room } from '../../camera/cameras.js';
+	import { commit, startPreview, toOverview } from '../../run/preview.js';
+	import { leaveRoom } from '../../run/enter.js';
+	import { replayIntro } from '../../run/welcome.js';
 	import { CONTENT, active } from '../../content/places.js';
-	import { ui } from '../../app/state.svelte.js';
+	import { ui } from '../../run/state.svelte.js';
 	import { reduce } from '../../core/env.js';
 	import { reloadWith } from '../url.js';
 
@@ -11,7 +14,7 @@
 	const f = (v) => +v.toFixed(2);
 	const read = () => {
 		const inRoom = ui.mode === 'room',
-			r = inRoom ? xp.room : xp.city,
+			r = inRoom ? room : city,
 			{ p, t } = r.pose();
 		return {
 			mode: inRoom ? 'room' : ui.riding ? 'ride' : 'city',
@@ -57,10 +60,9 @@
 	</p>{/if}
 <div class="dev-row">
 	<button type="button" onclick={copy}>{copied ? 'Copied' : 'Copy pose'}</button>
-	<button type="button" disabled={cam.mode !== 'city'} onclick={() => xp.toOverview()}
-		>Overview</button
+	<button type="button" disabled={cam.mode !== 'city'} onclick={() => toOverview()}>Overview</button
 	>
-	<button type="button" disabled={cam.mode === 'ride'} onclick={() => xp.replayIntro()}
+	<button type="button" disabled={cam.mode === 'ride'} onclick={() => replayIntro()}
 		>Replay intro</button
 	>
 </div>
@@ -72,13 +74,13 @@
 	</select></label
 >
 <div class="dev-row">
-	<button type="button" disabled={cam.mode !== 'city'} onclick={() => xp.startPreview(place, true)}
+	<button type="button" disabled={cam.mode !== 'city'} onclick={() => startPreview(place, true)}
 		>Look at</button
 	>
-	<button type="button" disabled={cam.mode !== 'city'} onclick={() => xp.commit(place)}
+	<button type="button" disabled={cam.mode !== 'city'} onclick={() => commit(place)}
 		>Go inside</button
 	>
-	<button type="button" disabled={cam.mode !== 'room'} onclick={() => xp.leaveRoom()}
+	<button type="button" disabled={cam.mode !== 'room'} onclick={() => leaveRoom()}
 		>Leave room</button
 	>
 </div>

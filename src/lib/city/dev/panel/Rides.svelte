@@ -1,15 +1,18 @@
 <script>
-	import * as ride from '../../app/ride.js';
-	import { train } from '../../city/traffic.js';
+	import { finish, rideState } from '../../run/rides/ride.js';
+	import { openAsk } from '../../run/rides/offer.js';
+	import { startDrive } from '../../run/rides/drive.js';
+	import { startTrain } from '../../run/rides/train.js';
+	import { H } from '../../threlte/handles.js';
 	import { CONTENT, active } from '../../content/places.js';
-	import { ui } from '../../app/state.svelte.js';
+	import { ui } from '../../run/state.svelte.js';
 
 	// Start a ride from any place, hurry the train along, and show or reset the ride offer (reset
 	// also hides the steering wheel again).
 	const places = CONTENT.filter(active);
 	let from = $state('home');
 	const read = () => {
-		const c = ride.rideState();
+		const c = rideState();
 		return {
 			mode: ui.mode,
 			kind: c?.kind ?? null,
@@ -27,14 +30,14 @@
 	const canStart = $derived(!riding && now.mode === 'city');
 	// The train waits at each station; this ends the wait.
 	const leaveNow = () => {
-		const c = ride.rideState();
+		const c = rideState();
 		if (c?.state === 'dwell') c.wait = 0;
 	};
 	// Moves the train to just short of the next station, so it brakes into it.
 	const nextStop = () => {
-		const c = ride.rideState();
+		const c = rideState();
 		if (c?.state !== 'run') return;
-		const lead = train[0];
+		const lead = H.train[0];
 		lead.t = Math.max(lead.t, c.target - 1);
 		c.v = Math.min(c.v, Math.sqrt(1.8));
 		c.snap = true;
@@ -57,11 +60,9 @@
 	</select></label
 >
 <div class="dev-row">
-	<button type="button" disabled={!canStart} onclick={() => ride.startTrain(from)}
-		>Ride the L</button
-	>
-	<button type="button" disabled={!canStart} onclick={() => ride.startDrive(from)}>Drive</button>
-	<button type="button" disabled={!riding} onclick={() => ride.finish()}>End ride</button>
+	<button type="button" disabled={!canStart} onclick={() => startTrain(from)}>Ride the L</button>
+	<button type="button" disabled={!canStart} onclick={() => startDrive(from)}>Drive</button>
+	<button type="button" disabled={!riding} onclick={() => finish()}>End ride</button>
 </div>
 
 <h4>Train</h4>
@@ -80,6 +81,6 @@
 
 <h4>Ride offer</h4>
 <div class="dev-row">
-	<button type="button" disabled={riding} onclick={() => ride.openAsk()}>Show offer</button>
+	<button type="button" disabled={riding} onclick={() => openAsk()}>Show offer</button>
 	<button type="button" onclick={resetOffer}>Reset (reloads)</button>
 </div>

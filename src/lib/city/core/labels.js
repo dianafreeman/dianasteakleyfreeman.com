@@ -1,4 +1,14 @@
-import { THREE } from '../core/three.js';
+import {
+	CanvasTexture,
+	Color,
+	ExtrudeGeometry,
+	Group,
+	Mesh,
+	MeshBasicMaterial,
+	PlaneGeometry,
+	SRGBColorSpace,
+	Shape
+} from '../core/three.js';
 
 const labelTex = (W, H, draw) => {
 	const cv = document.createElement('canvas');
@@ -6,13 +16,13 @@ const labelTex = (W, H, draw) => {
 	cv.height = H;
 	const g2 = cv.getContext('2d');
 	draw(g2, W, H);
-	const t = new THREE.CanvasTexture(cv);
-	t.colorSpace = THREE.SRGBColorSpace;
+	const t = new CanvasTexture(cv);
+	t.colorSpace = SRGBColorSpace;
 	t.anisotropy = 8;
 	return t;
 };
 const SANS = "'Instrument Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif",
-	SERIF = "'Fraunces', Georgia, 'Times New Roman', serif";
+	SERIF = "'Fraunces Variable', Georgia, 'Times New Roman', serif";
 const spaced = (g2, text, cx, cy, sp) => {
 	const ws = [...text].map((ch) => g2.measureText(ch).width),
 		tot = ws.reduce((a, b) => a + b, 0) + sp * (text.length - 1),
@@ -30,30 +40,30 @@ const spaced = (g2, text, cx, cy, sp) => {
 	g2.restore();
 };
 const plaque = (g, tex, w, h, x, y, z, base = 1, ry = 0) => {
-	const sg = new THREE.Group();
+	const sg = new Group();
 	sg.position.set(x, y, z);
 	sg.rotation.y = ry;
-	const m = new THREE.MeshBasicMaterial({
+	const m = new MeshBasicMaterial({
 		map: tex,
-		color: new THREE.Color(base, base, base),
+		color: new Color(base, base, base),
 		transparent: true,
 		polygonOffset: true,
 		polygonOffsetFactor: -3,
 		polygonOffsetUnits: -3
 	});
-	sg.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), m));
+	sg.add(new Mesh(new PlaneGeometry(w, h), m));
 	g.add(sg);
 	return { sg, m, base };
 };
 const pediment = (g, x, y, z, W, D, rh, m) => {
-	const sh = new THREE.Shape();
+	const sh = new Shape();
 	sh.moveTo(-W / 2, 0);
 	sh.lineTo(W / 2, 0);
 	sh.lineTo(0, rh);
 	sh.closePath();
-	const geo = new THREE.ExtrudeGeometry(sh, { depth: D, bevelEnabled: false });
+	const geo = new ExtrudeGeometry(sh, { depth: D, bevelEnabled: false });
 	geo.translate(0, 0, -D / 2);
-	const mesh = new THREE.Mesh(geo, m);
+	const mesh = new Mesh(geo, m);
 	mesh.position.set(x, y, z);
 	mesh.castShadow = mesh.receiveShadow = true;
 	g.add(mesh);

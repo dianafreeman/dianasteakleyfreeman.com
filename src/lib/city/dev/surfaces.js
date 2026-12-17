@@ -1,8 +1,6 @@
-import { THREE } from '../core/three.js';
+import { CanvasTexture, RepeatWrapping } from '../core/three.js';
 import { scene } from '../core/renderer.js';
-import { parts } from '../core/parts.js';
-import { envTex } from '../city/terrain.js';
-import { darkWinMat, litDetailMat, litPlainMat } from '../city/windows.js';
+import { H } from '../threlte/handles.js';
 
 // Experiments for the dev panel's Look section: what the city's surfaces and windows are made
 // of. Matte and frosted glass are the city as built; plastic tries out a toy look, and clear glass
@@ -23,8 +21,8 @@ const grainTex = () => {
 		img.data[i + 3] = 255;
 	}
 	g.putImageData(img, 0, 0);
-	const t = new THREE.CanvasTexture(c);
-	t.wrapS = t.wrapT = THREE.RepeatWrapping;
+	const t = new CanvasTexture(c);
+	t.wrapS = t.wrapT = RepeatWrapping;
 	t.repeat.set(6, 6);
 	return t;
 };
@@ -43,10 +41,11 @@ const restore = (m) => {
 	m.needsUpdate = true;
 };
 
-// Read from the builders' list (core/parts.js), which is complete before the scene is mounted.
+// Read from the city's parts list, which is complete before the scene is mounted.
 const cityMats = () => {
-	const all = new Set();
-	parts.list.forEach((p) =>
+	const all = new Set(),
+		darkWinMat = H.windows.dark;
+	H.parts.list.forEach((p) =>
 		p.traverse((o) =>
 			[].concat(o.material || []).forEach((m) => {
 				if (m.isMeshStandardMaterial && m !== darkWinMat) all.add(m);
@@ -73,16 +72,17 @@ const setSurface = (v) => {
 		m.needsUpdate = true;
 	});
 	// Gloss needs something to reflect: the same sky and glows the dark windows reflect.
-	scene.environment = plastic ? envTex : null;
+	scene.environment = plastic ? H.env : null;
 	scene.environmentIntensity = 0.55;
 };
 
-// The city's windows are frosted (core/windowmesh.js); Clear brings back the glass they had
+// The city's windows are frosted (core/windows.js); Clear brings back the glass they had
 // before, for comparison.
 const GLASS = ['Frosted', 'Clear'];
 let glass = 'Frosted';
 const setGlass = (v) => {
 	glass = v;
+	const { dark: darkWinMat, litDetail: litDetailMat, litPlain: litPlainMat } = H.windows;
 	if (v !== 'Clear') return [darkWinMat, litDetailMat, litPlainMat].forEach(restore);
 	keep(darkWinMat, ['roughness', 'metalness', 'envMapIntensity']);
 	darkWinMat.roughness = 0.2;

@@ -1,10 +1,11 @@
 <script>
 	import { onMount } from 'svelte';
-	import { loaded } from '../app/load.js';
+	import { ready } from '../threlte/handles.js';
+	import { isMobile } from '../ui/breakpoints.js';
 
 	// The dev panel: open the site with ?dev (any build, so it works on a phone and on preview
 	// channels). Each section is collapsible; which are open is remembered in this browser. The
-	// sections import the city's modules, so they load only once the city has (see app/load.js).
+	// sections read the city's handles, so they load only once the city is ready (threlte/handles.js).
 	const KEY = 'dsf-dev-panel';
 	const remembered = () => {
 		try {
@@ -13,11 +14,11 @@
 			return {};
 		}
 	};
-	let ui = $state({ shut: innerWidth <= 760, open: { perf: true }, ...remembered() });
+	let ui = $state({ shut: isMobile(), open: { perf: true }, ...remembered() });
 	const keep = () => localStorage.setItem(KEY, JSON.stringify(ui));
 	let sections = $state([]);
 	onMount(async () => {
-		await loaded;
+		await ready;
 		const [perf, rides, camera, look] = await Promise.all([
 			import('./panel/Perf.svelte'),
 			import('./panel/Rides.svelte'),

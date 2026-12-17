@@ -43,7 +43,7 @@ for (const view of VIEWS) {
 	// The ride offer appears on the fifth move between places, and not before.
 	if (on('offer')) {
 		const { ctx, page, errors, shot } = await open(browser, view);
-		const asked = () => page.evaluate(() => !document.getElementById('ride-ask').hidden);
+		const asked = () => page.evaluate(() => !!document.getElementById('ride-ask')?.open);
 		const hops = () => page.evaluate(() => (window.__hops || []).join(' '));
 		const home = place(page, 'home');
 		if (view.touch) await home.scrollIntoViewIfNeeded();
@@ -79,7 +79,7 @@ for (const view of VIEWS) {
 				(w) => window.__city.ride[w === 'train' ? 'startTrain' : 'startDrive']('home'),
 				what
 			);
-			await page.waitForFunction(() => document.body.classList.contains('riding'), null, {
+			await page.waitForFunction(() => !document.getElementById('ride-hud').hidden, null, {
 				timeout: 30000
 			});
 			await shot(`${what}-board`, 2500);
@@ -129,7 +129,7 @@ for (const view of VIEWS) {
 				await shot('car-turned', 2500);
 				await page.click('#rh-exit');
 			}
-			await page.waitForFunction(() => !document.body.classList.contains('riding'), null, {
+			await page.waitForFunction(() => document.getElementById('ride-hud').hidden, null, {
 				timeout: 60000
 			});
 			check(!errors.length, `${view.name}: ${what} without page errors ${errors.join(' | ')}`);
