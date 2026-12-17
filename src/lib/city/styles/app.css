@@ -2105,8 +2105,8 @@ body[data-mode='room'] #labels {
 .hop {
 	position: fixed;
 	z-index: 4;
-	right: 24px;
-	bottom: calc(24px + env(safe-area-inset-bottom));
+	right: 40px;
+	bottom: calc(32px + env(safe-area-inset-bottom));
 	display: grid;
 	grid-template-columns: repeat(3, 44px);
 	grid-template-areas: '. up .' 'left mid right' '. down .' 'back back back' 'hint hint hint';
@@ -2212,6 +2212,7 @@ body[data-mode='room'] #labels {
 }
 .hop-hint {
 	grid-area: hint;
+	justify-self: end; /* wider than the pad: runs off to the left, not past the screen edge */
 	margin: 4px 0 0;
 	font-size: 12px;
 	color: rgba(255, 255, 255, 0.7);
