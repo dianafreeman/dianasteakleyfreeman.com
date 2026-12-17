@@ -6,6 +6,7 @@
 	import Ride from './Ride.svelte';
 	import Card from './Card.svelte';
 	import Page from './Page.svelte';
+	import Shortcuts from './Shortcuts.svelte';
 
 	// Everything the page shows over the city, from the shared state (app/state.svelte.js). The
 	// stylesheet keys some of its rules off classes on <body>; they follow the state here.
@@ -25,6 +26,7 @@
 <!-- The places' name signs (app/Labels.svelte) are placed in here. -->
 <div id="labels"></div>
 <HopPad />
+<Shortcuts />
 <Ride />
 <Card />
 <Page />

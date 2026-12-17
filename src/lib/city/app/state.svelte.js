@@ -30,7 +30,8 @@ export const ui = $state({
 		askRun: 0,
 		hud: null, // { title, sub, exit }
 		stop: null, // { k, name, go, off }
-		pedals: false
+		pedals: false,
+		unlocked: false // the visitor has driven before, so the steering wheel shows
 	}
 });
 

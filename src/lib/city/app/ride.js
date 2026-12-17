@@ -13,7 +13,8 @@ import { act, ui } from './state.svelte.js';
 
 // The ride easter egg. After the visitor has hopped between places RIDE.afterHops times (src/content/ride.json),
 // an offer appears: drive a car through the streets, or ride the L from one station to the next.
-// Its screens are ui/Ride.svelte, shown from ui.ride.
+// Its screens are ui/Ride.svelte, shown from ui.ride. Once the visitor has driven, the steering
+// wheel in ui/Shortcuts.svelte starts a drive whenever they like (localStorage `dsf-drive-unlocked`).
 
 const say = (t, vars = {}) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -38,6 +39,19 @@ try {
 } catch {
 	// Storage can be blocked (private mode); the offer may then repeat.
 }
+try {
+	ui.ride.unlocked = localStorage.getItem('dsf-drive-unlocked') === '1';
+} catch {
+	// Storage blocked: the steering wheel shows from the first drive on, for this visit only.
+}
+const unlock = () => {
+	ui.ride.unlocked = true;
+	try {
+		localStorage.setItem('dsf-drive-unlocked', '1');
+	} catch {
+		// As above.
+	}
+};
 document.addEventListener('city:hop', (e) => {
 	lastPlace = e.detail.to;
 	if (offered || reduce) return;
@@ -91,8 +105,8 @@ const KEYMAP = {
 	ArrowRight: 'right',
 	KeyD: 'right'
 };
-const showHud = (title, sub, exit) => {
-	ui.ride.hud = { title, sub, exit };
+const showHud = (title, sub, exit, views = false) => {
+	ui.ride.hud = { title, sub, exit, views };
 };
 const setSub = (sub) => {
 	if (ui.ride.hud) ui.ride.hud.sub = sub;
@@ -140,8 +154,9 @@ const finish = (far) => {
 	c.teardown();
 	endRide({ p: camera.position.clone(), t: c.look.clone() }, far || c.back);
 };
+// Only the train has a second view (its front window); the car is always seen whole, from behind.
 const switchView = () => {
-	if (!current) return;
+	if (!current || current.kind !== 'train') return;
 	current.view = current.view === 'cab' ? 'out' : 'cab';
 	setLens(current.view);
 	current.snap = true;
@@ -239,8 +254,8 @@ const startDrive = (id) =>
 	begin((back) => {
 		const curb = curbOf(contentGroups.has(id) ? id : 'home'),
 			east = curb.x < -6;
-		const obj = car({ color: '#3f7d5c' }),
-			cabin = obj.children.filter((m) => m.position.y > 0.14); // hidden from the driver's seat
+		unlock();
+		const obj = car({ color: '#3f7d5c' });
 		scene.add(obj);
 		const me = {
 			obj,
@@ -269,7 +284,7 @@ const startDrive = (id) =>
 			kind: 'car',
 			P,
 			back,
-			view: camera.aspect < 0.8 ? 'out' : 'cab',
+			view: 'out',
 			snap: true,
 			look: V(0, 0, 0),
 			eye: V(0, 0, 0),
@@ -300,21 +315,13 @@ const startDrive = (id) =>
 				P.v = v;
 				obj.position.set(P.x, 0.04, P.z);
 				obj.rotation.y = P.h;
-				// Camera: from the driver's seat, or following behind.
+				// Camera: following behind.
 				const k = this.snap ? 1 : 1 - Math.exp(-dt * 9);
 				this.camH += towards(this.camH, P.h) * k;
 				const fx = Math.cos(this.camH),
 					fz = -Math.sin(this.camH);
-				cabin.forEach((m) => {
-					m.visible = this.view !== 'cab';
-				});
-				if (this.view === 'cab') {
-					this.eye.set(P.x + fx * 0.03, 0.262, P.z + fz * 0.03);
-					this.look.set(P.x + fx * 2, 0.24, P.z + fz * 2);
-				} else {
-					this.eye.set(P.x - fx * 1.3, 0.66, P.z - fz * 1.3);
-					this.look.set(P.x + fx * 0.9, 0.16, P.z + fz * 0.9);
-				}
+				this.eye.set(P.x - fx * 1.3, 0.66, P.z - fz * 1.3);
+				this.look.set(P.x + fx * 0.9, 0.16, P.z + fz * 0.9);
 				this.snap = false;
 				camera.position.copy(this.eye);
 				camera.lookAt(this.look);
@@ -475,7 +482,7 @@ const startTrain = (id) =>
 				lead.held = tail.held = false;
 			}
 		};
-		showHud(RIDE.l.title, STATIONS[at].name, RIDE.l.exit);
+		showHud(RIDE.l.title, STATIONS[at].name, RIDE.l.exit, true);
 		live(RIDE.l.title);
 		return T;
 	});
@@ -485,6 +492,10 @@ Object.assign(act, {
 	rideNo: decline,
 	rideCar: () => closeAsk(() => startDrive(lastPlace)),
 	rideTrain: () => closeAsk(() => startTrain(lastPlace)),
+	drive: () => {
+		if (!ui.riding && !ui.veil && ui.mode === 'city' && !ui.focus)
+			startDrive(ui.previewId || lastPlace);
+	},
 	rideExit: () => finish(),
 	rideView: switchView,
 	rideGo: go,

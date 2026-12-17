@@ -4,7 +4,8 @@
 	import { CONTENT, active } from '../../content/places.js';
 	import { ui } from '../../app/state.svelte.js';
 
-	// Start a ride from any place, hurry the train along, and show or reset the ride offer.
+	// Start a ride from any place, hurry the train along, and show or reset the ride offer (reset
+	// also hides the steering wheel again).
 	const places = CONTENT.filter(active);
 	let from = $state('home');
 	const read = () => {
@@ -41,6 +42,7 @@
 	const resetOffer = () => {
 		try {
 			sessionStorage.removeItem('dsf-ride-offered');
+			localStorage.removeItem('dsf-drive-unlocked');
 		} catch {
 			// Storage blocked: the offer already repeats.
 		}

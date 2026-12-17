@@ -96,9 +96,12 @@
 	<p class="rh-title" id="rh-title">{ui.ride.hud?.title ?? ''}</p>
 	<p class="rh-sub" id="rh-sub">{ui.ride.hud?.sub ?? ''}</p>
 	<div class="rh-btns">
-		<button type="button" class="rh-btn" id="rh-view" onclick={() => act.rideView?.()}
-			>Change view</button
-		>
+		{#if ui.ride.hud?.views}<button
+				type="button"
+				class="rh-btn"
+				id="rh-view"
+				onclick={() => act.rideView?.()}>Change view</button
+			>{/if}
 		<button type="button" class="rh-btn" id="rh-exit" onclick={() => act.rideExit?.()}
 			>{ui.ride.hud?.exit ?? ''}</button
 		>

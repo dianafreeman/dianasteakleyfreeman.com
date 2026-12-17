@@ -12,7 +12,7 @@
 	"decline": "Not now",
 	"drive": {
 		"title": "Driving",
-		"hint": "Arrow keys or WASD to drive. C changes the view.",
+		"hint": "Arrow keys or WASD to drive.",
 		"hintTouch": "Steer on the left, go and reverse on the right.",
 		"exit": "Stop driving",
 		"door": "Step inside the {name}",
