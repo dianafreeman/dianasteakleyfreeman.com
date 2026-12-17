@@ -149,18 +149,18 @@ pads
 		);
 		grounds(p);
 	});
-// A yard block: a short row of two-flats centered on a lawn, landscaped like the Library grounds.
+// A yard block on a lawn, landscaped like the Library grounds: two two-flats side by side at the
+// north end, and Home (content/places.json) staggered in front of the slot east of them. They
+// are Home's size, so Home is no bigger than its neighbors.
 pads
 	.filter((p) => p.kind === 'yard')
 	.forEach((p) => {
-		const n = 3,
-			w = 1.25,
+		const w = 1.45,
 			gap = 0.1,
-			d = 2.0,
-			total = n * w + (n - 1) * gap,
-			x0 = (p.x0 + p.x1 - total) / 2,
-			cz = (p.z0 + p.z1) / 2 - 0.33;
-		for (let i = 0; i < n; i++)
+			d = 2.1,
+			x0 = (p.x0 + p.x1) / 2 - 1.5 * w - gap,
+			cz = p.z0 + 0.6 + d / 2;
+		for (let i = 0; i < 2; i++)
 			twoflat(
 				scenery,
 				x0 + w / 2 + i * (w + gap),
@@ -172,7 +172,11 @@ pads
 				true,
 				true
 			);
-		grounds(p, [[x0 - 0.4, x0 + total + 0.4, cz - d / 2 - 0.4, cz + d / 2 + 1.06]]);
+		// Home took the third two-flat's place; its random height and front are still drawn so the
+		// rest of the city's layout doesn't shift.
+		rnd();
+		pick(fronts);
+		grounds(p, [[x0 - 0.4, x0 + 2 * w + gap + 0.4, cz - d / 2 - 0.4, cz + d / 2 + 1.06]]);
 	});
 
 [

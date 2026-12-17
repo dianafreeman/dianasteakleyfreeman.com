@@ -200,7 +200,8 @@ XS.forEach(([a, b], i) => {
 	pad(a, b, 4.1, 11.3, i === 2 ? 'park' : i === 1 ? 'campus' : 'walk');
 	pad(a, b, -12.4, -4.7, i === 2 ? 'park' : 'walk');
 });
-// Across the South Branch: the West Loop (Systems) to the north, three two-flats on a lawn to the south.
+// Across the South Branch: the West Loop (Systems) to the north, and to the south Home and two
+// two-flats on a lawn.
 const WX = [-20.5, -15.35];
 pad(...WX, -12.4, -2.8, 'loft');
 pad(...WX, -1.6, 2.9, 'loft');

@@ -19,7 +19,7 @@ How it is put together:
 
 ## The idea the city carries
 
-"The city is made of ordinary people." Downtown is the institutions: Theatre, Library, Workshop, offices, and towers emblematic of the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary Chicago two-flats. Diana's home is one of them, the same size as its neighbors. Only the lit windows and the name on the transom set it apart. Never make her house bigger, grander, or louder than its neighbors. That contrast is the point.
+"The city is made of ordinary people." Downtown is the institutions: Theatre, Library, Workshop, offices, and towers emblematic of the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary Chicago two-flats. Diana's home is a two-flat too, on a lawn across the river with two others the same size, set a little in front of them. Only the lit windows and the name on the transom set it apart. Never make her house bigger, grander, or louder than its neighbors. That contrast is the point.
 
 ## Places (src/lib/city/content/places.json)
 

@@ -92,7 +92,7 @@ const fitOverview = () => {
 	city.cc.maxDistance = Math.max(110, d + 12);
 	OVERVIEW.p.copy(OVERVIEW.t).add(OV_DIR.clone().multiplyScalar(d));
 };
-const OPENING = { p: V(-6.525, 3.6, 17.2), t: V(-8.825, 1.7, 10.6) };
+const OPENING = { p: V(-13.875, 3.6, 16.1), t: V(-16.175, 1.7, 9.5) };
 
 const goContact = () => {
 	if (ui.mode === 'room' && ui.room?.id === 'home') {
@@ -118,11 +118,12 @@ addEventListener(
 	},
 	true
 );
-// Home, City Hall and the Library sit behind the L on Cermak, so their views look down over the track.
+// Services and the Library sit behind the L on Cermak, so their views look down over the track.
+// Home, across the river and back from the street on its lawn, needs less height.
 const PV = {
 	workshop: [0.35, 1.0, 1, 12.5],
 	library: [0.5, 0.8, 1, 11],
-	home: [0.45, 1.5, 1, 11],
+	home: [0.45, 0.8, 1, 11],
 	services: [0.35, 1.5, 1, 11],
 	community: [0.45, 0.38, 1, 10.5],
 	hall: [0.5, 0.36, 1, 13]
