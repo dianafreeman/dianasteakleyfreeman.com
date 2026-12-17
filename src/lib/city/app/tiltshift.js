@@ -1,44 +1,64 @@
 import { THREE } from '../core/three.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { reduce } from '../core/env.js';
 import { post, renderer } from '../core/renderer.js';
 import { CONTENT } from '../content/places.js';
-import { city } from './experience.js';
+import { OVERVIEW, city } from './experience.js';
 import { ui } from './state.svelte.js';
 
-// The tilt-shift blur that gives the city its miniature look: part of the screen stays sharp, and
-// the city blurs more and more away from it, as a close-up photograph of a model does. The sharp
-// part is a circle (or, in the dev panel, a band across the screen), and it follows the camera's
-// target (what previews, clicks and hops bring into view, and dragging moves), so what is being
-// looked at stays sharp. A building being pointed at is sharp too: the circle glides over to it,
-// and back when the pointer leaves. The camera stays put, so the building stays under the pointer. The city (not a room) is drawn into an off-screen picture with 4x
-// anti-aliasing, blurred across and then down, and shown with the renderer's own tone mapping and
-// color space, so the look otherwise matches. The dev panel's Look section tunes it and can turn
-// it off; off, nothing here runs.
+// The blur that gives the city its miniature look, as a close-up photograph of a model has: a
+// shallow depth of field. Whatever is as far from the camera as the point in focus is sharp, and
+// the further something is in front of or behind it, the blurrier, by the depth each pixel was
+// drawn at. As with a real lens, the closer the camera, the shallower the focus: zooming in blurs
+// more, zooming out less. At the overview the look is the same on any screen. The focus is the
+// camera's target (what previews, clicks and hops bring into view, and dragging moves), or the
+// building being pointed at; it glides between them. While riding, it is whatever is in the
+// middle of the screen. The dev panel's Look section tunes it and can turn it off, or swap it for
+// the earlier flat blur around a circle or band on the screen.
+//
+// The city (not a room) is drawn into an off-screen picture with 4x anti-aliasing, keeping its
+// depth; blurred across into a second picture and down into a third, both reading that depth
+// (neither has depth of its own, since a picture can't be read while it is drawn into); and shown
+// with the renderer's own tone mapping and color space, so the look otherwise matches. Off,
+// nothing here runs.
 const TILT = {
 	on: true,
-	shape: 'Circle', // or 'Band'
-	follow: true, // centered on the camera's target, wherever it is on screen
-	x: 0.5, // the center when not following, as shares of the screen from the bottom left
+	shape: 'Depth', // or the flat 'Circle' or 'Band'
+	// depth: at the overview, the blur in CSS pixels of something far, far behind the focus;
+	// twice as far as the focus blurs half that, and nearer than the focus more. Up to max.
+	strength: 24,
+	keep: 0.04, // depth: how much nearer or further than the focus stays fully sharp, as a share of its distance
+	max: 12, // the most any pixel blurs, in CSS pixels
+	follow: true, // flat: centered on the camera's target, wherever it is on screen
+	x: 0.5, // flat: the center when not following, as shares of the screen from the bottom left
 	y: 0.5,
-	size: 0.35, // the circle's radius or the band's half-height, as a share of the screen's height
-	fade: 0.3, // how far past that the blur takes to reach full strength
-	amount: 5 // the full blur, in CSS pixels
+	size: 0.35, // flat: the circle's radius or the band's half-height, as a share of the screen's height
+	fade: 0.3, // flat: how far past that the blur takes to reach full strength
+	amount: 5 // flat: the full blur, in CSS pixels
 };
+const MODES = { Band: 0, Circle: 1, Depth: 2 };
 
-// One direction of the blur: nine taps along dir, spread by how far this pixel is from the sharp
-// part (across the band, or out from the circle's center, measured in screen heights).
+// One direction of the blur: nine taps along dir, spread by how much this pixel blurs. With depth,
+// that is from its distance (decoded from the logarithmic depth buffer) against the focus's:
+// strength × scale × |1 − focus / distance|, less what keep allows. Flat, it is from how far the
+// pixel is from the sharp part (across the band, or out from the circle's center).
 const blurShader = (dir) => ({
 	uniforms: {
 		tDiffuse: { value: null },
+		tDepth: { value: null },
 		dir: { value: new THREE.Vector2(...dir) },
 		px: { value: new THREE.Vector2(1, 1) },
+		mode: { value: 2 },
+		logFar: { value: 1 },
+		focus: { value: 50 },
+		auto: { value: 0 },
+		scale: { value: 1 },
+		strength: { value: TILT.strength },
+		keep: { value: TILT.keep },
+		maxBlur: { value: TILT.max },
 		center: { value: new THREE.Vector2(0.5, 0.5) },
 		aspect: { value: 1 },
-		circle: { value: 1 },
 		size: { value: TILT.size },
 		fade: { value: TILT.fade },
 		amount: { value: TILT.amount }
@@ -50,15 +70,24 @@ const blurShader = (dir) => ({
 			gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 		}`,
 	fragmentShader: /* glsl */ `
-		uniform sampler2D tDiffuse;
+		uniform sampler2D tDiffuse, tDepth;
 		uniform vec2 dir, px, center;
-		uniform float aspect, circle, size, fade, amount;
+		uniform float mode, logFar, focus, auto, scale, strength, keep, maxBlur, aspect, size, fade, amount;
 		varying vec2 vUv;
+		float distanceAt(vec2 uv) {
+			return exp2(texture2D(tDepth, uv).x * logFar) - 1.0;
+		}
 		void main() {
-			vec2 off = vUv - center;
-			float d = circle > 0.5 ? length(vec2(off.x * aspect, off.y)) : abs(off.y);
-			float t = smoothstep(size, size + fade, d);
-			vec2 gap = dir * px * amount * t / 4.0;
+			float blur;
+			if (mode > 1.5) {
+				float f = auto > 0.5 ? distanceAt(vec2(0.5)) : focus;
+				blur = strength * scale * max(abs(1.0 - f / distanceAt(vUv)) - keep, 0.0);
+			} else {
+				vec2 off = vUv - center;
+				float d = mode > 0.5 ? length(vec2(off.x * aspect, off.y)) : abs(off.y);
+				blur = amount * smoothstep(size, size + fade, d);
+			}
+			vec2 gap = dir * px * min(blur, maxBlur) / 4.0;
 			float w[5] = float[](0.1633, 0.1531, 0.1224, 0.0918, 0.051);
 			vec4 c = texture2D(tDiffuse, vUv) * w[0];
 			for (int i = 1; i < 5; i++) {
@@ -69,78 +98,116 @@ const blurShader = (dir) => ({
 		}`
 });
 
-let composer = null,
-	render = null,
-	blurs = [];
+let pics = null, // the scene's picture (with depth), then the two blurred ones
+	blurs = [],
+	output = null;
 const size = new THREE.Vector2(),
 	last = new THREE.Vector2(),
 	target = new THREE.Vector3(),
 	center = new THREE.Vector2();
 const make = () => {
-	const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-	composer = new EffectComposer(renderer, rt);
-	render = new RenderPass(null, null);
-	blurs = [blurShader([1, 0]), blurShader([0, 1])].map((sh) => new ShaderPass(sh));
-	[render, ...blurs, new OutputPass()].forEach((p) => composer.addPass(p));
+	const opts = { type: THREE.HalfFloatType, depthBuffer: false };
+	pics = [
+		new THREE.WebGLRenderTarget(1, 1, {
+			type: THREE.HalfFloatType,
+			samples: 4,
+			depthTexture: new THREE.DepthTexture(1, 1)
+		}),
+		new THREE.WebGLRenderTarget(1, 1, opts),
+		new THREE.WebGLRenderTarget(1, 1, opts)
+	];
+	blurs = [blurShader([1, 0]), blurShader([0, 1])].map(
+		(sh) => new FullScreenQuad(new THREE.ShaderMaterial(sh))
+	);
+	output = new OutputPass();
 	last.set(0, 0);
 };
-// Where the sharp part is centered, in the picture's coordinates (0 to 1 from the bottom left).
-// Following, it is the building being pointed at (unless one is already in view), or else the
-// camera's target as drawn, which already allows for the rail's view offset; while riding the
-// camera has no target, so it is the screen's center.
+// What is in focus: the building being pointed at (unless one is already in view), or else the
+// camera's target.
+const focusPoint = () => {
+	const c = ui.hoverPin && !ui.focus && !ui.previewId && CONTENT.find((p) => p.id === ui.hoverPin);
+	return c ? target.set(c.x, c.h / 2, c.z) : city.target(target);
+};
+// Where the flat blur's sharp part is centered, in the picture's coordinates (0 to 1 from the
+// bottom left): the focus as drawn, which already allows for the rail's view offset, or the
+// screen's center while riding.
 const goal = new THREE.Vector2();
 const aim = (camera) => {
 	if (!TILT.follow) return goal.set(TILT.x, TILT.y);
 	if (ui.riding) return goal.set(0.5, 0.5);
-	const c = ui.hoverPin && !ui.focus && !ui.previewId && CONTENT.find((p) => p.id === ui.hoverPin);
-	if (c) target.set(c.x, c.h / 2, c.z);
-	else city.target(target);
-	target.project(camera);
+	focusPoint().project(camera);
 	return goal.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
 };
-// The circle glides to where it should be rather than jumping, unless motion is reduced.
+// How far the focus is from the camera, along the view.
+const focusDistance = (camera) =>
+	Math.max(0.5, -focusPoint().applyMatrix4(camera.matrixWorldInverse).z);
+// The focus glides to where it should be rather than jumping, unless motion is reduced.
 const GLIDE = 8;
-let then = 0;
-const focusAt = (camera) => {
+let then = 0,
+	focus = 50;
+const glide = (camera) => {
 	const now = performance.now(),
 		k = reduce || !then ? 1 : 1 - Math.exp((-GLIDE * Math.min(now - then, 100)) / 1000);
 	then = now;
-	center.lerp(aim(camera), k);
+	if (TILT.shape === 'Depth') {
+		if (!ui.riding) focus += (focusDistance(camera) - focus) * k;
+	} else center.lerp(aim(camera), k);
 };
 const draw = (scene, camera) => {
 	renderer.getSize(size);
 	if (!size.equals(last)) {
 		last.copy(size);
-		composer.setPixelRatio(renderer.getPixelRatio());
-		composer.setSize(size.x, size.y);
+		const r = renderer.getPixelRatio();
+		pics.forEach((p) => p.setSize(Math.round(size.x * r), Math.round(size.y * r)));
 	}
-	focusAt(camera);
+	glide(camera);
+	// The overview's distance on this screen: there, the blur is the same on any screen.
+	const ref = OVERVIEW.p.distanceTo(OVERVIEW.t);
 	// px is one CSS pixel in the picture's coordinates, so the blur looks the same at any pixel ratio.
-	blurs.forEach((b) => {
-		const u = b.uniforms;
+	blurs.forEach((b, i) => {
+		const u = b.material.uniforms;
+		u.tDiffuse.value = pics[i].texture;
+		u.tDepth.value = pics[0].depthTexture;
 		u.px.value.set(1 / size.x, 1 / size.y);
+		u.mode.value = MODES[TILT.shape] ?? 2;
+		u.logFar.value = Math.log2(camera.far + 1);
+		u.focus.value = focus;
+		u.auto.value = ui.riding ? 1 : 0;
+		u.scale.value = ui.riding ? 1 : ref / focus;
+		u.strength.value = TILT.strength;
+		u.keep.value = TILT.keep;
+		u.maxBlur.value = TILT.max;
 		u.center.value.copy(center);
 		u.aspect.value = size.x / size.y;
-		u.circle.value = TILT.shape === 'Circle' ? 1 : 0;
 		u.size.value = TILT.size;
 		u.fade.value = TILT.fade;
 		u.amount.value = TILT.amount;
 	});
-	render.scene = scene;
-	render.camera = camera;
-	composer.render();
+	renderer.setRenderTarget(pics[0]);
+	renderer.render(scene, camera);
+	blurs.forEach((b, i) => {
+		renderer.setRenderTarget(pics[i + 1]);
+		b.render(renderer);
+	});
+	output.renderToScreen = true;
+	output.render(renderer, null, pics[2]);
 };
 const setTilt = (on) => {
 	TILT.on = on;
-	if (on && !composer) make();
+	if (on && !pics) make();
 	then = 0;
-	if (!on && composer) {
-		composer.dispose();
-		composer = null;
+	if (!on && pics) {
+		pics.forEach((p) => p.dispose());
+		blurs.forEach((b) => {
+			b.material.dispose();
+			b.dispose();
+		});
+		output.dispose();
+		pics = null;
 	}
 	post.city = on ? draw : null;
 };
 
 setTilt(TILT.on);
 
-export { TILT, setTilt };
+export { TILT, MODES, setTilt };

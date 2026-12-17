@@ -5,7 +5,7 @@ import { glowMats } from '../core/materials.js';
 import { darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
 import { EVENING, HL, NIGHT, repaint } from '../app/highlight.js';
-import { TILT, setTilt } from '../app/tiltshift.js';
+import { MODES, TILT, setTilt } from '../app/tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
 // The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
@@ -153,8 +153,8 @@ const GROUPS = [
 			},
 			{
 				id: 'tiltShape',
-				label: 'Sharp area',
-				options: ['Circle', 'Band'],
+				label: 'Blur by',
+				options: Object.keys(MODES).reverse(),
 				get: () => TILT.shape,
 				set: (v) => {
 					TILT.shape = v;
@@ -162,7 +162,7 @@ const GROUPS = [
 			},
 			{
 				id: 'tiltFollow',
-				label: 'Follow view',
+				label: 'Follow view (flat)',
 				options: ['On', 'Off'],
 				get: () => (TILT.follow ? 'On' : 'Off'),
 				set: (v) => {
@@ -170,11 +170,14 @@ const GROUPS = [
 				}
 			},
 			...[
-				['tiltX', 'Center x (not following)', 'x', 0, 1],
-				['tiltY', 'Center y (not following)', 'y', 0, 1],
-				['tiltSize', 'Size', 'size', 0, 0.6],
-				['tiltFade', 'Fade', 'fade', 0.02, 0.8],
-				['tiltAmount', 'Strength (px)', 'amount', 0, 16]
+				['tiltStrength', 'Depth: strength (px)', 'strength', 0, 80],
+				['tiltKeep', 'Depth: kept sharp', 'keep', 0, 0.3],
+				['tiltMax', 'Most blur (px)', 'max', 2, 24],
+				['tiltX', 'Flat: center x (not following)', 'x', 0, 1],
+				['tiltY', 'Flat: center y (not following)', 'y', 0, 1],
+				['tiltSize', 'Flat: size', 'size', 0, 0.6],
+				['tiltFade', 'Flat: fade', 'fade', 0.02, 0.8],
+				['tiltAmount', 'Flat: strength (px)', 'amount', 0, 16]
 			].map(([id, label, key, min, max]) => ({
 				id,
 				label,
