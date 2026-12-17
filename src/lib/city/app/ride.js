@@ -223,12 +223,17 @@ const fits = (x, z, h) => {
 		return Math.abs(dx * c - dz * s) < HL + 0.06 && Math.abs(dx * s + dz * c) < HW + 0.06;
 	});
 };
-// Every place's door faces south onto the next street down; pulling up there offers the way in.
+// A place's door faces south onto the next street down, or east onto the next street across
+// (City Hall); pulling up there offers the way in. along is the street's direction.
 const ROADS_Z = [3.5, 11.85],
+	ROADS_X = [-14.75, -4.0, 3.0, 5.8],
 	LANE = 0.2;
 const curbOf = (id) => {
-	const d = contentGroups.get(id).door;
-	return { x: d.x, z: ROADS_Z.find((z) => z > d.z + 0.3) ?? ROADS_Z[1] };
+	const k = contentGroups.get(id),
+		d = k.door;
+	if (Math.sin(k.ry) > 0.5)
+		return { x: ROADS_X.find((x) => x > d.x + 0.3) ?? ROADS_X[3], z: d.z, along: 'z' };
+	return { x: d.x, z: ROADS_Z.find((z) => z > d.z + 0.3) ?? ROADS_Z[1], along: 'x' };
 };
 const startDrive = (id) =>
 	begin((back) => {
@@ -249,12 +254,17 @@ const startDrive = (id) =>
 			held: true
 		};
 		movers.push(me); // so the bridges wait for this car too
-		const P = {
-			x: curb.x + (east ? -1.6 : 1.6),
-			z: curb.z + (east ? LANE : -LANE),
-			h: east ? 0 : Math.PI,
-			v: 0
-		};
+		// Back down the street from the door, in the right-hand lane, heading toward it: along a
+		// street across the board, east or west; along one up the board, north.
+		const P =
+			curb.along === 'z'
+				? { x: curb.x + LANE, z: curb.z + 1.6, h: Math.PI / 2, v: 0 }
+				: {
+						x: curb.x + (east ? -1.6 : 1.6),
+						z: curb.z + (east ? LANE : -LANE),
+						h: east ? 0 : Math.PI,
+						v: 0
+					};
 		const drive = {
 			kind: 'car',
 			P,
@@ -312,8 +322,9 @@ const startDrive = (id) =>
 				const near =
 					Math.abs(v) < 1.2 &&
 					CONTENT.filter(active).find((c) => {
-						const q = curbOf(c.id);
-						return Math.abs(P.x - q.x) < 0.9 && Math.abs(P.z - q.z) < 0.75;
+						const q = curbOf(c.id),
+							[along, across] = q.along === 'z' ? [P.z - q.z, P.x - q.x] : [P.x - q.x, P.z - q.z];
+						return Math.abs(along) < 0.9 && Math.abs(across) < 0.75;
 					});
 				if ((near && near.id) !== this.door) {
 					this.door = near ? near.id : null;

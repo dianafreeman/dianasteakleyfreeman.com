@@ -23,19 +23,21 @@ How it is put together:
 
 ## Places (src/lib/city/content/places.json)
 
-| id               | Building                                              | Rail label       | What lives there                                          |
-| ---------------- | ----------------------------------------------------- | ---------------- | --------------------------------------------------------- |
-| home             | Chicago two-flat                                      | Home             | About, career chapters, résumé, contact                   |
-| workshop         | Brick loft, painted wall sign                         | Workshop         | Code and experiences                                      |
-| library          | Beaux-Arts, columns, carved name                      | Library          | Research, essays, poetry                                  |
-| hall             | Grand theatre, neon blade sign, marquee               | Theatre          | Talks and presentations                                   |
-| community        | Tan-brick community center, canopy sign, Chicago flag | Community Center | Organizations, causes, resources (cards are placeholders) |
-| gallery / coffee | not built yet (stage "later")                         |                  | Art (Studio), poetry                                      |
+| id               | Building                                               | Rail label       | What lives there                                          |
+| ---------------- | ------------------------------------------------------ | ---------------- | --------------------------------------------------------- |
+| home             | Chicago two-flat                                       | Home             | About, career chapters, résumé, contact                   |
+| workshop         | Brick loft, painted wall sign                          | Workshop         | Code and experiences                                      |
+| services         | City Hall: granite, giant columns, faces east          | City Hall        | Privacy, accessibility, feedback                          |
+| library          | After Harold Washington: red brick, arches, green roof | Library          | Research, essays, poetry                                  |
+| hall             | Grand theatre, neon blade sign, marquee                | Theatre          | Talks and presentations                                   |
+| community        | Tan-brick community center, canopy sign, Chicago flag  | Community Center | Organizations, causes, resources (cards are placeholders) |
+| gallery / coffee | not built yet (stage "later")                          |                  | Art (Studio), poetry                                      |
 
 Rules:
 
 - A building exists only when it has at least one entry. Nothing is shown empty. Placeholders are allowed only where Diana asked for them.
 - The rail label, the in-world sign, and the room title use the same name.
+- `face` (south when not given) is the way the front faces; `w` is the front's width and `d` the depth behind it. City Hall faces east, onto its street rather than the L on Cermak. The door flights, the spotlight, the preview target and the drive ride's stopping place turn with it (`out` and `ry` on the place's parts, buildings/places.js).
 - Each building carries its name in its own architectural way. Only the theatre uses neon.
 
 ## Layout facts
@@ -161,7 +163,7 @@ yarn build-storybook    # static build in storybook-static/
 | City/Buildings   | buildings/kit.js: two-flat, office, loft, etc. | city/scenery.js fills the districts                 |
 | City/Skyscrapers | buildings/skyscrapers.js: `sears`, `hancock`   | city/scenery.js, at the back of downtown            |
 | City/Places      | buildings/places.js: `building`, `theatreSign` | buildings/build.js, buildings/signs.js              |
-| City/Landmarks   | buildings/landmarks.js: `cityHall`, `library`  | nothing yet: new designs to judge                   |
+| City/Landmarks   | buildings/landmarks.js: `cityHall`, `library`  | buildings/places.js builds City Hall and Library    |
 | City/Rooms       | rooms/\*.js through rooms/index.js             | app/experience.js builds one when a door is entered |
 
 The builder modules add nothing to the scene when imported, so Storybook can load them without starting the city. The modules that do build the city (city/scenery.js, city/streetlife.js, buildings/build.js and the like) import them and add what they return to the city's list (core/parts.js). Stories sit next to their builders and render through src/lib/city/dev/stories.js on src/lib/city/dev/ModelStage.svelte, which:
@@ -172,7 +174,7 @@ The builder modules add nothing to the scene when imported, so Storybook can loa
 - stands the model on its floor when its group says it was built on the board (`userData.base`, 0.14);
 - draws only when something changes.
 
-Builders put a building's front to the south (+z). `turned` in core/materials.js turns one about its center afterwards, windows included (the two-flats beside Home face north this way).
+Builders put a building's front to the south (+z). `turned` in core/materials.js turns one about its center afterwards, windows included (the two-flats beside Home face north this way, and City Hall east).
 
 Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit, the skyscrapers and the places keep the city's footprint arguments, and their stories call them at the origin.
 

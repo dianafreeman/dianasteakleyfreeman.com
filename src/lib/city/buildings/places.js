@@ -1,21 +1,37 @@
 import { THREE } from '../core/three.js';
 import { C, V } from '../core/env.js';
-import { PAL, addWindows, ctx, cyl, glowMat, mat, rbox, rgeo, texFor } from '../core/materials.js';
-import { SANS, SERIF, labelTex, pediment, plaque, spaced } from '../core/labels.js';
+import {
+	addWindows,
+	ctx,
+	cyl,
+	glowMat,
+	mat,
+	rbox,
+	rgeo,
+	texFor,
+	turnPoint,
+	turned
+} from '../core/materials.js';
+import { SANS, labelTex, plaque, spaced } from '../core/labels.js';
 import { roofMat, twoflat, waterTower } from '../buildings/kit.js';
+import { cityHall, library } from '../buildings/landmarks.js';
+import { facing } from '../content/places.js';
 
 // The places that can be clicked. building(c) builds one from its entry in content/places.json
-// (kind, footprint, height, color) and returns its parts without adding them to the scene; the
-// city adds them in buildings/build.js. The parts the city moves or reads later: the group g, the
-// door's hinge, the hover ring, the construction lot shown while a place isn't open, the sign,
-// and points for the door, the door light and the label.
-const building = (c) => {
+// (kind, footprint, height, color, which way it faces) and returns its parts without adding them
+// to the scene; the city adds them in buildings/build.js. The parts the city moves or reads later:
+// the group g, the door's hinge, the hover ring, the construction lot shown while a place isn't
+// open, the sign, points for the door, the door light and the label, the turn it faces (ry), and
+// out, which turns an offset from it the same way. Each is built facing south and then turned.
+const facingSouth = (c) => {
 	ctx.ownMats = true;
 	const g = new THREE.Group();
 	g.userData.content = c.id;
 	const { x, z, w, d, h } = c,
 		m = mat(c.color, { tex: texFor(c.color) });
-	let sign = null;
+	let sign = null,
+		top = null, // the label's height, when the builder says
+		front = z + d / 2; // how far out the front the door stands on is
 	if (c.kind === 'twoflat') {
 		twoflat(g, x, z, w, d, h, c.color, false, true, { litP: 1 });
 	} else if (c.kind === 'loft') {
@@ -51,38 +67,7 @@ const building = (c) => {
 			0.95
 		);
 	} else if (c.kind === 'library') {
-		const stone = mat(PAL.lime, { tex: 'stone' });
-		rbox(w, h, d, m, x, 0.14, z, g, 0.06);
-		rbox(w + 0.14, 0.16, d + 0.14, stone, x, 0.14 + h - 0.06, z, g, 0.04);
-		rbox(w * 0.62, 0.38, d * 0.55, stone, x, 0.14 + h + 0.08, z - 0.15, g, 0.04);
-		const fz = z + d / 2;
-		rbox(w - 0.1, 0.1, 1.05, stone, x, 0.14, fz + 0.45, g, 0.02);
-		rbox(w - 0.35, 0.09, 0.85, stone, x, 0.24, fz + 0.38, g, 0.02);
-		[-1.18, -0.72, -0.36, 0.36, 0.72, 1.18].forEach((dx) => {
-			cyl(0.075, 0.085, 1.5, stone, x + dx, 0.33, fz + 0.55, g, 14);
-			rbox(0.2, 0.07, 0.2, stone, x + dx, 1.8, fz + 0.55, g, 0.01);
-		});
-		rbox(w - 0.15, 0.28, 0.72, stone, x, 1.86, fz + 0.32, g, 0.02);
-		pediment(g, x, 2.14, fz + 0.32, w - 0.15, 0.7, 0.42, stone);
-		addWindows(x, z, w, d, 0.14, h, {
-			sx: 0.2,
-			sy: 0.6,
-			gx: 0.48,
-			gy: 0.9,
-			skipFront: true,
-			skipAt: 0,
-			skipH: 3,
-			litP: 0.8
-		});
-		const tex = labelTex(900, 120, (g2, W, H) => {
-			g2.fillStyle = '#e4dac8';
-			g2.fillRect(0, 0, W, H);
-			g2.fillStyle = '#4e463d';
-			g2.font = `600 80px ${SERIF}`;
-			g2.textBaseline = 'middle';
-			spaced(g2, 'LIBRARY', W / 2, H / 2 + 4, 22);
-		});
-		sign = plaque(g, tex, w - 0.6, ((w - 0.6) * 120) / 900, x, 2.0, fz + 0.685, 1.0);
+		({ sign, top, front } = library(g, x, z, { w, d, h, door: true }));
 	} else if (c.kind === 'theater') {
 		rbox(w, h, d, m, x, 0.14, z, g, 0.07);
 		const fz = z + d / 2,
@@ -186,53 +171,16 @@ const building = (c) => {
 		g.add(flag);
 		g.userData.flag = flag;
 	} else if (c.kind === 'services') {
-		// A plain corner storefront, no bigger than the two-flats beside it.
-		rbox(w, h, d, m, x, 0.14, z, g, 0.06);
-		rbox(w + 0.12, 0.16, d + 0.12, mat(PAL.trim, { tex: 'stone' }), x, 0.14 + h - 0.08, z, g, 0.04);
-		rbox(w - 0.04, 0.03, d - 0.04, roofMat(), x, 0.14 + h + 0.1, z, g, 0.01);
-		addWindows(x, z, w, d, 0.14, h, {
-			sx: 0.3,
-			sy: 0.4,
-			gx: 0.5,
-			gy: 0.75,
-			skipFront: true,
-			skipW: w,
-			skipH: h,
-			litP: 0.7,
-			top: 0.35
-		});
-		const fz = z + d / 2;
-		[-0.57, 0.57].forEach((dx) => {
-			const sw = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.62, 0.02), glowMat('#ffe2b4', 0.2));
-			sw.position.set(x + dx, 0.62, fz + 0.012);
-			g.add(sw);
-		});
-		[
-			[-0.3, 1.86],
-			[0.3, 1.86]
-		].forEach(([dx, wy]) => {
-			const uw = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.02), glowMat('#ffd9a0', 0.18));
-			uw.position.set(x + dx * 1.6, wy, fz + 0.012);
-			g.add(uw);
-		});
-		const tex = labelTex(760, 120, (g2, W, H) => {
-			g2.fillStyle = '#1f3550';
-			g2.fillRect(0, 0, W, H);
-			g2.fillStyle = '#ffffff';
-			g2.font = `700 60px ${SANS}`;
-			g2.textBaseline = 'middle';
-			spaced(g2, 'CITY HALL · 311', W / 2, H / 2 + 3, 3);
-		});
-		sign = plaque(g, tex, w - 0.12, ((w - 0.12) * 120) / 760, x, 1.32, fz + 0.03, 1.05);
+		({ sign, top, front } = cityHall(g, x, z, { w, d, h, door: true }));
 	}
 	const doorX =
 		c.kind === 'gallery' || c.kind === 'coffee'
 			? x - w / 2 + 0.3
 			: x - (c.kind === 'twoflat' ? w * 0.25 : 0);
-	const doorZ = z + d / 2 + (c.kind === 'twoflat' ? 0.02 : 0.02);
-	const doorY = c.kind === 'twoflat' ? 0.6 : c.kind === 'library' ? 0.33 : 0.14;
+	const doorZ = front + 0.02;
+	const doorY = c.kind === 'twoflat' ? 0.6 : c.kind === 'services' ? 0.24 : 0.14;
 	const DOORC = {
-		services: '#1f3550',
+		services: '#4a3b2a',
 		home: '#2f4a5a',
 		workshop: '#2b3a55',
 		library: '#5a3a26',
@@ -275,22 +223,12 @@ const building = (c) => {
 		g.add(transom);
 	}
 	rbox(0.44, 0.03, 0.05, stoneM, doorX, doorY + 0.735, doorZ + 0.03, g, 0.01);
-	if (c.kind !== 'twoflat' && c.kind !== 'library') {
+	if (c.kind !== 'twoflat' && c.kind !== 'services') {
 		rbox(0.8, 0.07, 0.32, stoneM, doorX, 0.14, doorZ + 0.17, g, 0.02);
 		rbox(0.66, 0.06, 0.2, stoneM, doorX, 0.21, doorZ + 0.1, g, 0.02);
 	}
-	if (c.kind === 'loft' || c.kind === 'library')
-		rbox(
-			0.86,
-			0.06,
-			0.42,
-			mat(c.kind === 'loft' ? '#2f3346' : '#7b6f6a'),
-			doorX,
-			doorY + 1.08,
-			doorZ + 0.2,
-			g,
-			0.02
-		);
+	if (c.kind === 'loft')
+		rbox(0.86, 0.06, 0.42, mat('#2f3346'), doorX, doorY + 1.08, doorZ + 0.2, g, 0.02);
 	[-0.42, 0.42].forEach((dx) => {
 		rbox(0.04, 0.04, 0.1, mat('#2f3346'), doorX + dx, doorY + 0.62, doorZ + 0.05, g, 0.01);
 		const sc = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), glowMat('#ffd79a', 1.4));
@@ -359,20 +297,28 @@ const building = (c) => {
 		lot,
 		sign,
 		door: V(doorX, doorY + 0.4, doorZ),
-		top: V(
-			x,
-			0.14 +
-				h +
-				(c.kind === 'loft'
-					? 1.6
-					: c.kind === 'library'
-						? 0.7
-						: c.kind === 'community'
-							? 1.5
-							: 0.45),
-			z
-		)
+		top: V(x, top ?? 0.14 + h + (c.kind === 'loft' ? 1.6 : c.kind === 'community' ? 1.5 : 0.45), z)
 	};
+};
+const building = (c) => {
+	const ry = facing(c),
+		k = turned(
+			c.x,
+			c.z,
+			ry,
+			(k) => [k.g, k.lot],
+			() => facingSouth(c)
+		);
+	[k.door, k.doorLightAt, k.top].forEach((p) => turnPoint(p, c.x, c.z, ry));
+	k.ry = ry;
+	// An offset from the place given as if it faced south (+z out of its front), turned with it.
+	// Facing east or west, the side it leans to is chosen so it stays south, where the camera looks
+	// from.
+	k.out = (v) => {
+		const o = turnPoint(v.clone(), 0, 0, ry);
+		return o.z < 0 && v.x ? turnPoint(V(-v.x, v.y, v.z), 0, 0, ry) : o;
+	};
+	return k;
 };
 
 // The theatre's blade sign: neon letters stacked down both faces, ringed with bulbs, at the

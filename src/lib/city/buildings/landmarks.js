@@ -6,8 +6,9 @@ import { SERIF, labelTex, pediment, plaque, spaced } from '../core/labels.js';
 // Building on LaSalle, with its giant columns) and the Library (after the Harold Washington
 // Library: deep red brick on a granite base, tall arched windows, and a steep green roof with
 // pediments and owls). Each builds into g at a footprint centered on (x, z), front to the south
-// (+z), standing on the board at y = 0.14, like the rest of the kit. The door itself is left to
-// buildings/places.js, which puts it in the middle of the front.
+// (+z), standing on the board at y = 0.14, like the rest of the kit. With o.door, the middle of
+// the front is left for a working door (buildings/places.js adds it there); without, an arched
+// entrance shows where it goes.
 
 const Y0 = 0.14;
 const shadows = (m) => {
@@ -135,7 +136,9 @@ const cityHall = (g, x, z, o = {}) => {
 	rbox(w + 0.26, 0.07, d + 0.26, stone, x, Y0 + h - 0.04, z, g, 0.02);
 	// Three arched entrances and the steps up to them.
 	const door = { glass: glowMat('#ffd9a0', 0.22), frame: granite, frameW: 0.035, key: col };
-	[-0.6, 0, 0.6].forEach((u) => arch(g, x + u, Y0 + 0.1, pz + 0.005, 0, 0.36, 0.72, door));
+	(o.door ? [-0.6, 0.6] : [-0.6, 0, 0.6]).forEach((u) =>
+		arch(g, x + u, Y0 + 0.1, pz + 0.005, 0, 0.36, 0.72, door)
+	);
 	rbox(1.8, 0.05, 0.38, granite, x, Y0, pz + 0.19, g, 0.01);
 	rbox(1.6, 0.05, 0.22, granite, x, Y0 + 0.05, pz + 0.11, g, 0.01);
 	const sign = plaque(
@@ -217,12 +220,13 @@ const library = (g, x, z, o = {}) => {
 		}
 	});
 	// The way in, an arch in the granite base.
-	arch(g, x, Y0 + 0.08, fz + 0.035, 0, 0.46, 0.8, {
-		glass,
-		frame: stone,
-		frameW: 0.035,
-		key: stone
-	});
+	if (!o.door)
+		arch(g, x, Y0 + 0.08, fz + 0.035, 0, 0.46, 0.8, {
+			glass,
+			frame: stone,
+			frameW: 0.035,
+			key: stone
+		});
 	// The cornice, with the name on its front.
 	rbox(w + 0.16, 0.22, d + 0.16, stone, x, Y0 + h - 0.22, z, g, 0.03);
 	rbox(w + 0.32, 0.07, d + 0.32, stone, x, Y0 + h, z, g, 0.02);
@@ -274,7 +278,7 @@ const library = (g, x, z, o = {}) => {
 			1.3
 		)
 	);
-	return { sign, top: eave + rh + 0.3 };
+	return { sign, top: eave + rh + 0.3, front: fz + 0.03 };
 };
 
 export { cityHall, library, arch, owl };

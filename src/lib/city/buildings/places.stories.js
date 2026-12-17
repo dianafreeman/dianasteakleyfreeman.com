@@ -3,13 +3,14 @@ import { stage, color } from '$lib/city/dev/stories.js';
 import { building, theatreSign } from './places.js';
 
 // The places that can be clicked, built from their entries in content/places.json. A story's
-// color replaces the entry's; the rest (kind, size) is the entry's own. The Theatre carries its
+// color replaces the entry's; the rest (kind, size) is the entry's own. Each faces the viewer,
+// whichever way it faces in the city. The Theatre carries its
 // blade sign. The Studio and Coffee shop aren't open yet: the city shows a fenced lot there.
 
 const place =
 	(id) =>
 	({ signColor, ...o }) => {
-		const c = { ...CONTENT.find((q) => q.id === id), x: 0, z: 0, ...o },
+		const c = { ...CONTENT.find((q) => q.id === id), x: 0, z: 0, face: 'south', ...o },
 			k = building(c);
 		k.g.remove(k.ring);
 		if (c.kind === 'theater') k.g.add(theatreSign(c, { color: signColor }).g);

@@ -4,6 +4,7 @@ import { parts } from '../core/parts.js';
 import { PAL, mat, rbox, turned } from '../core/materials.js';
 import { pads } from '../city/terrain.js';
 import { occupied } from '../city/lots.js';
+import { CONTENT } from '../content/places.js';
 import { fronts, loft, loftCols, office, officeCols, tower, twoflat } from '../buildings/kit.js';
 import { lampMat, streetLamp, tree } from '../city/street.js';
 import { hancock, sears } from '../buildings/skyscrapers.js';
@@ -132,18 +133,20 @@ const grounds = (p, keepOut = []) => {
 	);
 	[cx - 1.6, cx, cx + 1.6].forEach((x) => clear(x, p.z0 + 0.55) && plantTree(x, p.z0 + 0.55, 0.75));
 };
-// Library grounds: the whole block is lawn, with a path from the steps to the street.
+// Library grounds: the whole block is lawn, with a path from the door's step to the street.
 pads
 	.filter((p) => p.kind === 'campus')
 	.forEach((p) => {
+		const lib = CONTENT.find((c) => c.kind === 'library'),
+			from = lib.z + lib.d / 2 + 0.3;
 		rbox(
 			1.0,
 			0.02,
-			1.6,
+			p.z1 - from,
 			mat('#d8cfc4', { tex: 'paving' }),
-			(p.x0 + p.x1) / 2,
+			lib.x,
 			0.14,
-			p.z1 - 0.8,
+			(from + p.z1) / 2,
 			scenery,
 			0.02
 		);

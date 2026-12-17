@@ -29,7 +29,8 @@ CONTENT.forEach((c) => {
 		0.65,
 		1.4
 	);
-	spot.position.set(c.x + 2.2, 6.5, c.z + 4.5);
+	const off = k.out(V(2.2, 0, 4.5)); // up and out in front of the place, wherever it faces
+	spot.position.set(c.x + off.x, 6.5, c.z + off.z);
 	spot.target.position.set(c.x, 0.8, c.z);
 	spot.userData = { base: spot.intensity, color: spot.color.clone() }; // its resting light
 	k.spot = spot; // brightened when the place is highlighted (app/highlight.js)

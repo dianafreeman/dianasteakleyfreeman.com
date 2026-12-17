@@ -118,19 +118,20 @@ addEventListener(
 	},
 	true
 );
-// Services and the Library sit behind the L on Cermak, so their views look down over the track.
-// Home, across the river and back from the street on its lawn, needs less height.
+// The Library sits behind the L on Cermak, so its view looks down over the track. City Hall faces
+// east onto its street, so its view comes from that side. Home, across the river and back from
+// the street on its lawn, needs less height.
 const PV = {
 	workshop: [0.35, 1.0, 1, 12.5],
 	library: [0.5, 0.8, 1, 11],
 	home: [0.45, 0.8, 1, 11],
-	services: [0.35, 1.5, 1, 11],
+	services: [1, 0.9, 0.6, 11],
 	community: [0.45, 0.38, 1, 10.5],
 	hall: [0.5, 0.36, 1, 13]
 };
 const previewPose = (c) => {
 	const [dx, dy, dz, dist] = PV[c.id] || [0.5, 0.42, 1, 12.5],
-		t = V(c.x + 0.3, 1.4, c.z + 0.6),
+		t = V(c.x, 1.4, c.z).add(contentGroups.get(c.id).out(V(0.3, 0, 0.6))),
 		dir = V(dx, dy, dz).normalize();
 	return { p: t.clone().add(dir.multiplyScalar(innerWidth < 760 ? dist * 1.2 : dist)), t };
 };
@@ -395,10 +396,12 @@ const enter = (id) => {
 	camera.near = 0.15;
 	camera.updateProjectionMatrix();
 	const target = k.door.clone().add(V(0, 0.15, 0));
-	const pos = k.door.clone().add(V(0.9, 1.1, 3.6));
+	const pos = k.door.clone().add(k.out(V(0.9, 1.1, 3.6)));
 	city.fly(pos, target, 2000, () => {
 		st.openDoor = { k, start: performance.now() };
-		city.fly(k.door.clone().add(V(0.1, 0.25, 0.9)), target, reduce ? 0 : 1100, () => goInside(id));
+		city.fly(k.door.clone().add(k.out(V(0.1, 0.25, 0.9))), target, reduce ? 0 : 1100, () =>
+			goInside(id)
+		);
 	});
 };
 const closeCard = () => {
@@ -508,7 +511,7 @@ const leaveRoom = () => {
 			st.openDoor = null;
 			k.hinge.rotation.y = 0;
 			doorLight.intensity = 0;
-			city.set(k.door.clone().add(V(0.9, 1.1, 3.6)), k.door.clone().add(V(0, 0.15, 0)));
+			city.set(k.door.clone().add(k.out(V(0.9, 1.1, 3.6))), k.door.clone().add(V(0, 0.15, 0)));
 			veil(false);
 			city.fly(st.saved.p, st.saved.t, 1700, () => {
 				city.enabled = true;
