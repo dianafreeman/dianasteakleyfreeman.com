@@ -1,6 +1,6 @@
 /** @type { import('@storybook/sveltekit').StorybookConfig } */
 const config = {
-	stories: ['../src/**/*.mdx', '../src/**/*.stories.@(js|ts)'],
+	stories: ['../stories/**/*.mdx', '../stories/**/*.stories.@(js|ts)'],
 	addons: [
 		'@storybook/addon-links',
 		'@storybook/addon-essentials',
