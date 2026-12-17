@@ -161,15 +161,6 @@ const GROUPS = [
 				}
 			},
 			{
-				id: 'tiltMouse',
-				label: 'Follow the mouse',
-				options: ['On', 'Off'],
-				get: () => (TILT.mouse ? 'On' : 'Off'),
-				set: (v) => {
-					TILT.mouse = v === 'On';
-				}
-			},
-			{
 				id: 'tiltFollow',
 				label: 'Follow view',
 				options: ['On', 'Off'],
@@ -182,7 +173,6 @@ const GROUPS = [
 				['tiltX', 'Center x (not following)', 'x', 0, 1],
 				['tiltY', 'Center y (not following)', 'y', 0, 1],
 				['tiltSize', 'Size', 'size', 0, 0.6],
-				['tiltMouseSize', 'Size around the mouse', 'mouseSize', 0, 0.6],
 				['tiltFade', 'Fade', 'fade', 0.02, 0.8],
 				['tiltAmount', 'Strength (px)', 'amount', 0, 16]
 			].map(([id, label, key, min, max]) => ({

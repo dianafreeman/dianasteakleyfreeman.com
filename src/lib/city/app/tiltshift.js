@@ -3,29 +3,25 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { reduce } from '../core/env.js';
 import { post, renderer } from '../core/renderer.js';
 import { city } from './experience.js';
 import { ui } from './state.svelte.js';
 
 // The tilt-shift blur that gives the city its miniature look: part of the screen stays sharp, and
 // the city blurs more and more away from it, as a close-up photograph of a model does. The sharp
-// part is a circle (or, in the dev panel, a band across the screen). While a mouse moves over the
-// city, a smaller circle follows the mouse; otherwise (on touch screens, from the rail or the
-// keyboard, or once the mouse leaves the city) it is centered on the camera's target, what
-// previews, clicks and hops bring into view. The circle glides between the two. The city (not a room) is drawn into an off-screen picture with 4x
+// part is a circle (or, in the dev panel, a band across the screen), and it follows the camera's
+// target (what previews, clicks and hops bring into view, and dragging moves), so what is being
+// looked at stays sharp. The city (not a room) is drawn into an off-screen picture with 4x
 // anti-aliasing, blurred across and then down, and shown with the renderer's own tone mapping and
 // color space, so the look otherwise matches. The dev panel's Look section tunes it and can turn
 // it off; off, nothing here runs.
 const TILT = {
 	on: true,
 	shape: 'Circle', // or 'Band'
-	follow: true, // centered on the mouse or the camera's target, wherever it is on screen
-	mouse: true, // a mouse over the city moves the sharp part
+	follow: true, // centered on the camera's target, wherever it is on screen
 	x: 0.5, // the center when not following, as shares of the screen from the bottom left
 	y: 0.5,
 	size: 0.35, // the circle's radius or the band's half-height, as a share of the screen's height
-	mouseSize: 0.15, // the same, while it follows the mouse
 	fade: 0.3, // how far past that the blur takes to reach full strength
 	amount: 5 // the full blur, in CSS pixels
 };
@@ -85,50 +81,14 @@ const make = () => {
 	[render, ...blurs, new OutputPass()].forEach((p) => composer.addPass(p));
 	last.set(0, 0);
 };
-// Where the mouse is over the city, in the picture's coordinates (0 to 1 from the bottom left),
-// or null when it isn't: over the rail or a page, gone from the window, or after a key press.
-let mouse = null;
-const canvasRect = { left: 0, top: 0, width: 1, height: 1 };
-const overCity = (e) => e.target === renderer.domElement || e.target.closest?.('.sign');
-document.addEventListener(
-	'pointermove',
-	(e) => {
-		if (e.pointerType !== 'mouse') return;
-		mouse = overCity(e)
-			? [
-					(e.clientX - canvasRect.left) / canvasRect.width,
-					1 - (e.clientY - canvasRect.top) / canvasRect.height
-				]
-			: null;
-	},
-	{ passive: true }
-);
-document.addEventListener('mouseleave', () => (mouse = null));
-addEventListener('keydown', () => (mouse = null), true);
-
-// Where the sharp part should be, in the picture's coordinates. Following, it is the mouse, or the
-// camera's target as drawn, which already allows for the rail's view offset; while riding the
-// camera has no target, so it is the screen's center.
-const goal = new THREE.Vector2();
-const aim = (camera) => {
-	if (!TILT.follow) return goal.set(TILT.x, TILT.y);
-	if (TILT.mouse && mouse) return goal.set(...mouse);
-	if (ui.riding) return goal.set(0.5, 0.5);
-	city.target(target).project(camera);
-	return goal.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
-};
-// The circle glides to its goal and grows or shrinks to its size, rather than jumping, unless
-// motion is reduced.
-const GLIDE = 10;
-let radius = TILT.size,
-	then = 0;
+// Where the sharp part is centered, in the picture's coordinates (0 to 1 from the bottom left).
+// Following, it is the camera's target as drawn, which already allows for the rail's view
+// offset; while riding the camera has no target, so it is the screen's center.
 const focusAt = (camera) => {
-	const now = performance.now(),
-		k = reduce || !then ? 1 : 1 - Math.exp((-GLIDE * Math.min(now - then, 100)) / 1000);
-	then = now;
-	aim(camera);
-	center.lerp(goal, k);
-	radius += ((TILT.follow && TILT.mouse && mouse ? TILT.mouseSize : TILT.size) - radius) * k;
+	if (!TILT.follow) return center.set(TILT.x, TILT.y);
+	if (ui.riding) return center.set(0.5, 0.5);
+	city.target(target).project(camera);
+	return center.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
 };
 const draw = (scene, camera) => {
 	renderer.getSize(size);
@@ -136,7 +96,6 @@ const draw = (scene, camera) => {
 		last.copy(size);
 		composer.setPixelRatio(renderer.getPixelRatio());
 		composer.setSize(size.x, size.y);
-		Object.assign(canvasRect, renderer.domElement.getBoundingClientRect().toJSON());
 	}
 	focusAt(camera);
 	// px is one CSS pixel in the picture's coordinates, so the blur looks the same at any pixel ratio.
@@ -146,7 +105,7 @@ const draw = (scene, camera) => {
 		u.center.value.copy(center);
 		u.aspect.value = size.x / size.y;
 		u.circle.value = TILT.shape === 'Circle' ? 1 : 0;
-		u.size.value = radius;
+		u.size.value = TILT.size;
 		u.fade.value = TILT.fade;
 		u.amount.value = TILT.amount;
 	});
@@ -157,7 +116,6 @@ const draw = (scene, camera) => {
 const setTilt = (on) => {
 	TILT.on = on;
 	if (on && !composer) make();
-	then = 0;
 	if (!on && composer) {
 		composer.dispose();
 		composer = null;
