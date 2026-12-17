@@ -73,6 +73,13 @@ const rig = (camera, dom, settings = {}) => {
 		get flying() {
 			return !!flight;
 		},
+		// The current flight, if any: when it started (so a new one can be told from the last) and
+		// how far along it is, eased as the camera moves (0 to 1).
+		get flight() {
+			if (!flight) return null;
+			const k = Math.min(1, (performance.now() - flight.start) / flight.dur);
+			return { start: flight.start, along: ease(k) };
+		},
 		stop() {
 			flight = null;
 		},

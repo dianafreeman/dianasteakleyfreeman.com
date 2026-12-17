@@ -153,22 +153,35 @@ const focusPoint = () => {
 		c = id && CONTENT.find((p) => p.id === id);
 	return c ? target.set(c.x, c.h / 2, c.z) : city.target(target);
 };
-// The focus point glides through the city to where it should be rather than jumping, unless
-// motion is reduced. How far it is and where it is on screen are measured from the camera every
-// frame, so a moving camera never leaves the focus behind: only a change of what is in focus
-// glides. The flat blur's sharp part is centered on it as drawn (in the picture's coordinates, 0
+// The focus point moves through the city to where it should be rather than jumping. While the
+// camera flies, it moves with the flight, from where it was when the flight set off to its new
+// place, eased the same way, so the two arrive together; otherwise it glides (at once with reduced
+// motion). How far it is and where it is on screen are measured from the camera every frame, so a
+// moving camera never leaves the focus behind. The flat blur's sharp part is centered on it as drawn (in the picture's coordinates, 0
 // to 1 from the bottom left, which already allows for the rail's view offset), or on the screen's
 // center while riding.
 const GLIDE = 8;
 const at = new THREE.Vector3(),
+	from = new THREE.Vector3(),
 	v = new THREE.Vector3();
 let then = 0,
-	focus = 50;
+	focus = 50,
+	flightStart = null;
 const glide = (camera) => {
 	const now = performance.now(),
 		k = reduce || !then ? 1 : 1 - Math.exp((-GLIDE * Math.min(now - then, 100)) / 1000);
 	then = now;
-	at.lerp(focusPoint(), k);
+	const fl = city.flight;
+	if (fl) {
+		if (fl.start !== flightStart) {
+			flightStart = fl.start;
+			from.copy(at);
+		}
+		at.lerpVectors(from, focusPoint(), fl.along);
+	} else {
+		flightStart = null;
+		at.lerp(focusPoint(), k);
+	}
 	camera.updateMatrixWorld();
 	focus = Math.max(0.5, -v.copy(at).applyMatrix4(camera.matrixWorldInverse).z);
 	if (!TILT.follow) center.set(TILT.x, TILT.y);
