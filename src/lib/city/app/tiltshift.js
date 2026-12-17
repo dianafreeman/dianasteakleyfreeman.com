@@ -147,30 +147,30 @@ const focusPoint = () => {
 		c = id && CONTENT.find((p) => p.id === id);
 	return c ? target.set(c.x, c.h / 2, c.z) : city.target(target);
 };
-// Where the flat blur's sharp part is centered, in the picture's coordinates (0 to 1 from the
-// bottom left): the focus as drawn, which already allows for the rail's view offset, or the
-// screen's center while riding.
-const goal = new THREE.Vector2();
-const aim = (camera) => {
-	if (!TILT.follow) return goal.set(TILT.x, TILT.y);
-	if (ui.riding) return goal.set(0.5, 0.5);
-	focusPoint().project(camera);
-	return goal.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
-};
-// How far the focus is from the camera, along the view.
-const focusDistance = (camera) =>
-	Math.max(0.5, -focusPoint().applyMatrix4(camera.matrixWorldInverse).z);
-// The focus glides to where it should be rather than jumping, unless motion is reduced.
+// The focus point glides through the city to where it should be rather than jumping, unless
+// motion is reduced. How far it is and where it is on screen are measured from the camera every
+// frame, so a moving camera never leaves the focus behind: only a change of what is in focus
+// glides. The flat blur's sharp part is centered on it as drawn (in the picture's coordinates, 0
+// to 1 from the bottom left, which already allows for the rail's view offset), or on the screen's
+// center while riding.
 const GLIDE = 8;
+const at = new THREE.Vector3(),
+	v = new THREE.Vector3();
 let then = 0,
 	focus = 50;
 const glide = (camera) => {
 	const now = performance.now(),
 		k = reduce || !then ? 1 : 1 - Math.exp((-GLIDE * Math.min(now - then, 100)) / 1000);
 	then = now;
-	if (TILT.shape === 'Depth') {
-		if (!ui.riding) focus += (focusDistance(camera) - focus) * k;
-	} else center.lerp(aim(camera), k);
+	at.lerp(focusPoint(), k);
+	camera.updateMatrixWorld();
+	focus = Math.max(0.5, -v.copy(at).applyMatrix4(camera.matrixWorldInverse).z);
+	if (!TILT.follow) center.set(TILT.x, TILT.y);
+	else if (ui.riding) center.set(0.5, 0.5);
+	else {
+		v.copy(at).project(camera);
+		center.set(v.x / 2 + 0.5, v.y / 2 + 0.5);
+	}
 };
 const draw = (scene, camera) => {
 	renderer.getSize(size);
