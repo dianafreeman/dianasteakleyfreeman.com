@@ -12,9 +12,9 @@ import { ui } from './state.svelte.js';
 // the further something is in front of or behind it, the blurrier, by the depth each pixel was
 // drawn at. As with a real lens, the closer the camera, the shallower the focus: zooming in blurs
 // more, zooming out less. At the overview the look is the same on any screen. The focus is the
-// camera's target (what previews, clicks and hops bring into view, and dragging moves), or the
-// building being pointed at; it glides between them. While riding, it is whatever is in the
-// middle of the screen. The dev panel's Look section tunes it and can turn it off, or swap it for
+// place being looked at or entered (from a preview, click or hop), or the building being pointed
+// at, or else the camera's target (what dragging moves); it glides between them. While riding, it
+// is whatever is in the middle of the screen. The dev panel's Look section tunes it and can turn it off, or swap it for
 // the earlier flat blur around a circle or band on the screen.
 //
 // The city (not a room) is drawn into an off-screen picture with 4x anti-aliasing, keeping its
@@ -139,10 +139,12 @@ const make = () => {
 	output = new OutputPass();
 	last.set(0, 0);
 };
-// What is in focus: the building being pointed at (unless one is already in view), or else the
-// camera's target.
+// What is in focus: the place being entered or looked at, from the moment it is chosen (so it is
+// sharp while the camera flies to it, not only once it arrives); else the building being pointed
+// at; else the camera's target.
 const focusPoint = () => {
-	const c = ui.hoverPin && !ui.focus && !ui.previewId && CONTENT.find((p) => p.id === ui.hoverPin);
+	const id = ui.focus || ui.previewId || ui.hoverPin,
+		c = id && CONTENT.find((p) => p.id === id);
 	return c ? target.set(c.x, c.h / 2, c.z) : city.target(target);
 };
 // Where the flat blur's sharp part is centered, in the picture's coordinates (0 to 1 from the
