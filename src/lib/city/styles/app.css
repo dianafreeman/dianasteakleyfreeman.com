@@ -2100,15 +2100,13 @@ body[data-mode='room'] #labels {
 	}
 }
 /* Arrow pad (ui/HopPad.svelte): hop between places while one is focused, laid out like a TV remote
-   (OK in the middle, Back underneath). Sits under the scene, right of the rail. While driving it
-   drives the car, centred. */
+   (OK in the middle, Back underneath). Sits in the bottom-right corner (above the card sheet on
+   phones). While driving it drives the car. */
 .hop {
-	--rail: clamp(250px, 26vw, 360px);
 	position: fixed;
 	z-index: 4;
-	bottom: 26px;
-	left: calc(var(--rail) + (100vw - var(--rail)) / 2);
-	transform: translateX(-50%);
+	right: 24px;
+	bottom: calc(24px + env(safe-area-inset-bottom));
 	display: grid;
 	grid-template-columns: repeat(3, 44px);
 	grid-template-areas: '. up .' 'left mid right' '. down .' 'back back back' 'hint hint hint';
@@ -2197,8 +2195,6 @@ body[data-mode='room'] #labels {
 	height: 16px;
 }
 .hop.driving {
-	left: 50%;
-	bottom: calc(26px + env(safe-area-inset-bottom));
 	touch-action: none;
 	user-select: none;
 	-webkit-user-select: none;
@@ -2224,7 +2220,7 @@ body[data-mode='room'] #labels {
 }
 @media (max-width: 760px) {
 	.hop {
-		left: 50%;
+		right: 12px;
 		bottom: calc(var(--sheet, 300px) + 8px);
 		grid-template-columns: repeat(3, 40px);
 		gap: 5px;
@@ -2237,7 +2233,7 @@ body[data-mode='room'] #labels {
 		display: none;
 	}
 	.hop.driving {
-		left: 50%;
+		right: 18px;
 		bottom: calc(18px + env(safe-area-inset-bottom));
 		grid-template-columns: repeat(3, 56px);
 	}
@@ -2495,9 +2491,6 @@ body.riding #labels {
 .ride-stop.slim .rs-name,
 .ride-stop.slim .r-link {
 	display: none;
-}
-body.has-pedals .ride-stop {
-	bottom: calc(230px + env(safe-area-inset-bottom));
 }
 .ride-stop .enter:focus-visible {
 	outline: 2px solid rgba(255, 255, 255, 0.85);
