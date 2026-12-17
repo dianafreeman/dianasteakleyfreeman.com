@@ -1,13 +1,9 @@
-import places from './places.json';
-import districts from './districts.json';
+import { DISTRICTS, active, allPlaces } from '$lib/content';
 
-const CONTENT = places;
-const DISTRICTS = districts;
-
-// Places open in stages; the ones not open yet stay dark and unlisted.
-const STAGE = 'launch';
-const ORDER = { launch: 0, talks: 1, later: 2 };
-const active = (c) => ORDER[c.stage] <= ORDER[STAGE];
+// The places as the city builds them: every place in places.json (src/lib/content reads and
+// checks it), open or not, in the file's order. The rail lists the open ones in district order
+// (places() in the content layer).
+const CONTENT = allPlaces();
 
 // Which way a place's front faces (face in places.json, south when not given), as a turn about
 // its center: its w is the width of its front and d its depth, so facing east or west they lie

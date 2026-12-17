@@ -1,12 +1,11 @@
 <script>
-  import { page } from "$app/stores";
-	import ErrorView from "$lib/components/ErrorView.svelte";
+	import { page } from '$app/state';
+	import Lost from '$lib/components/Lost.svelte';
+	import { S } from '$lib/city/core/copy.js';
 </script>
 
 <svelte:head>
-  <title>Error {$page.status}</title>
+	<title>{S.lost.title} · {S.identity.name}</title>
 </svelte:head>
 
-<section class="h-full">
-  <ErrorView code={$page.status} message={$page.error.message}></ErrorView>
-</section>
+<Lost status={page.status} />

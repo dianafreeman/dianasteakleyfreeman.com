@@ -1,0 +1,108 @@
+[
+	{
+		"id": "about",
+		"label": "About",
+		"verb": "Read about me",
+		"place": "home",
+		"top": true,
+		"schema": "Person"
+	},
+	{
+		"id": "chapter",
+		"path": "career",
+		"label": "Career chapter",
+		"verb": "Read the chapter",
+		"place": "home",
+		"name": "Career",
+		"summary": "Where I have worked, chapter by chapter."
+	},
+	{
+		"id": "resume",
+		"label": "Résumé",
+		"verb": "Read my résumé",
+		"place": "home",
+		"top": true
+	},
+	{
+		"id": "contact",
+		"label": "Contact",
+		"verb": "Write to me",
+		"place": "home",
+		"top": true
+	},
+	{
+		"id": "page",
+		"label": "Site page",
+		"verb": "Go to Window {n}",
+		"place": "services",
+		"top": true
+	},
+	{
+		"id": "case-study",
+		"path": "projects",
+		"label": "Case study",
+		"verb": "Read the case study",
+		"place": "workshop",
+		"name": "Projects",
+		"summary": "Code and experiences: systems I have designed and built.",
+		"schema": "Article"
+	},
+	{
+		"id": "research",
+		"path": "research",
+		"label": "Research",
+		"verb": "Read the article",
+		"place": "library",
+		"name": "Research",
+		"summary": "Published research: journal articles and book chapters.",
+		"schema": "ScholarlyArticle"
+	},
+	{
+		"id": "essay",
+		"path": "essays",
+		"label": "Essay",
+		"verb": "Read the essay",
+		"place": "library",
+		"name": "Essays",
+		"summary": "Essays on technology, mental health and the people on both sides of the screen.",
+		"schema": "Article"
+	},
+	{
+		"id": "poem",
+		"path": "poems",
+		"label": "Poem",
+		"verb": "Watch the poem",
+		"place": "library",
+		"name": "Poems",
+		"summary": "Video poems.",
+		"schema": "VideoObject"
+	},
+	{
+		"id": "talk",
+		"path": "talks",
+		"label": "Talk",
+		"verb": "Watch the talk",
+		"place": "hall",
+		"name": "Talks",
+		"summary": "Talks and presentations.",
+		"schema": "VideoObject"
+	},
+	{
+		"id": "resource",
+		"path": "resources",
+		"label": "Resource",
+		"verb": "Open the resource",
+		"place": "community",
+		"name": "Resources",
+		"summary": "Organizations, causes and resources I care about."
+	},
+	{
+		"id": "art",
+		"path": "art",
+		"label": "Art",
+		"verb": "See the work",
+		"place": "gallery",
+		"name": "Art",
+		"summary": "Art and graphics."
+	}
+]

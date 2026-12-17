@@ -1,27 +1,41 @@
 <script>
-  import { page } from "$app/stores";
-  import S from "$content/strings.json";
+	import { page } from '$app/state';
+	import { S, say } from '$lib/city/core/copy.js';
 
-  // see @url https://ogp.me/?fbclid=IwAR0wruFpNXtH3iq47dkKyj5MtIL0d1FDdP7seAiLi-xqYGwhpR5Lxt9CpOU#types
-  // /**  @type { "website" | "article" | "profile" | "video" } */
-  export let type = "website";
-
-  const defaultValues = {
-    title: S.meta.title,
-    url: "dianasteakleyfreeman.com",
-    description: S.meta.description
-  };
-  // The home page (no metadata) has the site title; other pages put their own title first.
-  $: title = $page.data.metadata?.title
-    ? S.meta.pageTitle.replace("{title}", $page.data.metadata.title)
-    : defaultValues.title;
+	// What each page carries for search and link previews, from the content layer through the
+	// page's load (`seo` in page.data, see src/lib/content/seo.js): the title ("Entry · Site
+	// name"), the summary as the description, Open Graph and Twitter tags, a canonical link and
+	// JSON-LD. The home page carries the site's own.
+	const seo = $derived(page.data.seo ?? {});
+	const title = $derived(seo.title ? say(S.meta.pageTitle, { title: seo.title }) : S.meta.title);
+	const description = $derived(seo.description || S.meta.description);
+	const url = $derived(S.meta.url + page.url.pathname);
+	const jsonLd = $derived(
+		seo.jsonLd
+			? '<script type="application/ld+json">' + JSON.stringify(seo.jsonLd) + '<' + '/script>'
+			: ''
+	);
 </script>
 
 <svelte:head>
-  <title>{title}</title>
-  <meta name="description" content={$page.data.metadata?.description || defaultValues.description} />
-  <meta property="og:url" content={$page.url.href || defaultValues.url} />
-  <meta property="og:type" content={type} />
-  <meta property="og:title" content={title} />
-  <meta property="og:description" content={$page.data.metadata?.description || defaultValues.description} />
+	<title>{title}</title>
+	<meta name="description" content={description} />
+	<link rel="canonical" href={url} />
+	<meta property="og:url" content={url} />
+	<meta property="og:type" content={seo.type || 'website'} />
+	<meta property="og:site_name" content={S.identity.name} />
+	<meta property="og:title" content={title} />
+	<meta property="og:description" content={description} />
+	{#if seo.image}
+		<meta property="og:image" content={seo.image} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:image" content={seo.image} />
+	{:else}
+		<meta name="twitter:card" content="summary" />
+	{/if}
+	<meta name="twitter:title" content={title} />
+	<meta name="twitter:description" content={description} />
+	<!-- The site's own structured data, from the content layer; nothing in it comes from a visitor. -->
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+	{@html jsonLd}
 </svelte:head>
