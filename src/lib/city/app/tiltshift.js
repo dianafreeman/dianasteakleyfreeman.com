@@ -77,24 +77,41 @@ const blurShader = (dir) => ({
 		float distanceAt(vec2 uv) {
 			return exp2(texture2D(tDepth, uv).x * logFar) - 1.0;
 		}
+		float blurOf(float d, float f) {
+			return min(strength * scale * max(abs(1.0 - f / d) - keep, 0.0), maxBlur);
+		}
 		void main() {
-			float blur;
-			if (mode > 1.5) {
-				float f = auto > 0.5 ? distanceAt(vec2(0.5)) : focus;
-				blur = strength * scale * max(abs(1.0 - f / distanceAt(vUv)) - keep, 0.0);
+			bool depth = mode > 1.5;
+			float blur, here, f;
+			if (depth) {
+				f = auto > 0.5 ? distanceAt(vec2(0.5)) : focus;
+				here = distanceAt(vUv);
+				blur = blurOf(here, f);
 			} else {
 				vec2 off = vUv - center;
 				float d = mode > 0.5 ? length(vec2(off.x * aspect, off.y)) : abs(off.y);
-				blur = amount * smoothstep(size, size + fade, d);
+				blur = min(amount * smoothstep(size, size + fade, d), maxBlur);
 			}
-			vec2 gap = dir * px * min(blur, maxBlur) / 4.0;
+			vec2 gap = dir * px * blur / 4.0;
 			float w[5] = float[](0.1633, 0.1531, 0.1224, 0.0918, 0.051);
 			vec4 c = texture2D(tDiffuse, vUv) * w[0];
+			float sum = w[0];
 			for (int i = 1; i < 5; i++) {
-				c += texture2D(tDiffuse, vUv + gap * float(i)) * w[i];
-				c += texture2D(tDiffuse, vUv - gap * float(i)) * w[i];
+				for (int s = -1; s <= 1; s += 2) {
+					vec2 uv = vUv + gap * float(i * s);
+					float k = w[i];
+					// With depth, something nearer than this pixel only shows in its blur if it is
+					// itself blurred enough to reach this far: a sharp building doesn't glow into the
+					// soft background behind it.
+					if (depth) {
+						float there = distanceAt(uv);
+						if (there < here * 0.98 && blurOf(there, f) < blur * float(i) / 4.0) k = 0.0;
+					}
+					c += texture2D(tDiffuse, uv) * k;
+					sum += k;
+				}
 			}
-			gl_FragColor = c;
+			gl_FragColor = c / sum;
 		}`
 });
 
