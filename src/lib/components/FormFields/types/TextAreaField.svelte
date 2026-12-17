@@ -1,20 +1,23 @@
 <script>
-  export let id;
-  export let value;
-  export let required = false;
-  export let name = id;
-  export let error;
-
-  let focused;
+	let { id, required = false, invalid = false, value = $bindable('') } = $props();
 </script>
 
-<textarea
-  class="{error
-    ? 'border-2 border-red-400'
-    : 'borders'} text-gray-700 mb-3 min-h-[200px] w-full bg-black py-3 px-4 leading-tight focus:outline focus:outline-gray active:outline"
-  {id}
-  {name}
-  on:focus={() => (focused = true)}
-  on:blur={() => (focused = false)}
-  {required}
-  bind:value />
+<textarea {id} name={id} {required} aria-invalid={invalid || undefined} rows="7" bind:value
+></textarea>
+
+<style>
+	textarea {
+		width: 100%;
+		min-height: 180px;
+		padding: 12px 14px;
+		border-radius: 8px;
+		border: 1px solid var(--page-line);
+		background: rgba(232, 236, 247, 0.05);
+		color: var(--page-ink);
+		font: var(--fs) / 1.5 var(--font);
+		resize: vertical;
+	}
+	textarea[aria-invalid] {
+		border-color: var(--warm);
+	}
+</style>

@@ -1,53 +1,28 @@
 <script>
-  import { createEventDispatcher } from "svelte";
-
-  /** @type { array } */
-  export let options;
-  /** @req @type { string } */
-  export let id;
-  /** @type { string } */
-  export let name;
-  /** @type { string } */
-  export let value;
-
-  export let required;
-
-  const dispatch = createEventDispatcher();
-  function onSelectChange(evt) {
-    // selectedOption = options[evt.target.selectedIndex]
-    value = options[evt.target.selectedIndex].value; //evt.target.value;
-    dispatch("change", options[evt.target.selectedIndex]);
-  }
+	// options: [{ value, label }].
+	let { id, options = [], required = false, invalid = false, value = $bindable('') } = $props();
 </script>
-<div class="select-wrapper">
-<select
-  {id}
-  {name}
-  {required}
-  on:change={onSelectChange}
-  bind:value
-  class="button border border-gray bg-dark-gray p-3 focus:bg-gray focus:outline focus:outline-white">
-  {#each options as opt}
-    <option selected={value === opt.value} value={opt.value}
-      >{opt.label}</option>
-  {/each}
+
+<select {id} name={id} {required} aria-invalid={invalid || undefined} bind:value>
+	{#each options as opt (opt.value)}
+		<option value={opt.value}>{opt.label}</option>
+	{/each}
 </select>
 
-</div>
-<style lang="scss">
-  select { 
-    -webkit-appearance: none;
-    width: 100%;
-    height: 100%;
-    border-radius: 0;
-    position: relative;
-   &:focus, &:active{
-    outline: 1px solid white;
-  }
-  }
-  option {
-   position: relative;
-    width: 100%;
-  }
-
-  </style>
+<style>
+	select {
+		width: 100%;
+		padding: 12px 14px;
+		border-radius: 8px;
+		border: 1px solid var(--page-line);
+		background: rgba(232, 236, 247, 0.05);
+		color: var(--page-ink);
+		font: var(--fs) / 1.4 var(--font);
+	}
+	select[aria-invalid] {
+		border-color: var(--warm);
+	}
+	option {
+		color: var(--ink);
+	}
+</style>

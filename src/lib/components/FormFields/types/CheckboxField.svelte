@@ -1,46 +1,24 @@
 <script>
-  import { createEventDispatcher } from "svelte";
-
-  /** @type { string } */
-  export let id;
-  /** @type { string } */
-  export let name;
-  /** @type { string } */
-  export let label;
-  /** @type { string } */
-  export let value;
-  /** @type { bool } */
-  export let checked;
-
-  let focused = false;
-
-  function handleFocusAndBlur() {
-    focused = !focused;
-  }
-
-  const dispatch = createEventDispatcher();
-  function handleClick() {
-    checked = !checked;
-    dispatch("click", { value, label, checked });
-  }
-
-  $: labelClasses = `m-1 flex h-fit w-full items-center p-2 md:w-fit ${
-    focused ? "bg-dark-gray border border-white" : "borders"
-  }`;
+	let { id, label, required = false, value = $bindable(false) } = $props();
 </script>
 
-<label for={id} class={labelClasses}>
-  <i
-    class="las text-2xl {checked ? 'la-check' : 'la-stop'}  mx-2"
-    aria-hidden="true" />
-  {label}
-  <input
-    type="checkbox"
-    class="sr-only"
-    {id}
-    {name}
-    on:focus={handleFocusAndBlur}
-    on:blur={handleFocusAndBlur}
-    on:click={handleClick}
-    bind:checked />
+<label>
+	<input type="checkbox" {id} name={id} {required} bind:checked={value} />
+	{label}
 </label>
+
+<style>
+	label {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+		color: var(--page-ink);
+		cursor: pointer;
+	}
+	input {
+		width: 20px;
+		height: 20px;
+		margin: 0;
+		accent-color: var(--warm);
+	}
+</style>

@@ -1,79 +1,68 @@
 <script>
-  import { createEventDispatcher } from "svelte";
-
-  let clazz = "";
-  export { clazz as class };
-  export let enabled;
-
-  const buttonClasses = `text-black mx-3 switch ${clazz}`;
-  const dispatch = createEventDispatcher();
-
-  function handleOnSwitch() {
-    dispatch("switch", { enabled });
-  }
-
-  $: handleOnSwitch(enabled);
+	// An on/off switch. The caller names it (labelledby: the id of its label) and gets the new
+	// value from onchange; it never changes itself.
+	let { on = false, labelledby, onchange } = $props();
 </script>
 
-<span class:enabled class={buttonClasses}>
-  <!-- <slot /> -->
-  <span class="slider text-xs" />
-</span>
+<button
+	type="button"
+	role="switch"
+	aria-checked={on}
+	aria-labelledby={labelledby}
+	class="switch"
+	class:on
+	onclick={() => onchange?.(!on)}
+>
+	<span class="knob" aria-hidden="true"></span>
+</button>
 
 <style>
-  .switch {
-    --slider-margin: 4px;
-    --slider-size: 26px;
-    --slider-color: rgb(255, 255, 255);
-    --switch-enabled-color: #fff;
-    --switch-disabled-color: rgb(132, 132, 132);
-    --switch-width: 60px;
-    --switch-height: 34px;
-    --slider-transition-duration: 0.2s;
-
-    position: relative;
-    display: inline-block;
-    width: var(--switch-width);
-    height: var(--switch-height);
-    outline: 1px solid var(--switch-disabled-color);
-    background-color: transparent;
-  }
-
-  .switch:focus {
-    outline: 2px solid var(--switch-enabled-color);
-  }
-
-  .slider {
-    position: absolute;
-    cursor: pointer;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    -webkit-transition: var(--slider-transition-duration);
-    transition: var(--slider-transition-duration);
-  }
-
-  .slider:before {
-    content: "OFF";
-    position: absolute;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: var(--slider-size);
-    width: var(--slider-size);
-    left: var(--slider-margin);
-    bottom: var(--slider-margin);
-    background-color: var(--switch-disabled-color);
-    -webkit-transition: var(--slider-transition-duration);
-    transition: var(--slider-transition-duration);
-  }
-
-  .enabled .slider:before {
-    content: "ON";
-    background-color: var(--switch-enabled-color);
-    -webkit-transform: translateX(var(--slider-size));
-    -ms-transform: translateX(var(--slider-size));
-    transform: translateX(var(--slider-size));
-  }
+	.switch {
+		--w: 48px;
+		--h: 28px;
+		--pad: 3px;
+		flex: none;
+		position: relative;
+		width: var(--w);
+		height: var(--h);
+		padding: 0;
+		border-radius: 999px;
+		border: 1px solid var(--hairline);
+		background: var(--fill);
+		cursor: pointer;
+		transition:
+			background var(--t-quick),
+			border-color var(--t-quick);
+	}
+	.switch.on {
+		background: var(--warm-fill);
+		border-color: var(--warm);
+	}
+	.knob {
+		position: absolute;
+		top: var(--pad);
+		left: var(--pad);
+		width: calc(var(--h) - 2 * var(--pad) - 2px);
+		height: calc(var(--h) - 2 * var(--pad) - 2px);
+		border-radius: 50%;
+		background: var(--white-dim);
+		transition:
+			transform var(--t-quick) var(--ease-out),
+			background var(--t-quick);
+	}
+	.switch.on .knob {
+		transform: translateX(calc(var(--w) - var(--h)));
+		background: var(--warm);
+		box-shadow: 0 0 8px var(--warm-glow);
+	}
+	:global(html.reduce) .knob,
+	:global(html.reduce) .switch {
+		transition: none;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.knob,
+		.switch {
+			transition: none;
+		}
+	}
 </style>

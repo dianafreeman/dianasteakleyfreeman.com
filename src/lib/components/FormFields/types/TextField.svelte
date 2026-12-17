@@ -1,22 +1,20 @@
 <script>
-  /** @type { string } string to associate label and input */
-  export let id;
-  /** @type { string } */
-  export let value;
-  /** @type { bool } */
-  export let required;
-  /** @type { string } */
-  export let error;
-
-  let focused;
+	let { id, type = 'text', required = false, invalid = false, value = $bindable('') } = $props();
 </script>
 
-<input
-  class="{error
-    ? 'border-2 border-red-400'
-    : 'borders'} text-gray-700 mb-3 w-full bg-black py-3 px-4 leading-tight focus:outline focus:outline-gray active:outline"
-  {id}
-  {required}
-  on:focus={() => (focused = true)}
-  on:blur={() => (focused = false)}
-  bind:value />
+<input {id} name={id} {type} {required} aria-invalid={invalid || undefined} bind:value />
+
+<style>
+	input {
+		width: 100%;
+		padding: 12px 14px;
+		border-radius: 8px;
+		border: 1px solid var(--page-line);
+		background: rgba(232, 236, 247, 0.05);
+		color: var(--page-ink);
+		font: var(--fs) / 1.4 var(--font);
+	}
+	input[aria-invalid] {
+		border-color: var(--warm);
+	}
+</style>
