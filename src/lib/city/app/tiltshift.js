@@ -29,6 +29,7 @@ const TILT = {
 	// twice as far as the focus blurs half that, and nearer than the focus more. Up to max.
 	strength: 24,
 	keep: 2, // depth: how much nearer or further than the focus stays fully sharp, in the city's units (about a building's depth)
+	near: 0.4, // depth: things nearer than the focus blur this much as things as far behind it, so what passes in front (the L) doesn't hide it
 	max: 12, // the most any pixel blurs, in CSS pixels
 	follow: true, // flat: centered on the camera's target, wherever it is on screen
 	x: 0.5, // flat: the center when not following, as shares of the screen from the bottom left
@@ -41,7 +42,7 @@ const MODES = { Band: 0, Circle: 1, Depth: 2 };
 
 // One direction of the blur: nine taps along dir, spread by how much this pixel blurs. With depth,
 // that is from its distance (decoded from the logarithmic depth buffer) against the focus's:
-// strength × scale × (|distance − focus| − keep) / distance. Flat, it is from how far the
+// strength × scale × (|distance − focus| − keep) / distance, times near for what is in front. Flat, it is from how far the
 // pixel is from the sharp part (across the band, or out from the circle's center).
 const blurShader = (dir) => ({
 	uniforms: {
@@ -56,6 +57,7 @@ const blurShader = (dir) => ({
 		scale: { value: 1 },
 		strength: { value: TILT.strength },
 		keep: { value: TILT.keep },
+		near: { value: TILT.near },
 		maxBlur: { value: TILT.max },
 		center: { value: new THREE.Vector2(0.5, 0.5) },
 		aspect: { value: 1 },
@@ -72,13 +74,13 @@ const blurShader = (dir) => ({
 	fragmentShader: /* glsl */ `
 		uniform sampler2D tDiffuse, tDepth;
 		uniform vec2 dir, px, center;
-		uniform float mode, logFar, focus, auto, scale, strength, keep, maxBlur, aspect, size, fade, amount;
+		uniform float mode, logFar, focus, auto, scale, strength, keep, near, maxBlur, aspect, size, fade, amount;
 		varying vec2 vUv;
 		float distanceAt(vec2 uv) {
 			return exp2(texture2D(tDepth, uv).x * logFar) - 1.0;
 		}
 		float blurOf(float d, float f) {
-			return min(strength * scale * max(abs(d - f) - keep, 0.0) / d, maxBlur);
+			return min(strength * scale * max(abs(d - f) - keep, 0.0) / d * (d < f ? near : 1.0), maxBlur);
 		}
 		void main() {
 			bool depth = mode > 1.5;
@@ -195,6 +197,7 @@ const draw = (scene, camera) => {
 		u.scale.value = ui.riding ? 1 : ref / focus;
 		u.strength.value = TILT.strength;
 		u.keep.value = TILT.keep;
+		u.near.value = TILT.near;
 		u.maxBlur.value = TILT.max;
 		u.center.value.copy(center);
 		u.aspect.value = size.x / size.y;

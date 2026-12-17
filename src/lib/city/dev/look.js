@@ -172,6 +172,7 @@ const GROUPS = [
 			...[
 				['tiltStrength', 'Depth: strength (px)', 'strength', 0, 80],
 				['tiltKeep', 'Depth: kept sharp (units)', 'keep', 0, 6],
+				['tiltNear', 'Depth: in front, share of blur', 'near', 0, 1],
 				['tiltMax', 'Most blur (px)', 'max', 2, 24],
 				['tiltX', 'Flat: center x (not following)', 'x', 0, 1],
 				['tiltY', 'Flat: center y (not following)', 'y', 0, 1],
