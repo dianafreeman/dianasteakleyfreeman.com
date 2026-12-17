@@ -139,15 +139,10 @@ const make = () => {
 	output = new OutputPass();
 	last.set(0, 0);
 };
-// What is in focus: the building being pointed at (unless one is already in view, or the intro is
-// running, when the pointer may rest anywhere), or else the camera's target.
+// What is in focus: the building being pointed at (unless one is already in view), or else the
+// camera's target.
 const focusPoint = () => {
-	const c =
-		ui.hoverPin &&
-		!ui.focus &&
-		!ui.previewId &&
-		!ui.introOn &&
-		CONTENT.find((p) => p.id === ui.hoverPin);
+	const c = ui.hoverPin && !ui.focus && !ui.previewId && CONTENT.find((p) => p.id === ui.hoverPin);
 	return c ? target.set(c.x, c.h / 2, c.z) : city.target(target);
 };
 // Where the flat blur's sharp part is centered, in the picture's coordinates (0 to 1 from the
