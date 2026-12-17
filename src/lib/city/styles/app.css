@@ -2099,8 +2099,9 @@ body[data-mode='room'] #labels {
 		height: 40px;
 	}
 }
-/* Arrow pad (ui/HopPad.svelte): hop between places while one is focused, with a back button in the
-   middle. Sits under the scene, right of the rail. While driving it drives the car, centred. */
+/* Arrow pad (ui/HopPad.svelte): hop between places while one is focused, laid out like a TV remote
+   (OK in the middle, Back underneath). Sits under the scene, right of the rail. While driving it
+   drives the car, centred. */
 .hop {
 	--rail: clamp(250px, 26vw, 360px);
 	position: fixed;
@@ -2110,7 +2111,7 @@ body[data-mode='room'] #labels {
 	transform: translateX(-50%);
 	display: grid;
 	grid-template-columns: repeat(3, 44px);
-	grid-template-areas: '. up .' 'left mid right' '. down .' 'hint hint hint';
+	grid-template-areas: '. up .' 'left mid right' '. down .' 'back back back' 'hint hint hint';
 	gap: 6px;
 	justify-items: center;
 	opacity: 0;
@@ -2177,6 +2178,24 @@ body[data-mode='room'] #labels {
 	grid-area: mid;
 	border-radius: 50%;
 }
+.hop .hop-back {
+	grid-area: back;
+	width: 100%;
+	height: 36px;
+	margin-top: 4px;
+	border-radius: 999px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 6px;
+	font:
+		500 13px/1 'Instrument Sans',
+		sans-serif;
+}
+.hop .hop-back svg {
+	width: 16px;
+	height: 16px;
+}
 .hop.driving {
 	left: 50%;
 	bottom: calc(26px + env(safe-area-inset-bottom));
@@ -2225,6 +2244,10 @@ body[data-mode='room'] #labels {
 	.hop.driving button {
 		width: 56px;
 		height: 56px;
+	}
+	.hop.driving .hop-back {
+		width: 100%;
+		height: 44px;
 	}
 }
 /* The ride offer: same theatrical overlay as the intro, lighter so the city stays in view. */
@@ -2474,7 +2497,7 @@ body.riding #labels {
 	display: none;
 }
 body.has-pedals .ride-stop {
-	bottom: calc(190px + env(safe-area-inset-bottom));
+	bottom: calc(230px + env(safe-area-inset-bottom));
 }
 .ride-stop .enter:focus-visible {
 	outline: 2px solid rgba(255, 255, 255, 0.85);
@@ -2505,7 +2528,7 @@ body.has-pedals .ride-stop {
 		padding: 18px 20px 14px;
 	}
 	body.has-pedals .ride-stop {
-		bottom: calc(210px + env(safe-area-inset-bottom));
+		bottom: calc(260px + env(safe-area-inset-bottom));
 	}
 }
 

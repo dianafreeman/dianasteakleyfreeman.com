@@ -797,6 +797,14 @@ const hop = (key) => {
 	ui.live = CONTENT.find((q) => q.id === to).name;
 	return true;
 };
+// Enter goes into the focused place, like the pad's OK button (unless a button has the focus,
+// which Enter presses instead).
+addEventListener('keydown', (e) => {
+	if (e.key !== 'Enter' || !ui.sticky || !canHop() || typing(e)) return;
+	if (e.target.closest && e.target.closest('button, a, [tabindex]')) return;
+	e.preventDefault();
+	commit(ui.previewId);
+});
 addEventListener('keydown', (e) => {
 	if (!DIRS[e.key] || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || typing(e)) return;
 	if (hop(e.key)) e.preventDefault();

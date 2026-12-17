@@ -12,8 +12,8 @@
 	"decline": "Not now",
 	"drive": {
 		"title": "Driving",
-		"hint": "Arrow keys or WASD to drive.",
-		"hintTouch": "Hold the arrows to drive.",
+		"hint": "Arrow keys or WASD to drive, Esc to stop.",
+		"hintTouch": "Hold the arrows to drive, Stop to finish.",
 		"exit": "Stop driving",
 		"door": "Step inside the {name}",
 		"doors": {

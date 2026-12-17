@@ -74,9 +74,12 @@
 				id="rh-view"
 				onclick={() => act.rideView?.()}>Change view</button
 			>{/if}
-		<button type="button" class="rh-btn" id="rh-exit" onclick={() => act.rideExit?.()}
-			>{ui.ride.hud?.exit ?? ''}</button
-		>
+		{#if ui.ride.hud?.exit}<button
+				type="button"
+				class="rh-btn"
+				id="rh-exit"
+				onclick={() => act.rideExit?.()}>{ui.ride.hud.exit}</button
+			>{/if}
 	</div>
 </div>
 <div class="ride-stop" class:slim={!ui.ride.stop?.k} id="ride-stop" hidden={!ui.ride.stop}>

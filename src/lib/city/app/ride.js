@@ -360,7 +360,8 @@ const startDrive = (id) =>
 			}
 		};
 		const t = touchy();
-		showHud(RIDE.drive.title, t ? RIDE.drive.hintTouch : RIDE.drive.hint, RIDE.drive.exit);
+		// No exit button up top: the pad's Back button (ui/HopPad.svelte) stops driving.
+		showHud(RIDE.drive.title, t ? RIDE.drive.hintTouch : RIDE.drive.hint, null);
 		ui.ride.pedals = true;
 		live(RIDE.drive.title);
 		return drive;
