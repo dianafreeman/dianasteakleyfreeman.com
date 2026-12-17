@@ -68,7 +68,8 @@ const frieze = (word, bg, ink) =>
 
 // City Hall: a granite block on a rusticated base, giant columns across the front carrying an
 // entablature with the name, an attic storey and a cornice. The columns stand between the
-// window columns, so each bay of windows shows between them; three arched entrances in the base.
+// window columns, so each bay of windows shows between them, and stand on the base, which comes
+// forward under them; three arched entrances in its front (front, returned, is how far out it is).
 const cityHall = (g, x, z, o = {}) => {
 	const { w = 2.4, d = 1.7, h = 3.1 } = o,
 		granite = mat(o.granite ?? '#a7a097', { tex: 'stone' }),
@@ -78,11 +79,17 @@ const cityHall = (g, x, z, o = {}) => {
 		base = 1.06,
 		gx = 0.3,
 		colTop = Y0 + h - 0.54,
-		fz = z + d / 2;
+		fz = z + d / 2,
+		pz = fz + 0.24; // the base's front, brought forward so the columns stand on it
 	rbox(w, h, d, stone, x, Y0, z, g, 0.03);
 	rbox(w + 0.06, base, d + 0.06, granite, x, Y0, z, g, 0.03);
-	[0.35, 0.7].forEach((y) => rbox(w + 0.08, 0.025, d + 0.08, groove, x, Y0 + y, z, g, 0.005));
+	rbox(w + 0.06, base, 0.3, granite, x, Y0, pz - 0.15, g, 0.03);
+	[0.35, 0.7].forEach((y) => {
+		rbox(w + 0.08, 0.025, d + 0.08, groove, x, Y0 + y, z, g, 0.005);
+		rbox(w + 0.08, 0.025, 0.32, groove, x, Y0 + y, pz - 0.15, g, 0.005);
+	});
 	rbox(w + 0.1, 0.06, d + 0.1, granite, x, Y0 + base - 0.03, z, g, 0.01);
+	rbox(w + 0.1, 0.06, 0.34, granite, x, Y0 + base - 0.03, pz - 0.15, g, 0.01);
 	// Windows: two rows in the base (not on the front), three between the columns, one in the attic.
 	const win = { gx, plain: true, noLedges: true };
 	addWindows(x, z, w, d, Y0, base, {
@@ -128,9 +135,9 @@ const cityHall = (g, x, z, o = {}) => {
 	rbox(w + 0.26, 0.07, d + 0.26, stone, x, Y0 + h - 0.04, z, g, 0.02);
 	// Three arched entrances and the steps up to them.
 	const door = { glass: glowMat('#ffd9a0', 0.22), frame: granite, frameW: 0.035, key: col };
-	[-0.6, 0, 0.6].forEach((u) => arch(g, x + u, Y0 + 0.1, fz + 0.035, 0, 0.36, 0.72, door));
-	rbox(1.8, 0.05, 0.38, granite, x, Y0, fz + 0.2, g, 0.01);
-	rbox(1.6, 0.05, 0.22, granite, x, Y0 + 0.05, fz + 0.12, g, 0.01);
+	[-0.6, 0, 0.6].forEach((u) => arch(g, x + u, Y0 + 0.1, pz + 0.005, 0, 0.36, 0.72, door));
+	rbox(1.8, 0.05, 0.38, granite, x, Y0, pz + 0.19, g, 0.01);
+	rbox(1.6, 0.05, 0.22, granite, x, Y0 + 0.05, pz + 0.11, g, 0.01);
 	const sign = plaque(
 		g,
 		frieze('CITY HALL', '#cfc7bb', '#4a443d'),
@@ -141,7 +148,7 @@ const cityHall = (g, x, z, o = {}) => {
 		fz + 0.195,
 		1.0
 	);
-	return { sign, top: Y0 + h + 0.45 };
+	return { sign, top: Y0 + h + 0.45, front: pz };
 };
 
 // An owl, the Library's mascot on its roof: a rounded body, ear tufts and round eyes, at (x, y, z)
