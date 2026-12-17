@@ -79,14 +79,16 @@ const drifting = (now) =>
 			city.enabled &&
 			now - st.touched > IDLE));
 const OV_DIR = OVERVIEW.p.clone().sub(OVERVIEW.t),
-	OV_D = OV_DIR.length();
+	OV_D = OV_DIR.length(),
+	// The overview sits closer than the starting pose so the in-focus middle of the tilt-shift fills more of the screen.
+	OV_ZOOM = 0.8;
 OV_DIR.normalize();
 const fitOverview = () => {
 	const railW = innerWidth > 760 ? ui.rail.w : 0,
 		avail = Math.max(320, innerWidth - railW),
 		aspect = avail / innerHeight;
 	const k = THREE.MathUtils.clamp(1.2 / aspect, 0.82, 1.8),
-		d = OV_D * k;
+		d = OV_D * k * OV_ZOOM;
 	city.cc.maxDistance = Math.max(110, d + 12);
 	OVERVIEW.p.copy(OVERVIEW.t).add(OV_DIR.clone().multiplyScalar(d));
 };
