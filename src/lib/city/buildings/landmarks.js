@@ -180,7 +180,7 @@ const library = (g, x, z, o = {}) => {
 		glass = glowMat('#ffd9a8', 0.22),
 		base = 0.95,
 		eave = Y0 + h + 0.07,
-		rh = o.roofH ?? 1.2,
+		rh = o.roofH ?? 0.7,
 		fz = z + d / 2;
 	rbox(w, h, d, brick, x, Y0, z, g, 0.03);
 	rbox(w + 0.06, base, d + 0.06, granite, x, Y0, z, g, 0.03);
