@@ -98,17 +98,26 @@ const rig = (camera, dom, settings = {}) => {
 			if (cc.enabled && !flight) keep();
 			cc.update(dt);
 		},
-		// Which gestures do what. Panning slides the view along the ground.
-		inputs({ rotate = true, zoom = true, pan = false }) {
+		// Which gestures do what. With dragPans, a drag (left button, or one finger) slides the view
+		// along the ground like a map instead of turning it, and nothing turns it by hand; otherwise
+		// a drag turns it and, with pan, the right button or two fingers slide it.
+		inputs({ rotate = true, zoom = true, pan = false, dragPans = false }) {
+			const drag = dragPans ? A.TRUCK : rotate ? A.ROTATE : A.NONE;
 			Object.assign(cc.mouseButtons, {
-				left: rotate ? A.ROTATE : A.NONE,
+				left: drag,
 				middle: zoom ? A.DOLLY : A.NONE,
-				right: pan ? A.SCREEN_PAN : A.NONE,
+				right: !dragPans && pan ? A.SCREEN_PAN : A.NONE,
 				wheel: zoom ? A.DOLLY : A.NONE
 			});
 			Object.assign(cc.touches, {
-				one: rotate ? A.TOUCH_ROTATE : A.NONE,
-				two: zoom ? (pan ? A.TOUCH_DOLLY_SCREEN_PAN : A.TOUCH_DOLLY) : A.NONE,
+				one: dragPans ? A.TOUCH_TRUCK : rotate ? A.TOUCH_ROTATE : A.NONE,
+				two: zoom
+					? dragPans
+						? A.TOUCH_DOLLY_TRUCK
+						: pan
+							? A.TOUCH_DOLLY_SCREEN_PAN
+							: A.TOUCH_DOLLY
+					: A.NONE,
 				three: A.NONE
 			});
 		}

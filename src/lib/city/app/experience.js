@@ -33,13 +33,16 @@ const st = {
 	roomLeaveT: null,
 	hoverItem: null, // the room item pointed at
 	pendingItem: null, // an item to open on arriving in a room (the Contact link)
-	introDrift: false // the view turns slowly behind the welcome
+	introDrift: false, // the view turns slowly behind the welcome
+	touched: -Infinity // when the visitor last moved the city camera (performance.now())
 };
 const isMobile = () => innerWidth <= 760;
 const items = () => world.roomItems;
 
-// The city camera (see app/rig.js). The visitor can pan the view's center over the board only.
+// The city camera (see app/rig.js). The visitor drags the view's center over the board (only
+// the board) and zooms; the city turns by itself (see drifting).
 const city = rig(camera, renderer.domElement, {
+	verticalDragToForward: true,
 	minPolarAngle: 0.72,
 	maxPolarAngle: 0.98,
 	minDistance: 30,
@@ -51,6 +54,27 @@ const city = rig(camera, renderer.domElement, {
 city.bounds(new THREE.Box3(V(-19, 0.5, -10.5), V(10, 0.5, 10.5)));
 const OVERVIEW = { p: camera.position.clone(), t: V(-6.0, 0.5, 0) };
 city.set(OVERVIEW.p, OVERVIEW.t);
+// The city turns by itself: behind the welcome, and once the visitor has left it alone for
+// IDLE ms, unless a place is highlighted (it would slide out from under the pointer), something
+// is being ridden or entered, or motion is reduced. Any drag, pinch or wheel stops it at once.
+const IDLE = 2500;
+['controlstart', 'control'].forEach((type) =>
+	city.cc.addEventListener(type, () => {
+		st.touched = performance.now();
+	})
+);
+const drifting = (now) =>
+	!reduce &&
+	!city.flying &&
+	(st.introDrift ||
+		(ui.mode === 'city' &&
+			!ui.intro &&
+			!ui.riding &&
+			!ui.focus &&
+			!ui.previewId &&
+			!ui.hoverPin &&
+			city.enabled &&
+			now - st.touched > IDLE));
 const OV_DIR = OVERVIEW.p.clone().sub(OVERVIEW.t),
 	OV_D = OV_DIR.length();
 OV_DIR.normalize();
@@ -647,9 +671,21 @@ const leavePlace = (id) => {
 	ui.hoverPin = null;
 	cursor(false);
 };
-// A click on empty ground lets go of the place in view.
-const missPlace = () => {
-	if (ui.mode === 'city' && !ui.focus && ui.previewId) endPreview(true);
+// A click on empty ground lets go of the place in view; with none in view, the view glides to
+// center the spot clicked (kept inside the board).
+const ground = new THREE.Plane(V(0, 1, 0), -0.5),
+	ray = new THREE.Raycaster(),
+	ndc = new THREE.Vector2(),
+	spot = V(0, 0, 0);
+const missPlace = (e) => {
+	if (ui.mode !== 'city' || ui.focus || ui.riding) return;
+	if (ui.previewId) return endPreview(true);
+	if (!e || !city.enabled) return;
+	ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+	ray.setFromCamera(ndc, camera);
+	if (!ray.ray.intersectPlane(ground, spot)) return;
+	st.touched = performance.now();
+	city.cc.moveTo(spot.x, 0.5, spot.z, true);
 };
 const pickItem = (it) => {
 	if (ui.mode !== 'room' || room.flying) return;
@@ -826,8 +862,9 @@ const resize = () => {
 	roomCam.updateProjectionMatrix();
 	fitOverview();
 	const m = isMobile();
-	// On a phone the city only turns, at a fixed tilt; a room is a composed shot that doesn't move.
-	city.inputs({ rotate: true, zoom: !m, pan: !m });
+	// Dragging slides the city like a map and pinching or the wheel zooms; nothing turns it by
+	// hand. On a phone the tilt is fixed. A room is a composed shot that only turns, on desktop.
+	city.inputs({ rotate: false, zoom: true, dragPans: true });
 	city.cc.minPolarAngle = m ? 0.84 : 0.72;
 	city.cc.maxPolarAngle = m ? 0.84 : 0.98;
 	room.inputs({ rotate: !m, zoom: !m });
@@ -970,8 +1007,9 @@ const frame = (now) => {
 			bl.material = !live || (step + Math.floor(i / 2)) % 3 !== 0 ? bulbOn : bulbOff;
 		});
 	});
-	// Behind the welcome, the view turns slowly around its center.
-	if (st.introDrift && !reduce && !city.flying) {
+	// Behind the welcome, and whenever the city is left alone, the view turns slowly around its
+	// center.
+	if (drifting(now)) {
 		const t = city.target(),
 			off = city.position().sub(t),
 			a = dt * 0.025,

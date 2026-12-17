@@ -17,7 +17,7 @@
 	// A click that hits none of the places. Every place not under the pointer hears about a click
 	// it missed, so one listener is enough, and it checks that nothing was hit.
 	const hits = useInteractivity();
-	const missed = () => hits.initialHits.length === 0 && act.missPlace?.();
+	const missed = (e) => hits.initialHits.length === 0 && act.missPlace?.(e);
 </script>
 
 {#if ui.mode === 'city'}
