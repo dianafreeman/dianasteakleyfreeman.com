@@ -50,8 +50,6 @@
 		}
 		act.openItem?.(i);
 	};
-	// Each place's own way in (src/content/strings.json); the visible text is the accessible name.
-	const cta = (c) => S.enter[c.id] || S.enter.default;
 	const leave = () => {
 		act.endPreview?.();
 		act.endRoomPreview?.();
@@ -110,7 +108,7 @@
 							c.id,
 							c.nav,
 							c.desc,
-							cta(c),
+							S.enter,
 							ui.mode === 'city' && ui.hoverPin === c.id,
 							(e) => pickPlace(c, e),
 							{
@@ -129,6 +127,9 @@
 			>
 			<h2 class="r-roomtitle" id="crumb" tabindex="-1">{ui.room?.where ?? ''}</h2>
 			<p class="r-roomdesc" id="r-roomdesc">{ui.room?.desc ?? ''}</p>
+			<!-- The place's own invitation (src/content/strings.json). In the city every place says
+			     the same thing, since what's inside isn't known until the visitor is there. -->
+			{#if ui.room && S.invite[ui.room.id]}<p class="r-invite">{S.invite[ui.room.id]}.</p>{/if}
 			<ul
 				class="r-list small"
 				id="here-menu"

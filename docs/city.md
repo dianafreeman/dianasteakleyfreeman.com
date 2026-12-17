@@ -59,7 +59,7 @@ Rules:
 - A shallow depth of field makes the city read as a miniature (app/tiltshift.js): what is as far from the camera as the focus (the camera's target, or the building being pointed at) is sharp, and the rest blurs by how much nearer or further it is, from the depth each pixel was drawn at. As with a real lens, zooming in makes the focus shallower and the blur stronger. Rooms are drawn without it. The dev panel can swap it for the earlier flat blur around a circle or band on the screen.
 - Enterable buildings get texture, detail and spotlights. Scenery stays low-detail and slightly cooled so it recedes.
 - Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights).
-- Wording follows the voice guide in .claude/artifacts/VOICE.md. The identity, intro, rail and navigation labels, arrival and leaving announcements, and the page title and description are in src/content/strings.json; the ride's copy is in src/lib/city/content/ride.json. A rail entry's visible text is its accessible name.
+- Wording follows the voice guide in .claude/artifacts/VOICE.md. The identity, intro, rail and navigation labels, arrival and leaving announcements, and the page title and description are in src/content/strings.json; the ride's copy is in src/lib/city/content/ride.json. A rail entry's visible text is its accessible name. In the city every place's entry says "Step inside"; each place's own invitation ("Step up to the counter") shows under the room's description once inside (`invite`), since what a place holds isn't known until the visitor is there.
 
 ## Interaction model
 

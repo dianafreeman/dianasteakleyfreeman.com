@@ -10,15 +10,15 @@
 		"description": "Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies."
 	},
 	"intro": {
-		"hi": "Hi, I’m",
+		"hi": "Hi, I'm",
 		"name": "Diana.",
 		"line": "The things we build become the places we live. Welcome to my corner of the internet.",
 		"how": "This is a small city, and everything in it is my work. Choose a place from the list to visit it, or drag to look around.",
 		"go": "Enter the city",
 		"replay": "Replay intro"
 	},
-	"enter": {
-		"default": "Step inside",
+	"enter": "Step inside",
+	"invite": {
 		"home": "Come on in",
 		"workshop": "Have a look around",
 		"library": "Step inside",
@@ -49,11 +49,11 @@
 		"city": "The city",
 		"cityHint": "Swipe to visit a place. Tap one to step inside.",
 		"room": "The room",
-		"roomHint": "Swipe through what’s here. Tap one to open it.",
+		"roomHint": "Swipe through what's here. Tap one to open it.",
 		"inRoom": "In this room",
 		"leaveRoom": "The city",
 		"contact": "Contact",
 		"overview": "See the whole city",
-		"hint": "Point at a place to look at it. Drag the city to explore."
+		"hint": "Click a place to get a closer look. Drag the city to explore."
 	}
 }

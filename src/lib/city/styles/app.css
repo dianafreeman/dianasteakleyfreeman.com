@@ -1718,6 +1718,24 @@ body.intro-on #labels {
 	color: rgba(255, 255, 255, 0.72);
 	max-width: 300px;
 }
+/* The place's invitation, with the same lit dot as the rail's calls to action. */
+.r-invite {
+	margin: -8px 0 20px;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 14px;
+	font-weight: 600;
+	color: #fff;
+}
+.r-invite::before {
+	content: '';
+	width: 7px;
+	height: 7px;
+	border-radius: 50%;
+	background: #ffd9a0;
+	box-shadow: 0 0 8px #ffb860;
+}
 .r-foot {
 	display: flex;
 	flex-wrap: wrap;
@@ -1835,7 +1853,8 @@ body[data-mode='room'] #overview-link {
 		font-size: 26px;
 		padding: 0 20px;
 	}
-	.r-roomdesc {
+	.r-roomdesc,
+	.r-invite {
 		display: none;
 	}
 	#r-places,
