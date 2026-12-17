@@ -8,6 +8,7 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Link room items to their full pages (`/posts/...`), and give those pages a way back into the city
 - [ ] Contact: use `ContactForm` (`src/lib/components/Forms/`) for the city's Contact link
 - [ ] City Hall feedback: use `FeedbackForm`, which no page uses yet (`/feedback` says "Coming soon!")
+- [ ] Feedback submissions
 - [ ] City Hall accessibility: wire up `SettingsStore` (dyslexia font, light and dark mode) with `ToggleSwitch` and the OpenDyslexic fonts in `static/fonts/`
 - [ ] City Hall privacy: show the privacy policy (`src/content/privacy-policy.md`)
 - [x] A loading screen of some kind (the city staggers a little while it loads)
@@ -16,15 +17,13 @@ The city is the home page (`src/routes/+page.svelte`, code in `src/lib/city/`). 
 - [ ] Item-specific consent for Google Analytics, which now also runs on the city page
 - [ ] Driving: stop the car when it touches other traffic (it passes through today)
 - [ ] Lower Wacker underground (idea only, not started)
-- [ ] Once the "explorere mode" easter egg is unlocked, a user who exits that mode should be able to re-enable it 
+- [ ] Write redirects for existing URLs
+- [ X ] Once the "explorere mode" easter egg is unlocked, a user who exits that mode should be able to re-enable it 
 - [ ] add small features to the environment that are clickable shortcuts to pages that are otherwise only accessible from inside rooms
-  - [ ] crosswalk (o )
+  - [ ] crosswalk
 
 ## Visuals
 
-- [ ] Check the car drive and L ride on a real phone and desktop (only tested frame by frame so far)
-- [ ] Decide whether the City Hall sign keeps "· 311"
-- [ ] Decide whether Home gets a sign
 - [x] Decide whether to keep the bloom pass (removed)
 - [ ] Style the root error page (a broken in-site link shows it without the site's styles)
 - [ ] Blurred lazy loading of images on the site pages
