@@ -2,7 +2,7 @@ import { THREE } from '../core/three.js';
 import { $, C, V, reduce, typing } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 import { roomLights } from '../core/scene.js';
-import { TEX, ctx, geoCache } from '../core/materials.js';
+import { TEX, ctx, geoCache, inClay } from '../core/materials.js';
 import { foam, lakeBase, lakeGeo, lakeN, riverN } from '../city/terrain.js';
 import { CONTENT, active } from '../content/places.js';
 import { boats, clouds, movers, place, stepMovers } from '../city/traffic.js';
@@ -224,7 +224,8 @@ const buildRoom = (id) => {
 	ctx.ownMats = true;
 	const entries = DATA[id] || [];
 	const keysBefore = new Set(geoCache.keys());
-	(ROOMS[id] || ROOMS.gallery)(roomGroup, entries);
+	// Rooms keep the clay look for now (see ctx.relief in core/materials.js).
+	inClay(() => (ROOMS[id] || ROOMS.gallery)(roomGroup, entries));
 	roomGroup.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
 	ctx.ownMats = false;
 	roomShadows(roomGroup);

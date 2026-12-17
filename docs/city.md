@@ -4,7 +4,7 @@ This is the background a new contributor (human or agent) needs before changing 
 
 ## What this is
 
-Diana Steakley-Freeman's portfolio site: a miniature, clay-styled Chicago diorama built in Three.js. Each building that has content is a section of the site. Clicking a building flies the camera to its door, and the visitor steps inside a room where the content lives as objects.
+Diana Steakley-Freeman's portfolio site: a miniature Chicago diorama built in Three.js, styled like an architect's model. Each building that has content is a section of the site. Clicking a building flies the camera to its door, and the visitor steps inside a room where the content lives as objects.
 
 It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/routes/+page.svelte. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. It runs in Threlte; the stages of that move are listed in TODO.md.
 
@@ -53,7 +53,8 @@ Rules:
 - UI blends into the scene and feels theatrical: dark, slightly transparent overlays and type over the image. It must not look like a stock dialog or a generic app card. She rejected cream dialogs, white bars, and glassy panels with unreadable text.
 - No gold theme. Accents are a single warm light (#ffd9a0 family) on the active item. Color comes from the scene (window light, the neon) rather than from the UI.
 - Type: Instrument Sans throughout. Her name in the intro is weight contrast only, with no decorative serif or italic gold. She found those "cheap and elementary".
-- Enterable buildings get texture, detail and spotlights. Scenery stays low-detail, plain clay, and slightly cooled so it recedes.
+- The city looks like an architect's model (`ctx.relief` in core/materials.js, `relief` in buildings/kit.js): crisp, slightly softened edges, a faint grain on plain surfaces, fewer and bigger windows set back behind sills and borders (quiet frames on offices and towers, none on the two skyscrapers), and cornices, piers and string courses for depth. Rooms are still in the earlier clay look (`inClay`).
+- Enterable buildings get texture, detail and spotlights. Scenery stays low-detail and slightly cooled so it recedes.
 - Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights).
 
 ## Interaction model
@@ -169,6 +170,6 @@ The builder modules add nothing to the scene when imported, so Storybook can loa
 - stands the model on its floor when its group says it was built on the board (`userData.base`, 0.14);
 - draws only when something changes.
 
-Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit, the skyscrapers and the places keep the city's footprint arguments, and their stories call them at the origin. The building and skyscraper stories show each model as built beside its relief version (`onBoard` in dev/stories.js; `relief` in buildings/kit.js), a prototype the city doesn't use yet.
+Story args are the model's options, so Storybook's controls edit them. Two shapes of builder exist: the newer ones (vehicles, street) take an options object and return a group at the origin; the building kit, the skyscrapers and the places keep the city's footprint arguments, and their stories call them at the origin. The building and skyscraper stories show each model in the city's look beside the earlier clay look (`onBoard` in dev/stories.js).
 
 To add a model: move its builder into a module that only builds (or give it its own), have the city module place what it returns, and add a story with the city's values as args. Check the city is unchanged with `yarn test:city` and the counts in the performance record: moving code must not change the order of calls to `rnd()`, or the random layout changes with it.

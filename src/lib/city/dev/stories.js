@@ -1,5 +1,5 @@
 import { THREE } from '$lib/city/core/three.js';
-import { ctx } from '$lib/city/core/materials.js';
+import { inClay } from '$lib/city/core/materials.js';
 import ModelStage from '$lib/city/dev/ModelStage.svelte';
 
 // Shared pieces for the model stories. stage(build, props) renders a builder on ModelStage with
@@ -15,10 +15,11 @@ const range = (min, max, step = 0.05) => ({ control: { type: 'range', min, max, 
 const water = '#3d6f9e';
 
 // The building kit builds on the board's surface (y = 0.14) at a footprint; onBoard passes build
-// the x to build at. Each building story shows the building as the city has it and, beside it,
-// with an architect's model's relief (ctx.relief, see relief in buildings/kit.js); the `look`
-// arg shows one or both. width is how wide the building stands, to space the pair.
-const LOOKS = ['Both', 'As built', 'Relief'];
+// the x to build at. Each building story shows the building in the city's look, with an
+// architect's model's relief (ctx.relief, see relief in buildings/kit.js), and beside it in the
+// clay look it had before; the `look` arg shows one or both. width is how wide the building
+// stands, to space the pair.
+const LOOKS = ['Both', 'Clay', 'Relief'];
 const onBoard =
 	(build, width = (o) => o.w ?? 1.5) =>
 	(o) => {
@@ -30,17 +31,12 @@ const onBoard =
 					[false, -gap],
 					[true, gap]
 				],
-				'As built': [[false, 0]],
+				Clay: [[false, 0]],
 				Relief: [[true, 0]]
 			};
-		(at[o.look] || at.Both).forEach(([on, x]) => {
-			ctx.relief = on;
-			try {
-				build(g, o, x);
-			} finally {
-				ctx.relief = false;
-			}
-		});
+		(at[o.look] || at.Both).forEach(([relief, x]) =>
+			relief ? build(g, o, x) : inClay(() => build(g, o, x))
+		);
 		return g;
 	};
 const look = { look: { control: 'inline-radio', options: LOOKS } };

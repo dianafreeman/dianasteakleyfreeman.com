@@ -235,9 +235,19 @@ const grainTex = () =>
 	);
 const mats = new Map();
 // ownMats: a room is being built, so its materials are its own (see app/experience.js).
-// relief: build with an architect's model's relief (see relief in buildings/kit.js); off in the
-// city for now, on beside the plain version in the stories.
-const ctx = { ownMats: false, relief: false };
+// relief: build with an architect's model's relief (see relief in buildings/kit.js), the city's
+// look; rooms are still built without it, in the earlier clay look (see inClay).
+const ctx = { ownMats: false, relief: true };
+// Builds without relief, in the clay look the city had before (rooms, and stories comparing).
+const inClay = (build) => {
+	const was = ctx.relief;
+	ctx.relief = false;
+	try {
+		return build();
+	} finally {
+		ctx.relief = was;
+	}
+};
 const makeMat = (hex, o) => {
 	const { tex, ...rest } = o;
 	const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
@@ -303,6 +313,8 @@ const soften = (r) => Math.max(r * 1.5, 0.025);
 const cornerSteps = (w, h, d) => (Math.min(w, h, d) >= 0.5 ? 2 : 1);
 // With relief (ctx.relief), edges are only slightly softened, as on a cut and sanded model: half
 // the radius each call asks for, between 0.012 and 0.03, against the clay look's 1.5 times.
+// Pieces thinner than 0.06 (piers, courses, thin trim) are plain boxes: rounding can't be seen at
+// that size, and a box is a fraction of the triangles.
 const rgeo = (w, h, d, r) => {
 	const crisp = ctx.relief,
 		k = (crisp ? 'crisp|' : '') + [w, h, d, r].map((n) => n.toFixed(2)).join('|');
@@ -310,20 +322,22 @@ const rgeo = (w, h, d, r) => {
 		geoCache.set(
 			k,
 			worldUV(
-				THREE.RoundedBoxGeometry
-					? new THREE.RoundedBoxGeometry(
-							w,
-							h,
-							d,
-							cornerSteps(w, h, d),
-							Math.min(
-								crisp ? Math.min(Math.max(r * 0.5, 0.012), 0.03) : soften(r),
-								w / 2.2,
-								h / 2.2,
-								d / 2.2
+				crisp && Math.min(w, h, d) < 0.06
+					? new THREE.BoxGeometry(w, h, d)
+					: THREE.RoundedBoxGeometry
+						? new THREE.RoundedBoxGeometry(
+								w,
+								h,
+								d,
+								cornerSteps(w, h, d),
+								Math.min(
+									crisp ? Math.min(Math.max(r * 0.5, 0.012), 0.03) : soften(r),
+									w / 2.2,
+									h / 2.2,
+									d / 2.2
+								)
 							)
-						)
-					: new THREE.BoxGeometry(w, h, d)
+						: new THREE.BoxGeometry(w, h, d)
 			)
 		);
 	return geoCache.get(k);
@@ -459,6 +473,7 @@ export {
 	geoCache,
 	worldUV,
 	windowGrid,
+	inClay,
 	rgeo,
 	rbox,
 	cyl,

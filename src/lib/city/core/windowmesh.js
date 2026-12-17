@@ -111,8 +111,9 @@ const ledgeMesh = (list, m, pieces) => {
 	return im;
 };
 const windowMeshes = (lit, dark, mats) => [
+	// The light frame round a clickable building's windows, unless relief frames them instead.
 	windowMesh(
-		[...lit, ...dark].filter((w) => w.detail),
+		[...lit, ...dark].filter((w) => w.detail && !w.relief),
 		mats.frame,
 		0.05,
 		0.012

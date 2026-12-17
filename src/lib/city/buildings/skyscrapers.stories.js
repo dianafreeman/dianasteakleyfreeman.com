@@ -1,8 +1,8 @@
 import { stage, onBoard, look, range } from '$lib/city/dev/stories.js';
 import { SEARS_ROWS, hancock, sears } from './skyscrapers.js';
 
-// The two towers at the back of downtown, as the city builds them and, beside them, with an
-// architect's model's relief. Which windows are lit depends on where they are, as in the city.
+// The two towers at the back of downtown, in the city's look (with relief) and, beside them, in
+// the earlier clay look. Which windows are lit depends on where they are, as in the city.
 
 export default {
 	title: 'City/Skyscrapers',
