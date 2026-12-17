@@ -20,5 +20,7 @@ const hashAt = (p, salt = 0) => {
 };
 // Whether a key press is going into a form field, so the city's keys leave it alone.
 const typing = (e) => !!e.target.closest?.('input, select, textarea');
+// Fills {name} slots in a line of copy.
+const say = (t, vars = {}) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 
-export { reduce, $, V, C, seed, rnd, pick, hashAt, typing };
+export { reduce, $, V, C, seed, rnd, pick, hashAt, typing, say };

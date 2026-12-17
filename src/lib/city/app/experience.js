@@ -1,5 +1,5 @@
 import { THREE } from '../core/three.js';
-import { $, C, V, reduce, typing } from '../core/env.js';
+import { $, C, V, reduce, say, typing } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
 import { roomLights } from '../core/scene.js';
 import { TEX, ctx, geoCache } from '../core/materials.js';
@@ -16,6 +16,7 @@ import { ROOMS } from '../rooms/index.js';
 import { centerCard, placeCard } from '../ui/cards.js';
 import { rig } from './rig.js';
 import { act, input, ui, world } from './state.svelte.js';
+import S from '$content/strings.json';
 import { highlight } from './highlight.js';
 
 // The city's behaviour: where the camera goes, going in and out of places and rooms, the
@@ -381,7 +382,11 @@ const goInside = (id) => {
 					if (it) focusItem(it);
 				}
 			});
-			ui.live = 'Inside the ' + CONTENT.find((q) => q.id === id).where.toLowerCase();
+			ui.live =
+				S.announce.enter[id] ||
+				say(S.announce.enter.default, {
+					place: CONTENT.find((q) => q.id === id).where.toLowerCase()
+				});
 			setTimeout(() => $('crumb').focus({ preventScroll: true }), reduce ? 0 : 600);
 		},
 		reduce ? 0 : 400
@@ -508,6 +513,9 @@ const leaveRoom = () => {
 			setRoomPreview(null);
 			room.enabled = false;
 			const k = contentGroups.get(ui.focus);
+			ui.live = say(S.announce.leave, {
+				street: S.announce.streets[ui.focus] || S.announce.streets.default
+			});
 			st.openDoor = null;
 			k.hinge.rotation.y = 0;
 			doorLight.intensity = 0;
@@ -530,6 +538,7 @@ const toOverview = () => {
 	st.previewHome = null;
 	ui.hoverPin = null;
 	city.enabled = false;
+	ui.live = S.announce.overview;
 	city.fly(OVERVIEW.p, OVERVIEW.t, 1400, () => {
 		city.enabled = true;
 	});

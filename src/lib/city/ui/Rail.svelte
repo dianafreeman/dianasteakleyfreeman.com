@@ -1,5 +1,6 @@
 <script>
 	import { CONTENT, DISTRICTS, active } from '../content/places.js';
+	import S from '$content/strings.json';
 	import { act, input, ui } from '../app/state.svelte.js';
 	import { centerCard } from './cards.js';
 	import { settle } from './mobile.js';
@@ -49,6 +50,8 @@
 		}
 		act.openItem?.(i);
 	};
+	// Each place's own way in (src/content/strings.json); the visible text is the accessible name.
+	const cta = (c) => S.enter[c.id] || S.enter.default;
 	const leave = () => {
 		act.endPreview?.();
 		act.endRoomPreview?.();
@@ -66,7 +69,7 @@
 		{...more}
 		><span class="r-bar" aria-hidden="true"></span><span class="r-label">{label}</span><span
 			class="r-desc">{desc}</span
-		>{#if cta}<span class="r-cta" aria-hidden="true">{cta}</span>{/if}</button
+		>{#if cta}<span class="r-cta">{cta}<span aria-hidden="true"> →</span></span>{/if}</button
 	>
 {/snippet}
 
@@ -82,12 +85,13 @@
 >
 	<div class="r-top">
 		<button type="button" class="r-name" id="brand-btn" onclick={() => act.brand?.()}
-			>Diana Steakley-Freeman</button
+			>{S.identity.name}</button
 		>
-		<p class="r-role">Systems, Science &amp; Society</p>
+		<p class="r-role">{S.identity.role}</p>
+		<p class="r-thru">{S.identity.throughline}</p>
 	</div>
 	<div class="r-mid">
-		<nav id="r-city" aria-label="Places" hidden={ui.mode === 'room'}>
+		<nav id="r-city" aria-label={S.nav.places} hidden={ui.mode === 'room'}>
 			<ul
 				class="r-list"
 				id="r-places"
@@ -95,17 +99,10 @@
 					b.dataset.id === 'city' ? act.endPreview?.(true) : act.startPreview?.(b.dataset.id)}
 			>
 				<li class="r-only-m">
-					{@render entry(
-						'city',
-						'The city',
-						'Swipe to visit a place. Tap one to step inside.',
-						'',
-						false,
-						(e) => {
-							act.endPreview?.(true);
-							centerCard(e.currentTarget);
-						}
-					)}
+					{@render entry('city', S.nav.city, S.nav.cityHint, '', false, (e) => {
+						act.endPreview?.(true);
+						centerCard(e.currentTarget);
+					})}
 				</li>
 				{#each places as c (c.id)}
 					<li>
@@ -113,11 +110,10 @@
 							c.id,
 							c.nav,
 							c.desc,
-							'Step inside →',
+							cta(c),
 							ui.mode === 'city' && ui.hoverPin === c.id,
 							(e) => pickPlace(c, e),
 							{
-								'aria-label': c.nav + ': ' + c.desc + '. Step inside.',
 								onpointerenter: intent(() => act.startPreview?.(c.id)),
 								onpointerleave: cancel,
 								onfocus: peek(() => act.startPreview?.(c.id))
@@ -129,14 +125,14 @@
 		</nav>
 		<div id="r-room" hidden={ui.mode !== 'room'}>
 			<button type="button" class="r-back" id="r-out" onclick={() => act.leaveRoom?.()}
-				><span aria-hidden="true">←</span> The city</button
+				><span aria-hidden="true">←</span> {S.nav.leaveRoom}</button
 			>
 			<h2 class="r-roomtitle" id="crumb" tabindex="-1">{ui.room?.where ?? ''}</h2>
 			<p class="r-roomdesc" id="r-roomdesc">{ui.room?.desc ?? ''}</p>
 			<ul
 				class="r-list small"
 				id="here-menu"
-				aria-label="In this room"
+				aria-label={S.nav.inRoom}
 				use:settle={(b) => {
 					const i = Number(b.dataset.idx);
 					return i >= 0 ? act.startRoomPreview?.(i) : act.endRoomPreview?.();
@@ -146,8 +142,8 @@
 					<li class="r-only-m">
 						{@render entry(
 							'room',
-							'The room',
-							'Swipe through what’s here. Tap one to open it.',
+							S.nav.room,
+							S.nav.roomHint,
 							'',
 							false,
 							(e) => {
@@ -163,7 +159,7 @@
 								'item' + i,
 								it.title,
 								it.kind,
-								'Open →',
+								'Open',
 								ui.mode === 'room' && (ui.roomPreview === i || ui.hoverItem === i),
 								(e) => pickItem(i, e),
 								{
@@ -181,14 +177,14 @@
 	</div>
 	<div class="r-foot">
 		<button type="button" class="r-link" id="contact-link" onclick={() => act.goContact?.()}
-			>Contact</button
+			>{S.nav.contact}</button
 		>
 		<button type="button" class="r-link" id="overview-link" onclick={() => act.toOverview?.()}
-			>See the whole city</button
+			>{S.nav.overview}</button
 		>
 		<button type="button" class="r-link" id="help-btn" onclick={() => act.replayIntro?.()}
-			>Replay intro</button
+			>{S.intro.replay}</button
 		>
-		<p class="r-hint" id="r-hint">Point at a place to look at it. Drag the city to explore.</p>
+		<p class="r-hint" id="r-hint">{S.nav.hint}</p>
 	</div>
 </aside>

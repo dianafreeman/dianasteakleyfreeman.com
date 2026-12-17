@@ -1,4 +1,4 @@
-import { $, V, reduce, typing } from '../core/env.js';
+import { $, V, reduce, say, typing } from '../core/env.js';
 import { camera, scene } from '../core/renderer.js';
 import { CONTENT, active } from '../content/places.js';
 import RIDE from '../content/ride.json';
@@ -16,7 +16,6 @@ import { act, ui } from './state.svelte.js';
 // Its screens are ui/Ride.svelte, shown from ui.ride. Once the visitor has driven, the steering
 // wheel in ui/Shortcuts.svelte starts a drive whenever they like (localStorage `dsf-drive-unlocked`).
 
-const say = (t, vars = {}) => t.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const towards = (a, b) => {
 	let d = b - a;

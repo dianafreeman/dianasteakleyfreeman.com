@@ -1076,31 +1076,6 @@ body[data-mode='room'] #labels {
 	line-height: 1.5;
 	color: #2c303d;
 }
-.how {
-	list-style: none;
-	margin: 0 0 22px;
-	padding: 0;
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-}
-.how li {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	font-size: 15px;
-	color: #2c303d;
-}
-.how svg {
-	width: 22px;
-	height: 22px;
-	flex: none;
-	fill: none;
-	stroke: #c9583e;
-	stroke-width: 2;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
 .btnp {
 	width: 100%;
 	border: 0;
@@ -1216,30 +1191,12 @@ button:focus-visible {
 	color: rgba(255, 255, 255, 0.82);
 	max-width: 520px;
 }
-.intro .how {
-	list-style: none;
+.l3 {
 	margin: 0 0 34px;
-	padding: 0;
-	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 12px 26px;
-}
-.intro .how li {
-	display: flex;
-	align-items: center;
-	gap: 9px;
-	font-size: 14px;
-	color: rgba(255, 255, 255, 0.75);
-}
-.intro .how svg {
-	width: 18px;
-	height: 18px;
-	fill: none;
-	stroke: #ffd9a0;
-	stroke-width: 1.8;
-	stroke-linecap: round;
-	stroke-linejoin: round;
+	font-size: 15px;
+	line-height: 1.55;
+	color: rgba(255, 255, 255, 0.72);
+	max-width: 460px;
 }
 .enter {
 	border: 1px solid rgba(255, 255, 255, 0.45);
@@ -1271,7 +1228,7 @@ button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
 	.intro.play .hi,
 	.intro.play .l2,
-	.intro.play .how li,
+	.intro.play .l3,
 	.intro.play .enter {
 		opacity: 0;
 		animation: rise 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
@@ -1283,14 +1240,8 @@ button:focus-visible {
 	.intro.play .l2 {
 		animation-delay: 1.7s;
 	}
-	.intro.play .how li:nth-child(1) {
-		animation-delay: 2.6s;
-	}
-	.intro.play .how li:nth-child(2) {
-		animation-delay: 2.9s;
-	}
-	.intro.play .how li:nth-child(3) {
-		animation-delay: 3.2s;
+	.intro.play .l3 {
+		animation-delay: 2.7s;
 	}
 	.intro.play .enter {
 		animation-delay: 3.8s;
@@ -1605,6 +1556,12 @@ body.intro-on #labels {
 	font-size: 14px;
 	color: rgba(255, 255, 255, 0.72);
 }
+.r-thru {
+	margin: 3px 0 0;
+	font-size: 11px;
+	letter-spacing: 0.04em;
+	color: rgba(255, 255, 255, 0.55);
+}
 .r-mid {
 	flex: 1;
 	min-height: 0;
@@ -1853,6 +1810,11 @@ body[data-mode='room'] #overview-link {
 	.r-role {
 		font-size: 12px;
 		margin: 0;
+	}
+	.r-thru {
+		flex-basis: 100%;
+		margin: 0;
+		font-size: 10px;
 	}
 	.r-mid {
 		justify-content: flex-start;

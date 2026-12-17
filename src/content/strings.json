@@ -1,0 +1,59 @@
+{
+	"identity": {
+		"name": "Diana Steakley-Freeman",
+		"role": "Public interest technologist",
+		"throughline": "Software · Systems · Science · Society"
+	},
+	"meta": {
+		"title": "Diana Steakley-Freeman: Public interest technologist",
+		"pageTitle": "{title} · Diana Steakley-Freeman",
+		"description": "Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies."
+	},
+	"intro": {
+		"hi": "Hi, I’m",
+		"name": "Diana.",
+		"line": "The things we build become the places we live. Welcome to my corner of the internet.",
+		"how": "This is a small city, and everything in it is my work. Choose a place from the list to visit it, or drag to look around.",
+		"go": "Enter the city",
+		"replay": "Replay intro"
+	},
+	"enter": {
+		"default": "Step inside",
+		"home": "Come on in",
+		"workshop": "Have a look around",
+		"library": "Step inside",
+		"hall": "Take your seat",
+		"community": "Drop in",
+		"services": "Step up to the counter"
+	},
+	"announce": {
+		"enter": {
+			"default": "You step into the {place}.",
+			"home": "You let yourself in.",
+			"workshop": "You step into the workshop. The server rack hums.",
+			"library": "You step into the reading room.",
+			"hall": "You find your seat as the house lights dim.",
+			"community": "You drop in at the community center.",
+			"services": "You step into City Hall. Window 1 is open."
+		},
+		"leave": "You step back out onto {street}.",
+		"streets": {
+			"default": "Randolph Street",
+			"home": "Cermak Road",
+			"community": "Cermak Road"
+		},
+		"overview": "The city spreads out below you."
+	},
+	"nav": {
+		"places": "Places",
+		"city": "The city",
+		"cityHint": "Swipe to visit a place. Tap one to step inside.",
+		"room": "The room",
+		"roomHint": "Swipe through what’s here. Tap one to open it.",
+		"inRoom": "In this room",
+		"leaveRoom": "The city",
+		"contact": "Contact",
+		"overview": "See the whole city",
+		"hint": "Point at a place to look at it. Drag the city to explore."
+	}
+}
