@@ -94,12 +94,12 @@ const sx = -8.0,
 sears(scenery, sx, sz, { s });
 hancock(scenery, 0.6, -9.6);
 [
-	[-10.4, -11.2, 1.4, 1.4, 5.2, PAL.blue],
-	[-10.6, -6.2, 1.3, 1.6, 3.6, PAL.lav],
+	[-10.4, -11.2, 1.4, 1.4, 5.2, '#6f7684'], // dark glass
+	[-10.6, -6.2, 1.3, 1.6, 3.6, '#a5958a'], // brown granite
 	[-5.8, -11.2, 1.3, 1.3, 6.6, '#d9d2c4'],
 	[-5.6, -6.0, 1.2, 1.2, 4.4, '#c9b9a3'], // limestone
 	[-2.4, -6.2, 1.4, 1.2, 5.8, '#8f96a3'], // steel and glass
-	[-2.5, -11.3, 1.2, 1.2, 4.2, PAL.butter]
+	[-2.5, -11.3, 1.2, 1.2, 4.2, '#d6cbb8'] // terra cotta
 ].forEach(([x, z, w, d, h, c]) => tower(scenery, x, z, w, d, h, c));
 [
 	[1.9, -6.0, 1.0, 1.1, 3.4, PAL.cream],
