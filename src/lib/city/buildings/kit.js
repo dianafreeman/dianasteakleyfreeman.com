@@ -131,7 +131,8 @@ const office = (g, x, z, w, d, h, color) => {
 	rbox(w + 0.1, 0.14, d + 0.1, mat(PAL.trim), x, 0.14 + h - 0.06, z, g, 0.04, true);
 	rbox(w - 0.04, 0.03, d - 0.04, roofMat(), x, 0.14 + h + 0.08, z, g, 0.01);
 	rbox(w * 0.45, 0.32, d * 0.4, mat('#6c7080'), x, 0.14 + h, z, g, 0.04, true);
-	const grid = { sx: 0.15, sy: 0.26, gx: 0.3, gy: 0.42 };
+	// Offices keep flat windows, without sills or lintels, even with relief.
+	const grid = { sx: 0.15, sy: 0.26, gx: 0.3, gy: 0.42, noLedges: true };
 	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: 0.42 });
 	relief(g, x, z, w, d, h, mat(color), mat(PAL.trim), {
 		...grid,
