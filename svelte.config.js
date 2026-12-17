@@ -34,9 +34,7 @@ const config = {
 		alias: {
 			$routes: path.resolve('./src/routes'),
 			$stores: path.resolve('./src/stores'),
-			$content: path.resolve('./src/content'),
-			$fonts: path.resolve('./src/fonts'),
-			$tests: path.resolve('./src/tests')
+			$content: path.resolve('./src/content')
 		}
 	},
 
