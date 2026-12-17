@@ -28,10 +28,14 @@ const roundedLoop = ({ x0, x1, z0, z1 }, r, n = 12) => {
 const lpath = roundedLoop(LOOP, CURVE_R);
 // One line leaves the loop's northwest corner and runs north along the branch, over the river, to the edge.
 const spur = [V(LOOP.x0, 0, LOOP.z0 + CURVE_R), V(LOOP.x0, 0, -12.4)];
-// The two stations sit on opposite sides of the loop. Pillar spots are kept so a driven car can bump into them.
+// The two stations sit on opposite sides of the loop and at opposite ends: State/Lake at the east
+// end of Lake, Cermak at the west end of Cermak, each just short of the corner's curve (a platform
+// is 2.9 long). entrance is the side of the platform its street-level entrance stands on (-1 west,
+// 1 east), or 0 for none. Pillar spots are kept so a driven car can bump into them.
+const END = CURVE_R + 1.6;
 const STATIONS = [
-	{ name: 'State/Lake', x: -2.2, z: LOOP.z0, entrance: true },
-	{ name: 'Cermak', x: -4.0, z: LOOP.z1, entrance: false }
+	{ name: 'State/Lake', x: LOOP.x1 - END, z: LOOP.z0, entrance: -1 },
+	{ name: 'Cermak', x: LOOP.x0 + END, z: LOOP.z1, entrance: 0 }
 ];
 const pillars = [];
 {
@@ -133,7 +137,6 @@ const pillars = [];
 	scenery.add(ribIM, tieIM);
 	// The L is painted black: keep it out of the cool tint that makes other scenery recede.
 	[steel, steelD, rail].forEach((m) => sceneryMats.delete(m));
-	// Stations sit on opposite sides of the loop: State/Lake by the river, Cermak at the south end.
 	const plat = mat('#8c8780'),
 		canopy = mat('#3e4943');
 	const station = (SX, Z, name, entrance) => {
@@ -180,12 +183,12 @@ const pillars = [];
 			});
 		});
 		if (!entrance) return;
-		// Street-level entrance tower with the L sign.
-		const ex = SX + 1.85,
+		// Street-level entrance tower with the L sign, beside the platform on the entrance's side.
+		const ex = SX + entrance * 1.85,
 			ez = Z - 0.85;
 		rbox(0.7, DECK_Y + 0.6, 0.7, mat('#4f5c55'), ex, 0.14, ez, scenery, 0.04, true);
 		rbox(0.5, 0.42, 0.04, glowMat('#ffe8c4', 0.35), ex, 0.3, ez + 0.36, scenery, 0.01);
-		rbox(0.08, 0.5, 0.36, mat('#15171c'), ex + 0.4, 1.1, ez + 0.25, parts, 0.02);
+		rbox(0.08, 0.5, 0.36, mat('#15171c'), ex + entrance * 0.4, 1.1, ez + 0.25, parts, 0.02);
 		const lTex = labelTex(256, 360, (g2, W, H) => {
 			g2.fillStyle = '#15171c';
 			g2.fillRect(0, 0, W, H);
@@ -205,7 +208,7 @@ const pillars = [];
 				lTex,
 				0.34,
 				0.48,
-				ex + 0.4 + sd * 0.042,
+				ex + entrance * 0.4 + sd * 0.042,
 				1.35,
 				ez + 0.25,
 				1.0,
