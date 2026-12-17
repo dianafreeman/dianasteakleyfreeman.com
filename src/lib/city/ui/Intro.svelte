@@ -27,7 +27,6 @@
 		<div class="intro-inner">
 			<h1 id="w-title" class="hi" tabindex="-1">{S.intro.hi} <em>{S.intro.name}</em></h1>
 			<p class="l2">{S.intro.line}</p>
-			<p class="l3">{S.intro.how}</p>
 			<button
 				type="button"
 				class="enter"

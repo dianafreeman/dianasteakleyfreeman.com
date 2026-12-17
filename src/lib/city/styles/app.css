@@ -1186,17 +1186,11 @@ button:focus-visible {
 }
 .l2 {
 	margin: 22px 0 30px;
+	white-space: pre-line; /* line breaks (\n) in the intro's line in strings.json show */
 	font-size: clamp(16px, 2.2vw, 19px);
 	line-height: 1.55;
 	color: rgba(255, 255, 255, 0.82);
 	max-width: 520px;
-}
-.l3 {
-	margin: 0 0 34px;
-	font-size: 15px;
-	line-height: 1.55;
-	color: rgba(255, 255, 255, 0.72);
-	max-width: 460px;
 }
 .enter {
 	border: 1px solid rgba(255, 255, 255, 0.45);
@@ -1228,7 +1222,6 @@ button:focus-visible {
 @media (prefers-reduced-motion: no-preference) {
 	.intro.play .hi,
 	.intro.play .l2,
-	.intro.play .l3,
 	.intro.play .enter {
 		opacity: 0;
 		animation: rise 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
@@ -1240,11 +1233,8 @@ button:focus-visible {
 	.intro.play .l2 {
 		animation-delay: 1.7s;
 	}
-	.intro.play .l3 {
-		animation-delay: 2.7s;
-	}
 	.intro.play .enter {
-		animation-delay: 3.8s;
+		animation-delay: 2.9s;
 	}
 }
 @keyframes rise {
