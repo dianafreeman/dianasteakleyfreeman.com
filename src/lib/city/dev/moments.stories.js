@@ -6,7 +6,7 @@ import MomentStory from './MomentStory.svelte';
 // stories reloads the frame, since the city builds once per page. The same moments open on the
 // site with ?moment=name.
 export default {
-	title: 'City/Moments',
+	title: 'Moments',
 	component: MomentStory,
 	parameters: { layout: 'fullscreen' },
 	args: { live: false },

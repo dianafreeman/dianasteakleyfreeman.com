@@ -5,7 +5,7 @@ import { bus, car, sailboat, tourBoat, waterTaxi } from './vehicles.js';
 // change the options passed to the builder. Drag to turn the model.
 
 export default {
-	title: 'City/Vehicles',
+	title: 'Scenery/Vehicles',
 	parameters: { layout: 'fullscreen' }
 };
 

@@ -24,7 +24,7 @@ const story = (id, extra = {}) => ({
 });
 
 export default {
-	title: 'City/Places',
+	title: 'Buildings/Exteriors',
 	parameters: { layout: 'fullscreen' }
 };
 

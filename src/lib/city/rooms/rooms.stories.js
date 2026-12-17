@@ -20,7 +20,7 @@ const story = (id, name) => ({
 });
 
 export default {
-	title: 'City/Rooms',
+	title: 'Buildings/Rooms',
 	parameters: { layout: 'fullscreen' }
 };
 

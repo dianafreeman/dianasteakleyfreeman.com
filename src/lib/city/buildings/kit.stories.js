@@ -10,7 +10,7 @@ import { fronts, loft, loftCols, office, officeCols, tower, twoflat, waterTower 
 const size = (w, d, h) => ({ w: range(...w), d: range(...d), h: range(...h) });
 
 export default {
-	title: 'City/Buildings',
+	title: 'Decorative buildings/Building kit',
 	parameters: { layout: 'fullscreen' }
 };
 

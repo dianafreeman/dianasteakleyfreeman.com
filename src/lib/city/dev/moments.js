@@ -5,7 +5,7 @@ import { moment } from '../app/state.svelte.js';
 
 // Moments: named scenes of the experience, each set up from a fresh page so it can be looked at
 // on its own. Open one with ?moment=name (add &live to keep the city moving), or from Storybook's
-// City/Moments stories (dev/moments.stories.js, which lists them by these names; it can't import
+// Moments stories (dev/moments.stories.js, which lists them by these names; it can't import
 // this module, which needs the city loaded). The city holds still in a moment unless it is
 // live (see frame in app/experience.js). Each run starts from the whole city, as a visitor would
 // after the welcome, without the welcome itself.

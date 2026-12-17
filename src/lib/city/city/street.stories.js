@@ -5,7 +5,7 @@ import { COATS, LEAVES, SKINS, person, streetLamp, streetSign, tree } from './st
 // picked at random from the lists in street.js; the stories start from the first of each.
 
 export default {
-	title: 'City/Street',
+	title: 'Scenery/Street',
 	parameters: { layout: 'fullscreen' }
 };
 

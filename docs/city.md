@@ -157,15 +157,19 @@ yarn storybook          # http://localhost:6006
 yarn build-storybook    # static build in storybook-static/
 ```
 
-| Storybook group  | Builders                                       | What the city does with them                        |
-| ---------------- | ---------------------------------------------- | --------------------------------------------------- |
-| City/Vehicles    | city/vehicles.js                               | city/traffic.js, app/ride.js                        |
-| City/Street      | city/street.js: person, tree, lamp, sign       | city/streetlife.js, city/scenery.js                 |
-| City/Buildings   | buildings/kit.js: two-flat, office, loft, etc. | city/scenery.js fills the districts                 |
-| City/Skyscrapers | buildings/skyscrapers.js: `sears`, `hancock`   | city/scenery.js, at the back of downtown            |
-| City/Places      | buildings/places.js: `building`, `theatreSign` | buildings/build.js, buildings/signs.js              |
-| City/Landmarks   | buildings/landmarks.js: `cityHall`, `library`  | buildings/places.js builds City Hall and Library    |
-| City/Rooms       | rooms/\*.js through rooms/index.js             | app/experience.js builds one when a door is entered |
+Stories are in four groups: the buildings that can be entered (outside and in), the decorative buildings, the scenery, and moments of the experience.
+
+| Storybook group                   | Builders                                       | What the city does with them                        |
+| --------------------------------- | ---------------------------------------------- | --------------------------------------------------- |
+| Buildings/Exteriors               | buildings/places.js: `building`, `theatreSign` | buildings/build.js, buildings/signs.js              |
+| Buildings/Rooms                   | rooms/\*.js through rooms/index.js             | app/experience.js builds one when a door is entered |
+| Decorative buildings/Building kit | buildings/kit.js: two-flat, office, loft, etc. | city/scenery.js fills the districts                 |
+| Decorative buildings/Skyscrapers  | buildings/skyscrapers.js: `sears`, `hancock`   | city/scenery.js, at the back of downtown            |
+| Scenery/Vehicles                  | city/vehicles.js                               | city/traffic.js, app/ride.js                        |
+| Scenery/Street                    | city/street.js: person, tree, lamp, sign       | city/streetlife.js, city/scenery.js                 |
+| Moments                           | dev/moments.js (see Moments below)             | the real page, opened on one scene                  |
+
+City Hall and the Library are built by `cityHall` and `library` in buildings/landmarks.js, through `building`; their stories are under Buildings/Exteriors.
 
 The builder modules add nothing to the scene when imported, so Storybook can load them without starting the city. The modules that do build the city (city/scenery.js, city/streetlife.js, buildings/build.js and the like) import them and add what they return to the city's list (core/parts.js). Stories sit next to their builders and render through src/lib/city/dev/stories.js on src/lib/city/dev/ModelStage.svelte, which:
 
@@ -186,7 +190,7 @@ To add a model: move its builder into a module that only builds (or give it its 
 A moment is one scene of the experience, set up on the real page so it can be looked at on its own: the intro, the ride offer, driving, driving stopped at a door, the L arriving at a station, the L between stations. Each is a short script in src/lib/city/dev/moments.js that starts from the whole city (skipping the welcome) and puts the experience into that state.
 
 - On the site: `?moment=name`, e.g. `http://localhost:5173/?moment=drive-door`. Add `&live` to keep the city moving.
-- In Storybook: City/Moments (dev/moments.stories.js), through dev/MomentStory.svelte, which renders the real page (app/CityPage.svelte; Storybook can't load a `+page.svelte` file, since its Svelte plugin names the component after the file). The city builds once per page, so switching to another moment reloads the frame. The `live` control keeps the city moving.
+- In Storybook: Moments (dev/moments.stories.js), through dev/MomentStory.svelte, which renders the real page (app/CityPage.svelte; Storybook can't load a `+page.svelte` file, since its Svelte plugin names the component after the file). The city builds once per page, so switching to another moment reloads the frame. The `live` control keeps the city moving.
 
 The city holds still in a moment: traffic, boats, bridges, water, sign flicker and the slow drift run on the world's own clock (`wdt` and `wnow` in `frame`, app/experience.js), which stops unless the moment is live. The camera, doors and the page's own animations keep real time. Moments use the visitor's storage like a visit does (a drive moment unlocks the steering wheel, for example).
 

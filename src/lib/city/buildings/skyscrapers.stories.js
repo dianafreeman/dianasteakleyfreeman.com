@@ -5,7 +5,7 @@ import { SEARS_ROWS, hancock, sears } from './skyscrapers.js';
 // the city.
 
 export default {
-	title: 'City/Skyscrapers',
+	title: 'Decorative buildings/Skyscrapers',
 	parameters: { layout: 'fullscreen' }
 };
 
