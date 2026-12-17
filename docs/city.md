@@ -6,7 +6,7 @@ This is the background a new contributor (human or agent) needs before changing 
 
 Diana Steakley-Freeman's portfolio site: a miniature Chicago diorama built in Three.js, styled like an architect's model. Each building that has content is a section of the site. Clicking a building flies the camera to its door, and the visitor steps inside a room where the content lives as objects.
 
-It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/routes/+page.svelte. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. It runs in Threlte; the stages of that move are listed in TODO.md.
+It started as a standalone Vite prototype and now lives in this SvelteKit app as the home page (/). The scene is Three.js (0.187) under src/lib/city/, started from src/lib/city/app/CityPage.svelte, which src/routes/+page.svelte renders. The rest of the site (blog, projects, about and so on) is in src/routes/(site)/ with its own layout. It runs in Threlte; the stages of that move are listed in TODO.md.
 
 How it is put together:
 
@@ -67,7 +67,7 @@ Rules:
 - Desktop: left rail. Hovering (with a 170 ms intent delay) or focusing an item glides the camera to a preview pose for that building, defined per building in `PV` in experience.js. Leaving the rail returns the camera. The city is seen at evening. A building being pointed at, looked at or entered is lit up: its spotlight brightens and the building brightens in its own colors, while night falls on the rest of the city, so pointing shows what can be clicked (app/highlight.js). Clicking a building in the scene focuses it the same way, and that focus stays until the visitor clicks empty ground, presses Escape or asks for the whole city. While a building is focused, the arrow keys (or the arrow pad in the bottom-right corner) hop to the nearest place in that direction on screen, the pad's middle OK button (or Enter) goes inside, and the Back button under it (or Escape) goes back to the whole city. Clicking commits: the camera flies to the door, the door opens, and the visitor goes inside. Inside, the rail lists the room's contents. Hovering an item frames it, and clicking opens it. Workshop monitors grow into a full page.
 - Phone (≤ 760 px): the rail becomes a bottom sheet of swipeable cards. The centered card drives the camera (src/lib/city/ui/mobile.js), and the first card returns to the wide view. Tapping a card enters. The tilt is fixed. The arrow pad sits above the card sheet, on the right, whenever a place is centered. Rooms use one composed shot (no orbit), and every item opens as a page that grows out of the object.
 - First visit: theatrical intro. It opens close on Diana's lit window, then pulls back to the whole city. localStorage `dsf-welcomed` skips it on return.
-- Loading: a cover (`#boot` in src/routes/+page.svelte) is up from the first paint. The page waits for the web fonts (signs are drawn to canvases with them), then loads the city; src/lib/city/app/boot.js lifts the cover once frames come steadily (or after 10 frames or 8 seconds) and only then starts the intro.
+- Loading: a cover (`#boot` in src/lib/city/app/CityPage.svelte) is up from the first paint. The page waits for the web fonts (signs are drawn to canvases with them), then loads the city; src/lib/city/app/boot.js lifts the cover once frames come steadily (or after 10 frames or 8 seconds) and only then starts the intro.
 
 ## Known debts (fix opportunistically, not all at once)
 
@@ -186,7 +186,7 @@ To add a model: move its builder into a module that only builds (or give it its 
 A moment is one scene of the experience, set up on the real page so it can be looked at on its own: the intro, the ride offer, driving, driving stopped at a door, the L arriving at a station, the L between stations. Each is a short script in src/lib/city/dev/moments.js that starts from the whole city (skipping the welcome) and puts the experience into that state.
 
 - On the site: `?moment=name`, e.g. `http://localhost:5173/?moment=drive-door`. Add `&live` to keep the city moving.
-- In Storybook: City/Moments (dev/moments.stories.js), through dev/MomentStory.svelte, which renders the real page (src/routes/+page.svelte). The city builds once per page, so switching to another moment reloads the frame. The `live` control keeps the city moving.
+- In Storybook: City/Moments (dev/moments.stories.js), through dev/MomentStory.svelte, which renders the real page (app/CityPage.svelte; Storybook can't load a `+page.svelte` file, since its Svelte plugin names the component after the file). The city builds once per page, so switching to another moment reloads the frame. The `live` control keeps the city moving.
 
 The city holds still in a moment: traffic, boats, bridges, water, sign flicker and the slow drift run on the world's own clock (`wdt` and `wnow` in `frame`, app/experience.js), which stops unless the moment is live. The camera, doors and the page's own animations keep real time. Moments use the visitor's storage like a visit does (a drive moment unlocks the steering wheel, for example).
 

@@ -1,4 +1,4 @@
-// styles/app.css is imported by the page (src/routes/+page.svelte) so it arrives with the HTML.
+// styles/app.css is imported by the page (app/CityPage.svelte) so it arrives with the HTML.
 import './core/env.js';
 import './core/renderer.js';
 import './core/materials.js';
