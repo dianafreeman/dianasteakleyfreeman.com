@@ -53,7 +53,8 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 		mtx = new THREE.Matrix4();
 	list.forEach((w, i) => {
 		q.setFromEuler(e.set(0, w.ry, 0));
-		const p = w.p.clone().add(V(-Math.sin(w.ry) * back, 0, -Math.cos(w.ry) * back));
+		const b = back + (w.relief ? RECESS : 0),
+			p = w.p.clone().add(V(-Math.sin(w.ry) * b, 0, -Math.cos(w.ry) * b));
 		mtx.compose(p, q, V(w.sx + grow, w.sy + grow * 1.2, 1));
 		im.setMatrixAt(i, mtx);
 		if (colors) im.setColorAt(i, colors[Math.floor(hashAt(w.p, 1) * colors.length)]);
@@ -62,18 +63,22 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 	if (im.instanceColor) im.instanceColor.needsUpdate = true;
 	return im;
 };
-// With relief (ctx.relief in core/materials.js), each window gets a sill under it, a lintel over
-// it and a jamb each side, so the pane looks set into the wall. Each piece is [x, y, width,
-// height, depth] beside the pane's center, sized from the pane; it stands on the wall, which is
-// 0.03 behind the pane's center. All of them are one instanced mesh, made only when some window
+// With relief (ctx.relief in core/materials.js), a window's pane is pushed back toward the wall
+// (RECESS) and gets a deep sill under it, and a thin lintel over it and jamb each side, so the pane
+// looks set into the wall and the sill is what stands out. Each piece is [x, y, width, height,
+// depth] beside the pane's center as listed, sized from the pane; it stands on the wall, which is
+// 0.03 behind that center. All of them are one instanced mesh, made only when some window
 // has relief, so the city's draw count is unchanged without it.
 const ledgeGeo = new THREE.BoxGeometry(1, 1, 1);
 const LEDGES = [
 	(w) => [0, -(w.sy / 2 + 0.02), w.sx + 0.1, 0.04, 0.09],
-	(w) => [0, w.sy / 2 + 0.02, w.sx + 0.06, 0.04, 0.06],
-	(w) => [-(w.sx / 2 + 0.015), 0, 0.03, w.sy, 0.05],
-	(w) => [w.sx / 2 + 0.015, 0, 0.03, w.sy, 0.05]
+	(w) => [0, w.sy / 2 + 0.02, w.sx + 0.06, 0.04, 0.03],
+	(w) => [-(w.sx / 2 + 0.015), 0, 0.03, w.sy, 0.03],
+	(w) => [w.sx / 2 + 0.015, 0, 0.03, w.sy, 0.03]
 ];
+// How far a pane with relief moves back: its face ends up 0.008 in front of the wall, behind the
+// 0.03 border.
+const RECESS = 0.022;
 const ledgeMesh = (list, m) => {
 	const im = new THREE.InstancedMesh(ledgeGeo, m, list.length * LEDGES.length);
 	const q = new THREE.Quaternion(),

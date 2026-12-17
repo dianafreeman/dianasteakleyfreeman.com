@@ -301,8 +301,8 @@ const soften = (r) => Math.max(r * 1.5, 0.025);
 // Small pieces get a single bevel instead of a two-step curve: a third of the triangles, and at
 // their size on screen the difference doesn't show.
 const cornerSteps = (w, h, d) => (Math.min(w, h, d) >= 0.5 ? 2 : 1);
-// With relief (ctx.relief), edges are crisp, as on a cut model: a hairline bevel that still
-// catches the light, in one step whatever the size asks for.
+// With relief (ctx.relief), edges are only slightly softened, as on a cut and sanded model: half
+// the radius each call asks for, between 0.012 and 0.03, against the clay look's 1.5 times.
 const rgeo = (w, h, d, r) => {
 	const crisp = ctx.relief,
 		k = (crisp ? 'crisp|' : '') + [w, h, d, r].map((n) => n.toFixed(2)).join('|');
@@ -315,8 +315,13 @@ const rgeo = (w, h, d, r) => {
 							w,
 							h,
 							d,
-							crisp ? 1 : cornerSteps(w, h, d),
-							Math.min(crisp ? 0.006 : soften(r), w / 2.2, h / 2.2, d / 2.2)
+							cornerSteps(w, h, d),
+							Math.min(
+								crisp ? Math.min(Math.max(r * 0.5, 0.012), 0.03) : soften(r),
+								w / 2.2,
+								h / 2.2,
+								d / 2.2
+							)
 						)
 					: new THREE.BoxGeometry(w, h, d)
 			)
