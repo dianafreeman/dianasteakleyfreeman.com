@@ -28,7 +28,7 @@ const TILT = {
 	// depth: at the overview, the blur in CSS pixels of something far, far behind the focus;
 	// twice as far as the focus blurs half that, and nearer than the focus more. Up to max.
 	strength: 24,
-	keep: 0.04, // depth: how much nearer or further than the focus stays fully sharp, as a share of its distance
+	keep: 2, // depth: how much nearer or further than the focus stays fully sharp, in the city's units (about a building's depth)
 	max: 12, // the most any pixel blurs, in CSS pixels
 	follow: true, // flat: centered on the camera's target, wherever it is on screen
 	x: 0.5, // flat: the center when not following, as shares of the screen from the bottom left
@@ -41,7 +41,7 @@ const MODES = { Band: 0, Circle: 1, Depth: 2 };
 
 // One direction of the blur: nine taps along dir, spread by how much this pixel blurs. With depth,
 // that is from its distance (decoded from the logarithmic depth buffer) against the focus's:
-// strength × scale × |1 − focus / distance|, less what keep allows. Flat, it is from how far the
+// strength × scale × (|distance − focus| − keep) / distance. Flat, it is from how far the
 // pixel is from the sharp part (across the band, or out from the circle's center).
 const blurShader = (dir) => ({
 	uniforms: {
@@ -78,7 +78,7 @@ const blurShader = (dir) => ({
 			return exp2(texture2D(tDepth, uv).x * logFar) - 1.0;
 		}
 		float blurOf(float d, float f) {
-			return min(strength * scale * max(abs(1.0 - f / d) - keep, 0.0), maxBlur);
+			return min(strength * scale * max(abs(d - f) - keep, 0.0) / d, maxBlur);
 		}
 		void main() {
 			bool depth = mode > 1.5;
