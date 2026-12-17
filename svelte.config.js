@@ -1,39 +1,27 @@
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import path from 'path';
-import fs from 'fs';
 import adapter from '@sveltejs/adapter-static';
-
-// Subcategory pages (e.g. /projects/science) are one folder deep in src/content. Nothing on the home
-// page links to them, so list them for the prerender crawler.
-const subcategories = fs
-	.readdirSync('src/content', { withFileTypes: true })
-	.filter((d) => d.isDirectory())
-	.flatMap((d) =>
-		fs
-			.readdirSync(path.join('src/content', d.name), { withFileTypes: true })
-			.filter((s) => s.isDirectory())
-			.map((s) => `/${d.name}/${s.name}`)
-	);
 
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
-	compilerOptions: {
-		enableSourcemap: true
-	},
-	extensions: ['.svelte'],
+	// .md files are compiled by mdsvex (vite.config.js) and then by Svelte.
+	extensions: ['.svelte', '.md'],
 	kit: {
 		adapter: adapter({ fallback: 'fallback.html' }),
+		// Every page is prerendered. The dynamic routes list their own pages (the `entries` export in
+		// src/routes/[section]/+page.js and [section]/[slug]/+page.js) from the content layer, so
+		// nothing depends on the crawler finding links.
 		prerender: {
-			entries: ['*', '/404', ...subcategories],
-			handleHttpError: ({ path, referrer, message }) => {
+			entries: ['*'],
+			// The privacy notice links to sections of itself by ids its markdown doesn't carry.
+			handleMissingId: 'warn',
+			handleHttpError: ({ message }) => {
 				// throw new Error(message); // fail the build
 				console.error(message);
 			}
 		},
 
 		alias: {
-			$routes: path.resolve('./src/routes'),
-			$stores: path.resolve('./src/stores'),
 			$content: path.resolve('./src/content')
 		}
 	},
