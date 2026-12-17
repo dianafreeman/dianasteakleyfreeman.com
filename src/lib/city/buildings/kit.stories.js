@@ -17,10 +17,31 @@ export default {
 export const TwoFlat = {
 	name: 'Two-flat',
 	render: stage(
-		onBoard((g, o, x) => twoflat(g, x, 0, o.w, o.d, o.h, o.color, true, o.bay, { litP: o.litP }))
+		onBoard((g, o, x) =>
+			twoflat(g, x, 0, o.w, o.d, o.h, o.color, true, o.bay, {
+				litP: o.litP,
+				door: o.door && o.doorColor
+			})
+		)
 	),
-	args: { look: 'Both', color: fronts[0], w: 1.4, d: 2.05, h: 2.45, bay: true, litP: 0.6 },
-	argTypes: { ...look, color, ...size([1.0, 1.8], [1.6, 2.6], [2.0, 3.0]), litP: range(0, 1) }
+	args: {
+		look: 'Both',
+		color: fronts[0],
+		w: 1.4,
+		d: 2.05,
+		h: 2.45,
+		bay: true,
+		door: true,
+		doorColor: '#3b2b24',
+		litP: 0.6
+	},
+	argTypes: {
+		...look,
+		color,
+		doorColor: color,
+		...size([1.0, 1.8], [1.6, 2.6], [2.0, 3.0]),
+		litP: range(0, 1)
+	}
 };
 
 export const Office = {

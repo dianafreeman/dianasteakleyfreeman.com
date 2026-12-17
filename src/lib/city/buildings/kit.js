@@ -6,6 +6,7 @@ import {
 	addWindows,
 	ctx,
 	cyl,
+	glowMat,
 	mat,
 	rbox,
 	texFor,
@@ -93,6 +94,19 @@ const twoflat = (g, x, z, w, d, h, color, scenery, front = true, o = {}) => {
 		].forEach(([dd, off], i) =>
 			rbox(0.46, 0.16 + i * 0.15, dd, lime, sx0, 0.14, z + d / 2 + off, g, 0.02, scenery)
 		);
+		// o.door: a front door at the top of the stoop, in a stone surround under a lit transom (the
+		// places that can be clicked get their own working door instead).
+		if (o.door) {
+			const fz = z + d / 2;
+			rbox(0.5, 0.86, 0.05, trim, sx0, 0.6, fz + 0.02, g, 0.01, scenery);
+			rbox(0.36, 0.64, 0.04, mat(o.door), sx0, 0.6, fz + 0.045, g, 0.01, scenery);
+			const transom = new THREE.Mesh(
+				new THREE.BoxGeometry(0.3, 0.1, 0.02),
+				glowMat('#ffd9a0', 0.3)
+			);
+			transom.position.set(sx0, 1.35, fz + 0.05);
+			g.add(transom);
+		}
 	}
 	addWindows(x, z, w, d, 0.14, h, {
 		skipFront: true,

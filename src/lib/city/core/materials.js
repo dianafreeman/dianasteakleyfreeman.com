@@ -380,6 +380,35 @@ const windowsInto = (to, build) => {
 		winTo = was;
 	}
 };
+// Builders work in world coordinates with the front to the south (+z). turned(x, z, ry, groups,
+// build) builds and then turns the result by ry about the point (x, z): ry = Math.PI faces north,
+// Math.PI / 2 east. The groups build fills turn through their own transforms; the windows it
+// lists live in the city-wide list, so they are turned by hand on their way there. Which windows
+// are lit still depends on where they were built (hashAt), so turning doesn't change it.
+const UP = new THREE.Vector3(0, 1, 0);
+const turnPoint = (p, x, z, ry) => {
+	p.x -= x;
+	p.z -= z;
+	p.applyAxisAngle(UP, ry);
+	p.x += x;
+	p.z += z;
+	return p;
+};
+const turned = (x, z, ry, groups, build) => {
+	if (!ry) return build();
+	const to = { lit: [], dark: [] },
+		out = windowsInto(to, build);
+	['lit', 'dark'].forEach((k) =>
+		winTo[k].push(
+			...to[k].map((w) => ({ ...w, p: turnPoint(w.p.clone(), x, z, ry), ry: (w.ry || 0) + ry }))
+		)
+	);
+	groups.forEach((o) => {
+		o.rotation.y = ry;
+		o.position.copy(turnPoint(o.position.set(0, 0, 0), x, z, ry));
+	});
+	return out;
+};
 // A building's window grid: pane size (sx, sy), spacing (gx, gy) and the wall left above the top
 // row. With relief (ctx.relief) it is caricatured, as a model maker would: fewer, bigger windows,
 // further apart, on fewer and taller storeys, unless o.plain keeps the windows as they are (the
@@ -482,6 +511,8 @@ export {
 	winDark,
 	addWindow,
 	windowsInto,
+	turned,
+	turnPoint,
 	addWindows,
 	STONE_HUES,
 	texFor,

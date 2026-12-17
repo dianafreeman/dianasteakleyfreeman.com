@@ -1,7 +1,7 @@
 import { THREE } from '../core/three.js';
 import { pick, rnd } from '../core/env.js';
 import { parts } from '../core/parts.js';
-import { PAL, mat, rbox } from '../core/materials.js';
+import { PAL, mat, rbox, turned } from '../core/materials.js';
 import { pads } from '../city/terrain.js';
 import { occupied } from '../city/lots.js';
 import { fronts, loft, loftCols, office, officeCols, tower, twoflat } from '../buildings/kit.js';
@@ -150,8 +150,9 @@ pads
 		grounds(p);
 	});
 // A yard block on a lawn, landscaped like the Library grounds: two two-flats side by side at the
-// north end, and Home (content/places.json) staggered in front of the slot east of them. They
-// are Home's size, so Home is no bigger than its neighbors.
+// north end, turned to face the street behind them, and Home (content/places.json) staggered in
+// front of the slot east of them, facing south. They are Home's size, so Home is no bigger than
+// its neighbors.
 pads
 	.filter((p) => p.kind === 'yard')
 	.forEach((p) => {
@@ -159,24 +160,24 @@ pads
 			gap = 0.1,
 			d = 2.1,
 			x0 = (p.x0 + p.x1) / 2 - 1.5 * w - gap,
-			cz = p.z0 + 0.6 + d / 2;
-		for (let i = 0; i < 2; i++)
-			twoflat(
-				scenery,
-				x0 + w / 2 + i * (w + gap),
-				cz,
-				w,
-				d,
-				2.3 + rnd() * 0.3,
-				pick(fronts),
-				true,
-				true
+			cz = p.z0 + 0.6 + d / 2,
+			doors = ['#2f4a3c', '#5a2a2a'];
+		for (let i = 0; i < 2; i++) {
+			const x = x0 + w / 2 + i * (w + gap),
+				one = new THREE.Group();
+			scenery.add(one);
+			const h = 2.3 + rnd() * 0.3,
+				color = pick(fronts);
+			turned(x, cz, Math.PI, [one], () =>
+				twoflat(one, x, cz, w, d, h, color, true, true, { door: doors[i] })
 			);
+		}
 		// Home took the third two-flat's place; its random height and front are still drawn so the
 		// rest of the city's layout doesn't shift.
 		rnd();
 		pick(fronts);
-		grounds(p, [[x0 - 0.4, x0 + 2 * w + gap + 0.4, cz - d / 2 - 0.4, cz + d / 2 + 1.06]]);
+		// Their fronts face north now, so the trees keep clear of the stoops on that side.
+		grounds(p, [[x0 - 0.4, x0 + 2 * w + gap + 0.4, cz - d / 2 - 1.06, cz + d / 2 + 0.4]]);
 	});
 
 [
