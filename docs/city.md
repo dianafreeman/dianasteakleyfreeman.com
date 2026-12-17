@@ -54,7 +54,7 @@ Rules:
 - No gold theme. Accents are a single warm light (#ffd9a0 family) on the active item. Color comes from the scene (window light, the neon) rather than from the UI.
 - Type: Instrument Sans throughout. Her name in the intro is weight contrast only, with no decorative serif or italic gold. She found those "cheap and elementary".
 - The city looks like an architect's model (`ctx.relief` in core/materials.js, `relief` in buildings/kit.js): crisp, slightly softened edges, a faint grain on plain surfaces, fewer and bigger windows set back behind sills and borders (quiet frames on offices and towers, none on the two skyscrapers), and cornices, piers and string courses for depth. Rooms are still in the earlier clay look (`inClay`).
-- A tilt-shift blur makes the city read as a miniature (app/tiltshift.js): a circle around the camera's target stays sharp and the rest blurs, so the overview sits close enough for that circle to hold the middle of the city. Rooms are drawn without it.
+- A tilt-shift blur makes the city read as a miniature (app/tiltshift.js): a circle around the camera's target (or the building being pointed at) stays sharp and the rest blurs, so the overview sits close enough for that circle to hold the middle of the city. Rooms are drawn without it.
 - Enterable buildings get texture, detail and spotlights. Scenery stays low-detail and slightly cooled so it recedes.
 - Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights).
 

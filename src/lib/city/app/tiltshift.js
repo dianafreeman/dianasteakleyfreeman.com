@@ -3,7 +3,9 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { reduce } from '../core/env.js';
 import { post, renderer } from '../core/renderer.js';
+import { CONTENT } from '../content/places.js';
 import { city } from './experience.js';
 import { ui } from './state.svelte.js';
 
@@ -11,7 +13,8 @@ import { ui } from './state.svelte.js';
 // the city blurs more and more away from it, as a close-up photograph of a model does. The sharp
 // part is a circle (or, in the dev panel, a band across the screen), and it follows the camera's
 // target (what previews, clicks and hops bring into view, and dragging moves), so what is being
-// looked at stays sharp. The city (not a room) is drawn into an off-screen picture with 4x
+// looked at stays sharp. A building being pointed at is sharp too: the circle glides over to it,
+// and back when the pointer leaves. The camera stays put, so the building stays under the pointer. The city (not a room) is drawn into an off-screen picture with 4x
 // anti-aliasing, blurred across and then down, and shown with the renderer's own tone mapping and
 // color space, so the look otherwise matches. The dev panel's Look section tunes it and can turn
 // it off; off, nothing here runs.
@@ -82,13 +85,27 @@ const make = () => {
 	last.set(0, 0);
 };
 // Where the sharp part is centered, in the picture's coordinates (0 to 1 from the bottom left).
-// Following, it is the camera's target as drawn, which already allows for the rail's view
-// offset; while riding the camera has no target, so it is the screen's center.
+// Following, it is the building being pointed at (unless one is already in view), or else the
+// camera's target as drawn, which already allows for the rail's view offset; while riding the
+// camera has no target, so it is the screen's center.
+const goal = new THREE.Vector2();
+const aim = (camera) => {
+	if (!TILT.follow) return goal.set(TILT.x, TILT.y);
+	if (ui.riding) return goal.set(0.5, 0.5);
+	const c = ui.hoverPin && !ui.focus && !ui.previewId && CONTENT.find((p) => p.id === ui.hoverPin);
+	if (c) target.set(c.x, c.h / 2, c.z);
+	else city.target(target);
+	target.project(camera);
+	return goal.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
+};
+// The circle glides to where it should be rather than jumping, unless motion is reduced.
+const GLIDE = 8;
+let then = 0;
 const focusAt = (camera) => {
-	if (!TILT.follow) return center.set(TILT.x, TILT.y);
-	if (ui.riding) return center.set(0.5, 0.5);
-	city.target(target).project(camera);
-	return center.set(target.x / 2 + 0.5, target.y / 2 + 0.5);
+	const now = performance.now(),
+		k = reduce || !then ? 1 : 1 - Math.exp((-GLIDE * Math.min(now - then, 100)) / 1000);
+	then = now;
+	center.lerp(aim(camera), k);
 };
 const draw = (scene, camera) => {
 	renderer.getSize(size);
@@ -116,6 +133,7 @@ const draw = (scene, camera) => {
 const setTilt = (on) => {
 	TILT.on = on;
 	if (on && !composer) make();
+	then = 0;
 	if (!on && composer) {
 		composer.dispose();
 		composer = null;
