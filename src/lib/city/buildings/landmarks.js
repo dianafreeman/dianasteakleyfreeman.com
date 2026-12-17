@@ -71,7 +71,7 @@ const frieze = (word, bg, ink) =>
 // window columns, so each bay of windows shows between them, and stand on the base, which comes
 // forward under them; three arched entrances in its front (front, returned, is how far out it is).
 const cityHall = (g, x, z, o = {}) => {
-	const { w = 2.4, d = 1.7, h = 3.1 } = o,
+	const { w = 2.4, d = 1.7, h = 3 } = o,
 		granite = mat(o.granite ?? '#a7a097', { tex: 'stone' }),
 		stone = mat(o.stone ?? '#c9c1b6', { tex: 'stone' }),
 		col = mat(o.columns ?? '#d9d2c4', { tex: 'stone' }),

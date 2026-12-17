@@ -22,7 +22,7 @@ export const CityHall = {
 		look: 'Relief',
 		w: 2.4,
 		d: 1.7,
-		h: 3.1,
+		h: 3,
 		stone: '#c9c1b6',
 		granite: '#a7a097',
 		columns: '#d9d2c4'
