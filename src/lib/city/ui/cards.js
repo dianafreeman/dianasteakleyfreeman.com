@@ -1,5 +1,5 @@
 import { reduce } from '../core/motion.js';
-import { ui } from '../app/state.svelte.js';
+import { ui } from '../run/state.svelte.js';
 
 // On a phone the rail is a strip of cards. The card a scripted scroll of the strip is heading
 // for: the caller has already previewed it, so ui/mobile.js skips the cards the scroll passes on

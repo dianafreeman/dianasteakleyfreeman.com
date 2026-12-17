@@ -1,30 +1,30 @@
 <script>
-	import RIDE from '../content/ride.json';
-	import { act, ui } from '../app/state.svelte.js';
+	import { S, say } from '../core/copy.js';
+	import { act, ui } from '../run/state.svelte.js';
 	import { CONTENT } from '../content/places.js';
+	import Icon from '$lib/components/Icon.svelte';
 
 	// A directional pad laid out like a TV remote: OK in the middle, Back underneath. While a place
 	// is in view, the arrows (or the arrow keys) move to the nearest place in that direction on
 	// screen, OK (or Enter) goes inside, and Back (or Escape) returns to the whole city;
-	// app/experience.js works out which places those are. While driving (app/ride.js), the arrows
+	// run/preview.js works out which places those are. While driving (run/rides/drive.js), the arrows
 	// are held to drive, OK goes inside when the car is stopped at a door, and Back stops driving.
 	const KEYS = [
-		['ArrowUp', 'gas', 'ahead', 'M12 19V5M6 11l6-6 6 6'],
-		['ArrowLeft', 'left', 'left', 'M19 12H5M11 6l-6 6 6 6'],
-		['ArrowRight', 'right', 'right', 'M5 12h14M13 6l6 6-6 6'],
-		['ArrowDown', 'back', 'back', 'M12 5v14M6 13l6 6 6-6']
+		['ArrowUp', 'gas', 'ahead', 'up'],
+		['ArrowLeft', 'left', 'left', 'left'],
+		['ArrowRight', 'right', 'right', 'right'],
+		['ArrowDown', 'back', 'back', 'down']
 	];
-	const BACK = 'M9 14 4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11';
-	const STOP = 'M7 7l10 10M17 7 7 17';
-	const ENTER = 'M14 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H4';
-	const DRIVE_LABEL = { gas: 'Forward', back: 'Reverse', left: 'Steer left', right: 'Steer right' };
 
 	const driving = $derived(ui.ride.pedals);
 	const here = $derived(CONTENT.find((c) => c.id === ui.previewId));
 	const ok = $derived(
 		driving
 			? ui.ride.stop && { label: ui.ride.stop.go, run: () => act.rideGo?.() }
-			: here && { label: `Go inside ${here.where}`, run: () => act.commit?.(here.id) }
+			: here && {
+					label: say(S.pad.goInside, { place: here.where }),
+					run: () => act.visit?.(here.id)
+				}
 	);
 	let down = $state({});
 	// Held while driving: the pointer is captured so the key lets go wherever the finger ends up.
@@ -45,57 +45,184 @@
 	});
 </script>
 
+<!-- On a phone the pad sits above the rail's card sheet, whose height the rail keeps (ui.rail). -->
 <div
 	class="hop"
 	class:on={ui.pad.on || driving}
 	class:driving
 	id="hop"
 	role="group"
-	aria-label={driving ? RIDE.drive.title : 'Move between places'}
+	aria-label={driving ? S.ride.drive.title : S.pad.label}
+	style:--sheet={ui.mobile && ui.rail.h ? ui.rail.h + 'px' : null}
 >
-	{#each KEYS as [key, pedal, way, d] (key)}
+	{#each KEYS as [key, pedal, way, icon] (key)}
 		{@const to = ui.pad.dirs[key]}
 		{#if driving}<button
 				type="button"
 				data-key={key}
 				tabindex="-1"
-				aria-label={DRIVE_LABEL[pedal]}
+				aria-label={S.pad.drive[pedal]}
 				class:down={down[pedal]}
 				onpointerdown={hold(pedal, true)}
 				onpointerup={hold(pedal, false)}
 				onpointercancel={hold(pedal, false)}
 				onlostpointercapture={hold(pedal, false)}
-				oncontextmenu={(e) => e.preventDefault()}
-				><svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg></button
+				oncontextmenu={(e) => e.preventDefault()}><Icon name={icon} /></button
 			>{:else}<button
 				type="button"
 				data-key={key}
 				disabled={ui.pad.on && !to}
-				aria-label={to ? `Go ${way} to ${to}` : `Nothing ${way}`}
+				aria-label={say(to ? S.pad.go : S.pad.nothing, { way: S.pad.ways[way], to })}
 				title={to || ''}
-				onclick={() => act.hop?.(key)}
-				><svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg></button
+				onclick={() => act.hop?.(key)}><Icon name={icon} /></button
 			>{/if}
 	{/each}
 	<button
 		type="button"
-		class="hop-mid"
+		class="mid"
 		data-key="Enter"
 		disabled={!ok}
-		aria-label={ok ? ok.label : 'Nothing to go into here'}
+		aria-label={ok ? ok.label : S.pad.nothingInside}
 		title={ok ? ok.label : ''}
-		onclick={() => ok?.run()}
-		><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ENTER} /></svg></button
+		onclick={() => ok?.run()}><Icon name="enter" /></button
 	>
 	<button
 		type="button"
-		class="hop-back"
+		class="back"
 		data-key="Escape"
-		aria-label={driving ? RIDE.drive.exit : 'Back to the whole city'}
+		aria-label={driving ? S.ride.drive.exit : S.pad.backToCity}
 		onclick={() => (driving ? act.rideExit?.() : act.padBack?.())}
-		><svg viewBox="0 0 24 24" aria-hidden="true"><path d={driving ? STOP : BACK} /></svg>{driving
-			? 'Stop'
-			: 'Back'}</button
+		><Icon name={driving ? 'stop' : 'back'} size={16} />{driving ? S.pad.stop : S.pad.back}</button
 	>
-	<p class="hop-hint">Arrow keys, Enter and Esc work too</p>
+	<p class="hint">{S.pad.hint}</p>
 </div>
+
+<style>
+	/* Bottom-right corner (above the card sheet on phones). */
+	.hop {
+		position: fixed;
+		z-index: var(--z-pad);
+		right: 40px;
+		bottom: calc(32px + env(safe-area-inset-bottom));
+		display: grid;
+		grid-template-columns: repeat(3, 44px);
+		grid-template-areas: '. up .' 'left mid right' '. down .' 'back back back' 'hint hint hint';
+		gap: 6px;
+		justify-items: center;
+		opacity: 0;
+		visibility: hidden;
+		transition:
+			opacity var(--t-soft) ease,
+			visibility 0s linear var(--t-soft);
+	}
+	.hop.on {
+		opacity: 1;
+		visibility: visible;
+		transition: opacity var(--t-soft) ease;
+	}
+	button {
+		width: 44px;
+		height: 44px;
+		border-radius: 12px;
+		border: 1px solid var(--hairline);
+		background: var(--dark-soft);
+		color: var(--white);
+		display: grid;
+		place-items: center;
+		cursor: pointer;
+		box-shadow: var(--shadow);
+		transition:
+			background 0.2s,
+			border-color 0.2s,
+			opacity 0.2s;
+	}
+	button:hover:not(:disabled) {
+		background: var(--dark-firm);
+		border-color: var(--warm-line);
+	}
+	button:disabled {
+		opacity: 0.3;
+		cursor: default;
+	}
+	[data-key='ArrowUp'] {
+		grid-area: up;
+	}
+	[data-key='ArrowLeft'] {
+		grid-area: left;
+	}
+	[data-key='ArrowDown'] {
+		grid-area: down;
+	}
+	[data-key='ArrowRight'] {
+		grid-area: right;
+	}
+	.mid {
+		grid-area: mid;
+		border-radius: 50%;
+	}
+	.back {
+		grid-area: back;
+		width: 100%;
+		height: 36px;
+		margin-top: 4px;
+		border-radius: 999px;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 6px;
+		font: 500 var(--fs-sm) / 1 var(--font);
+	}
+	.hop.driving {
+		touch-action: none;
+		user-select: none;
+		-webkit-user-select: none;
+	}
+	.hop.driving button {
+		touch-action: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+	.hop.driving button.down {
+		background: var(--warm-fill);
+		border-color: var(--warm);
+	}
+	.hop.driving .hint {
+		display: none;
+	}
+	.hint {
+		grid-area: hint;
+		justify-self: end; /* wider than the pad: runs off to the left, not past the screen edge */
+		margin: 4px 0 0;
+		font-size: 12px;
+		color: var(--white-dim);
+		white-space: nowrap;
+		text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+	}
+	@media (max-width: 760px) {
+		.hop {
+			right: 12px;
+			bottom: calc(var(--sheet, 300px) + 8px);
+			grid-template-columns: repeat(3, 40px);
+			gap: 5px;
+		}
+		button {
+			width: 40px;
+			height: 40px;
+		}
+		.hint {
+			display: none;
+		}
+		.hop.driving {
+			right: 18px;
+			bottom: calc(18px + env(safe-area-inset-bottom));
+			grid-template-columns: repeat(3, 56px);
+		}
+		.hop.driving button {
+			width: 56px;
+			height: 56px;
+		}
+		.hop.driving .back {
+			width: 100%;
+			height: 44px;
+		}
+	}
+</style>

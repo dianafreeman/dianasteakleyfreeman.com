@@ -7,7 +7,8 @@
 	"meta": {
 		"title": "Diana Steakley-Freeman: Public interest technologist",
 		"pageTitle": "{title} · Diana Steakley-Freeman",
-		"description": "Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies."
+		"description": "Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies.",
+		"url": "https://dianasteakleyfreeman.com"
 	},
 	"intro": {
 		"hi": "Hi, I'm",
@@ -53,6 +54,154 @@
 		"leaveRoom": "The city",
 		"contact": "Contact",
 		"overview": "See the whole city",
-		"hint": "Click a place to get a closer look. Drag the city to explore."
+		"hint": "Click a place to get a closer look. Drag the city to explore.",
+		"site": "Site navigation",
+		"shortcuts": "Shortcuts",
+		"directory": "Directory",
+		"skip": "Skip to the list of places",
+		"skipRoom": "Skip to what's in this room",
+		"settings": "Configuration"
+	},
+	"pad": {
+		"label": "Move between places",
+		"goInside": "Go inside {place}",
+		"go": "Go {way} to {to}",
+		"nothing": "Nothing {way}",
+		"nothingInside": "Nothing to go into here",
+		"back": "Back",
+		"backToCity": "Back to the whole city",
+		"stop": "Stop",
+		"hint": "Arrow keys, Enter and Esc work too",
+		"ways": {
+			"ahead": "ahead",
+			"left": "left",
+			"right": "right",
+			"back": "back"
+		},
+		"drive": {
+			"gas": "Forward",
+			"back": "Reverse",
+			"left": "Steer left",
+			"right": "Steer right"
+		}
+	},
+	"room": {
+		"fallback": "room",
+		"backHome": "Back home",
+		"backTo": "Back to the {place}",
+		"backToRoom": "Back to the room",
+		"opened": "Opened {title}",
+		"looking": "Looking at {title}"
+	},
+	"boot": {
+		"building": "Building the city…",
+		"failed": "The city couldn't load. Reload the page to try again.",
+		"noscript": "This page needs JavaScript to show the city."
+	},
+	"ride": {
+		"afterHops": 5,
+		"title": "You seem like an explorer, care to go for a ride?",
+		"car": {
+			"label": "Drive a car",
+			"sub": "Take the streets at your own pace"
+		},
+		"train": {
+			"label": "Ride the L",
+			"sub": "From one stop to the next"
+		},
+		"decline": "Not now",
+		"drive": {
+			"title": "Driving",
+			"hint": "Arrow keys or WASD to drive, Esc to stop.",
+			"hintTouch": "Hold the arrows to drive, Stop to finish.",
+			"exit": "Stop driving",
+			"door": "Step inside the {name}",
+			"doors": {
+				"home": "Go home",
+				"services": "Step inside City Hall"
+			},
+			"stopLabel": "{door} →"
+		},
+		"l": {
+			"title": "Riding the L",
+			"next": "Next stop: {name}",
+			"arriving": "Now arriving",
+			"rideOn": "Ride on to {name}",
+			"getOff": "Get off here",
+			"exit": "Leave the train"
+		},
+		"changeView": "Change view"
+	},
+	"states": {
+		"noWebgl": "This city needs 3D graphics your browser can't show right now. Everything is here as plain pages instead."
+	},
+	"lost": {
+		"title": "Lost & Found",
+		"line": "That page isn't here. It may have moved, or the address may have a typo.",
+		"directory": "Open the Directory",
+		"city": "Back to the city"
+	},
+	"directory": {
+		"title": "Directory",
+		"intro": "Every place in the city and what is in it, as plain text."
+	},
+	"listing": {
+		"inPlace": "In the {place}"
+	},
+	"settings": {
+		"saved": "Saved on this device.",
+		"consent": {
+			"label": "Count my visit",
+			"hint": "Lets Google Analytics count this visit. Nothing of Google's loads until this is on.",
+			"unanswered": "You haven't answered yet, so you aren't being counted.",
+			"states": {
+				"granted": "You're being counted.",
+				"denied": "You aren't being counted."
+			}
+		},
+		"reduceMotion": {
+			"label": "Reduce motion",
+			"hint": "Follows your device's setting until you turn this on. The camera jumps instead of gliding, and the city holds still."
+		},
+		"dyslexic": {
+			"label": "Dyslexia-friendly type",
+			"hint": "Shows the text in OpenDyslexic."
+		}
+	},
+	"form": {
+		"contactHeading": "let's connect.",
+		"feedbackHeading": "Got feedback? I'm listening.",
+		"firstName": "First name",
+		"lastName": "Last name",
+		"email": "E-mail address",
+		"message": "Message",
+		"feedbackType": "Type of feedback",
+		"feedbackTypes": [
+			{
+				"value": "",
+				"label": "Choose a type"
+			},
+			{
+				"value": "somethings-not-working",
+				"label": "Something's not working"
+			},
+			{
+				"value": "suggestion-or-idea",
+				"label": "Suggestion or idea"
+			},
+			{
+				"value": "accessibility-issue",
+				"label": "Accessibility issue"
+			}
+		],
+		"send": "Send",
+		"sending": "Sending…",
+		"sent": "Thanks. Your message is on its way.",
+		"failed": "That didn't send. Try again in a moment.",
+		"errors": {
+			"emailMissing": "e-mail address is a required field",
+			"emailInvalid": "That doesn't look like an email address.",
+			"messageMissing": "Did you wanna say something? Anything?"
+		}
 	}
 }

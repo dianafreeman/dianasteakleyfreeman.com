@@ -1,0 +1,86 @@
+/* The values every component shares. A dusk-navy city with warm window light: dark, slightly
+   transparent surfaces and white type over the picture, one warm accent. Each component's own
+   rules live in its <style>; ui/base.css has the reset and the page's frame. */
+:root {
+	color-scheme: dark;
+
+	/* Layout */
+	--rail-w: clamp(250px, 26vw, 360px);
+
+	/* Ink and panels: the light surfaces (the pointer tip) and the words on them */
+	--ink: #1f2333;
+	--muted: #5d6275;
+	--panel: rgba(251, 247, 241, 0.92);
+
+	/* The dark surfaces: the sky behind everything, a sign or button, a page */
+	--night: #1d2849;
+	--dark: rgba(14, 17, 34, 0.92);
+	--dark-soft: rgba(14, 17, 34, 0.62);
+	--dark-firm: rgba(14, 17, 34, 0.85);
+	--page: #0f1424;
+	--page-bar: #1d2540;
+
+	/* Type over the dark surfaces */
+	--white: #fff;
+	--white-soft: rgba(255, 255, 255, 0.82);
+	--white-dim: rgba(255, 255, 255, 0.72);
+	--white-faint: rgba(255, 255, 255, 0.56);
+	--page-ink: #e8ecf7;
+	--page-soft: #d3d9ea;
+	--page-dim: #9aa6c8;
+	--page-line: rgba(232, 236, 247, 0.12);
+
+	/* Lines and fills on the dark surfaces */
+	--hairline: rgba(255, 255, 255, 0.28);
+	--hairline-soft: rgba(255, 255, 255, 0.1);
+	--fill: rgba(255, 255, 255, 0.06);
+	--fill-lit: rgba(255, 255, 255, 0.12);
+
+	/* The one warm accent: a lit window */
+	--warm: #ffd9a0;
+	--warm-glow: #ffb860;
+	--warm-line: rgba(255, 226, 180, 0.7);
+	--warm-fill: rgba(255, 217, 160, 0.3);
+	--veil: #fff1d6;
+
+	/* The overlay darks behind a dialog */
+	--overlay-0: rgba(8, 10, 24, 0.5);
+	--overlay-1: rgba(8, 10, 24, 0.62);
+	--overlay-2: rgba(8, 10, 24, 0.78);
+	--overlay-3: rgba(8, 10, 24, 0.86);
+	--overlay-4: rgba(4, 5, 14, 0.9);
+	--overlay-5: rgba(4, 5, 14, 0.95);
+
+	/* Type. The fonts are self-hosted (@fontsource, imported by threlte/CityPage.svelte). --font-ui
+	   is Poppins, installed for UI work to come and not used yet. */
+	--font: 'Instrument Sans', system-ui, sans-serif;
+	--font-ui: 'Poppins', system-ui, sans-serif;
+	--fs-xs: 11px;
+	--fs-sm: 13px;
+	--fs-md: 14px;
+	--fs: 15px;
+	--fs-lg: 17px;
+	--fs-xl: 19px;
+
+	/* Shadows */
+	--shadow: 0 8px 22px rgba(4, 6, 18, 0.35);
+	--shadow-deep: 0 20px 50px rgba(4, 6, 18, 0.45);
+	--text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+
+	/* Stacking, back to front. Dialogs open modal, in the browser's top layer, so they need none. */
+	--z-labels: 2;
+	--z-pad: 4;
+	--z-rail: 5;
+	--z-ride: 6;
+	--z-page: 7;
+	--z-boot: 60;
+
+	/* Motion */
+	--t-fast: 0.18s;
+	--t-quick: 0.3s;
+	--t-soft: 0.4s;
+	--t-page: 0.75s;
+	--t-slow: 1s;
+	--ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+	--ease-page: cubic-bezier(0.6, 0, 0.2, 1);
+}
