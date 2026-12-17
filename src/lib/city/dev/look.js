@@ -5,7 +5,7 @@ import { glowMats } from '../core/materials.js';
 import { darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
 import { EVENING, HL, NIGHT, repaint } from '../app/highlight.js';
-import { TILT, setTilt } from './tiltshift.js';
+import { TILT, setTilt } from '../app/tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
 // The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that

@@ -21,9 +21,9 @@ camera.position.set(-4.1, 52.9, 65.6);
 
 const { sky, sun, fill } = cityLights(scene);
 
-// How the city's frames are drawn (app/CityFrames.svelte): straight to the screen, unless a dev
-// experiment sets post.city to draw the city scene through its own passes (dev/tiltshift.js).
-// Rooms always draw straight.
+// How the city's frames are drawn (app/CityFrames.svelte): straight to the screen, unless post.city
+// draws the city scene through its own passes (the tilt-shift blur, app/tiltshift.js). Rooms
+// always draw straight.
 const post = { city: null };
 
 export { renderer, makeRenderer, DPR_CAP, scene, camera, sky, sun, fill, post };

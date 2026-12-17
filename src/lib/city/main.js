@@ -26,6 +26,7 @@ import './rooms/gallery.js';
 import './rooms/coffee.js';
 import './rooms/index.js';
 import './app/experience.js';
+import './app/tiltshift.js';
 import './app/ride.js';
 import './ui/mobile.js';
 

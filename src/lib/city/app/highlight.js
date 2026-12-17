@@ -14,8 +14,8 @@ import { ui } from './state.svelte.js';
 // values.
 const HL = {
 	spot: 2.4, // the spotlight's brightness when pointed at, as a multiple of its resting brightness
-	nightSpot: 4.14, // the same, once night has fallen around it
-	spotColor: C('#fff4e6'), // a near-white light, so the building isn't tinted
+	nightSpot: 4.08, // the same, once night has fallen around it
+	spotColor: C('#d3bb9c'), // a soft, warm white that barely tints the building
 	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
 	night: 1, // how far the city falls toward NIGHT while a place is highlighted: 0 none, 1 all the way
 	rate: 7, // how quickly it fades: higher is quicker
@@ -24,8 +24,8 @@ const HL = {
 
 // Night, as multiples of each resting (evening) value: sky light 0, sun 0.7, fill 2.82 and lit
 // windows 1.23 times as bright, against the evening's 1.73, 5.34, 3.33 and 1, as chosen in the dev
-// panel. background is the sky behind the city (1 leaves it as it is).
-const NIGHT = { sky: 0, sun: 0.13, fill: 0.85, windows: 1.23, background: 1 };
+// panel. background is the sky behind the city, as a multiple of its evening brightness.
+const NIGHT = { sky: 0, sun: 0.13, fill: 0.85, windows: 1.23, background: 0.72 };
 const lights = { sky, sun, fill },
 	windows = [litDetailMat, litPlainMat],
 	winBase = windows.map((m) => m.color.clone());

@@ -4,24 +4,24 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { post, renderer } from '../core/renderer.js';
-import { city } from '../app/experience.js';
-import { ui } from '../app/state.svelte.js';
+import { city } from './experience.js';
+import { ui } from './state.svelte.js';
 
-// A tilt-shift blur for the dev panel's Look section, to try the miniature look: part of the
-// screen stays sharp, and the city blurs more and more away from it, as a close-up photograph of
-// a model does. The sharp part is a band across the screen or a circle, and it can follow the
-// camera's target (what previews, clicks and hops bring into view, and dragging moves), so what
-// is being looked at stays sharp. While it is on, the city (not a room) is drawn into an
-// off-screen picture with 4x anti-aliasing, blurred across and then down, and shown with the
-// renderer's own tone mapping and color space, so the look otherwise matches. Off, nothing here
-// runs.
+// The tilt-shift blur that gives the city its miniature look: part of the screen stays sharp, and
+// the city blurs more and more away from it, as a close-up photograph of a model does. The sharp
+// part is a circle (or, in the dev panel, a band across the screen), and it follows the camera's
+// target (what previews, clicks and hops bring into view, and dragging moves), so what is being
+// looked at stays sharp. The city (not a room) is drawn into an off-screen picture with 4x
+// anti-aliasing, blurred across and then down, and shown with the renderer's own tone mapping and
+// color space, so the look otherwise matches. The dev panel's Look section tunes it and can turn
+// it off; off, nothing here runs.
 const TILT = {
-	on: false,
+	on: true,
 	shape: 'Circle', // or 'Band'
 	follow: true, // centered on the camera's target, wherever it is on screen
 	x: 0.5, // the center when not following, as shares of the screen from the bottom left
 	y: 0.5,
-	size: 0.22, // the circle's radius or the band's half-height, as a share of the screen's height
+	size: 0.35, // the circle's radius or the band's half-height, as a share of the screen's height
 	fade: 0.3, // how far past that the blur takes to reach full strength
 	amount: 5 // the full blur, in CSS pixels
 };
@@ -122,5 +122,7 @@ const setTilt = (on) => {
 	}
 	post.city = on ? draw : null;
 };
+
+setTilt(TILT.on);
 
 export { TILT, setTilt };

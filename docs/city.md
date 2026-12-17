@@ -54,6 +54,7 @@ Rules:
 - No gold theme. Accents are a single warm light (#ffd9a0 family) on the active item. Color comes from the scene (window light, the neon) rather than from the UI.
 - Type: Instrument Sans throughout. Her name in the intro is weight contrast only, with no decorative serif or italic gold. She found those "cheap and elementary".
 - The city looks like an architect's model (`ctx.relief` in core/materials.js, `relief` in buildings/kit.js): crisp, slightly softened edges, a faint grain on plain surfaces, fewer and bigger windows set back behind sills and borders (quiet frames on offices and towers, none on the two skyscrapers), and cornices, piers and string courses for depth. Rooms are still in the earlier clay look (`inClay`).
+- A tilt-shift blur makes the city read as a miniature (app/tiltshift.js): a circle around the camera's target stays sharp and the rest blurs, so the overview sits close enough for that circle to hold the middle of the city. Rooms are drawn without it.
 - Enterable buildings get texture, detail and spotlights. Scenery stays low-detail and slightly cooled so it recedes.
 - Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights).
 
@@ -110,7 +111,7 @@ Open the site with `?dev` on any build (the dev server, a phone, a preview chann
 - **Performance:** live frame rate, time in render, draw calls, triangles and memory counts; switches to turn off shadows, spot and point lights, or backdrop blur; the pixel-ratio cap (reloads with `?dpr=`).
 - **Drive / L:** start the train or a car from any place, end the ride, leave a station now or skip to the next stop, and show or reset the ride offer.
 - **Camera & places:** the current pose (Copy pose gives `{ p: V(…), t: V(…) }` to paste into the code), the overview, the intro, looking at or going inside any place, leaving a room, and reduced motion (reloads with `?reduce`).
-- **Look:** the lighting, glow, surface (clay or plastic, clear or frosted glass), tilt-shift blur, highlight and filter controls (dev/look.js, dev/surfaces.js, dev/tiltshift.js), and presets that set a whole look at once (Evening as built, a Night, and a Toy experiment). Values that differ from the city as built persist in this browser until Reset; Copy values gives them all, to paste into the code. The light and lit-window sliders set the evening the city rests at; the highlight's night is figured from it (app/highlight.js).
+- **Look:** the lighting, glow, surface (clay or plastic, clear or frosted glass), tilt-shift blur, highlight and filter controls (dev/look.js, dev/surfaces.js, app/tiltshift.js), and presets that set a whole look at once (Evening as built, a Night, and a Toy experiment). Values that differ from the city as built persist in this browser until Reset; Copy values gives them all, to paste into the code. The light and lit-window sliders set the evening the city rests at; the highlight's night is figured from it (app/highlight.js).
 
 The sections load only after the city has (app/load.js). Importing the city's modules earlier would change the order they build in, and with it the random layout.
 
