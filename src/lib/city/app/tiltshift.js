@@ -26,10 +26,14 @@ const TILT = {
 	on: true,
 	shape: 'Depth', // or the flat 'Circle' or 'Band'
 	// depth: at the overview, the blur in CSS pixels of something far, far behind the focus;
-	// twice as far as the focus blurs half that, and nearer than the focus more. Up to max.
+	// twice as far as the focus blurs half that. Up to max.
 	strength: 24,
-	keep: 2, // depth: how much nearer or further than the focus stays fully sharp, in the city's units (about a building's depth)
-	near: 0.4, // depth: things nearer than the focus blur this much as things as far behind it, so what passes in front (the L) doesn't hide it
+	// depth: how much nearer or further than the focus stays fully sharp, in the city's units
+	// (about a building's depth).
+	keep: 2,
+	// depth: what is nearer than the focus blurs this share as much as what is as far behind it,
+	// so what passes in front (the L, say) doesn't hide what is in focus.
+	near: 0.4,
 	max: 12, // the most any pixel blurs, in CSS pixels
 	follow: true, // flat: centered on the camera's target, wherever it is on screen
 	x: 0.5, // flat: the center when not following, as shares of the screen from the bottom left
