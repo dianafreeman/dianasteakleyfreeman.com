@@ -7,18 +7,19 @@ import { ui } from './state.svelte.js';
 // The whole city is seen at evening. A highlighted place (pointed at, in view, or being entered)
 // is lit up: its spotlight (buildings/signs.js) brightens, and the building brightens in its own
 // colors through its own copies of its materials (buildings/build.js), not with a tint. While a
-// place is being looked at (clicked, tapped or chosen in the rail, not just pointed at), night
-// falls on the rest of the city: the sky light goes out, the sun sinks and the lit windows
-// brighten, while lamps and neon keep their light, so the building in view is what is lit. All of
-// it fades in and out, or switches at once with reduced motion. The dev panel's Look section
-// tunes these values.
+// place is highlighted, night falls on the rest of the city, so pointing at a building shows that
+// it can be clicked: the sky light goes out, the sun sinks and the lit windows brighten, while
+// lamps and neon keep their light, so the highlighted building is what is lit. All of it fades in
+// and out, or switches at once with reduced motion. The dev panel's Look section tunes these
+// values.
 const HL = {
 	spot: 2.4, // the spotlight's brightness when pointed at, as a multiple of its resting brightness
-	nightSpot: 4.14, // the same, once night has fallen around the place in view
+	nightSpot: 4.14, // the same, once night has fallen around it
 	spotColor: C('#fff4e6'), // a near-white light, so the building isn't tinted
 	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
-	night: 1, // how far the city falls toward NIGHT while a place is looked at: 0 none, 1 all the way
-	rate: 7 // how quickly it fades: higher is quicker
+	night: 1, // how far the city falls toward NIGHT while a place is highlighted: 0 none, 1 all the way
+	rate: 7, // how quickly it fades: higher is quicker
+	hold: 0.25 // seconds night stays after the pointer leaves, so crossing a gap doesn't flicker
 };
 
 // Night, as multiples of each resting (evening) value: sky light 0, sun 0.7, fill 2.82 and lit
@@ -32,7 +33,8 @@ const lit = (id) =>
 	id === ui.focus || id === ui.previewId || (id === ui.hoverPin && !ui.focus) ? 1 : 0;
 
 let dusk = 0, // how far night has fallen: 0 evening, 1 night
-	day = null; // the evening values, read as each fall to night begins
+	day = null, // the evening values, read as each fall to night begins
+	held = Infinity; // seconds since anything was highlighted
 
 const paint = (k) => {
 	const h = k.hl,
@@ -65,7 +67,8 @@ const toward = (from, to, dt) => {
 };
 
 const highlight = (dt) => {
-	const d = toward(dusk, ui.previewId || ui.focus ? 1 : 0, dt),
+	held = ui.previewId || ui.focus || ui.hoverPin ? 0 : held + dt;
+	const d = toward(dusk, held <= HL.hold ? 1 : 0, dt),
 		falling = d !== dusk;
 	if (falling) {
 		dusk = d;

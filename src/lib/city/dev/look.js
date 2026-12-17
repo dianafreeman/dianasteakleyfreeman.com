@@ -209,7 +209,7 @@ const GROUPS = [
 			},
 			{
 				id: 'hlNight',
-				label: 'Night while looking',
+				label: 'Night when highlighted',
 				min: 0,
 				max: 1,
 				get: () => HL.night,
