@@ -13,7 +13,7 @@
 	"drive": {
 		"title": "Driving",
 		"hint": "Arrow keys or WASD to drive.",
-		"hintTouch": "Steer on the left, go and reverse on the right.",
+		"hintTouch": "Hold the arrows to drive.",
 		"exit": "Stop driving",
 		"door": "Step inside the {name}",
 		"doors": {

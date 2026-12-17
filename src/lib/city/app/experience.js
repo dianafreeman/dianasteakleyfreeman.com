@@ -1059,6 +1059,7 @@ Object.assign(act, {
 	closeWelcome,
 	brand,
 	hop,
+	padBack: () => endPreview(true),
 	enter,
 	pickPlace,
 	pointPlace,

@@ -361,7 +361,7 @@ const startDrive = (id) =>
 		};
 		const t = touchy();
 		showHud(RIDE.drive.title, t ? RIDE.drive.hintTouch : RIDE.drive.hint, RIDE.drive.exit);
-		ui.ride.pedals = t;
+		ui.ride.pedals = true;
 		live(RIDE.drive.title);
 		return drive;
 	});

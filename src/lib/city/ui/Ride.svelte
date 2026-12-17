@@ -3,39 +3,11 @@
 	import { act, ui } from '../app/state.svelte.js';
 
 	// The ride easter egg's screens (app/ride.js runs the rides): the offer, the heads-up line
-	// while riding, the stop card, and the pedals on touch screens. The copy is in
+	// while riding and the stop card (the driving controls are the arrow pad, ui/HopPad.svelte). The copy is in
 	// src/lib/city/content/ride.json.
 	let car = $state(),
 		train = $state(),
 		no = $state();
-	let down = $state({});
-	const pedal = (k, on) => (e) => {
-		down[k] = on;
-		act.pedal?.(k, on);
-		if (on)
-			try {
-				e.currentTarget.setPointerCapture(e.pointerId);
-			} catch {
-				// Capture is a nicety; the pedal still works without it.
-			}
-		e.preventDefault();
-	};
-	const PEDALS = [
-		[
-			'pd-steer',
-			[
-				['left', 'M15 5l-7 7 7 7'],
-				['right', 'M9 5l7 7-7 7']
-			]
-		],
-		[
-			'pd-go',
-			[
-				['back', 'M12 5v14M6 13l6 6 6-6'],
-				['gas', 'M12 19V5M6 11l6-6 6 6']
-			]
-		]
-	];
 </script>
 
 {#key ui.ride.askRun}
@@ -118,22 +90,4 @@
 			>{ui.ride.stop?.off ?? ''}</button
 		>
 	</div>
-</div>
-<div class="pedals" id="pedals" hidden={!ui.ride.pedals} aria-hidden="true">
-	{#each PEDALS as [cls, pair] (cls)}
-		<div class={cls}>
-			{#each pair as [k, d] (k)}<button
-					type="button"
-					data-k={k}
-					aria-label={k}
-					class:down={down[k]}
-					onpointerdown={pedal(k, true)}
-					onpointerup={pedal(k, false)}
-					onpointercancel={pedal(k, false)}
-					onlostpointercapture={pedal(k, false)}
-					oncontextmenu={(e) => e.preventDefault()}
-					><svg viewBox="0 0 24 24" aria-hidden="true"><path {d} /></svg></button
-				>{/each}
-		</div>
-	{/each}
 </div>

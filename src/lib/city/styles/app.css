@@ -2099,7 +2099,8 @@ body[data-mode='room'] #labels {
 		height: 40px;
 	}
 }
-/* Arrow pad: hop between places while one is focused. Sits under the scene, right of the rail. */
+/* Arrow pad (ui/HopPad.svelte): hop between places while one is focused, with a back button in the
+   middle. Sits under the scene, right of the rail. While driving it drives the car, centred. */
 .hop {
 	--rail: clamp(250px, 26vw, 360px);
 	position: fixed;
@@ -2109,7 +2110,7 @@ body[data-mode='room'] #labels {
 	transform: translateX(-50%);
 	display: grid;
 	grid-template-columns: repeat(3, 44px);
-	grid-template-areas: '. up .' 'left down right' 'hint hint hint';
+	grid-template-areas: '. up .' 'left mid right' '. down .' 'hint hint hint';
 	gap: 6px;
 	justify-items: center;
 	opacity: 0;
@@ -2172,6 +2173,28 @@ body[data-mode='room'] #labels {
 .hop [data-key='ArrowRight'] {
 	grid-area: right;
 }
+.hop .hop-mid {
+	grid-area: mid;
+	border-radius: 50%;
+}
+.hop.driving {
+	left: 50%;
+	bottom: calc(26px + env(safe-area-inset-bottom));
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+}
+.hop.driving button {
+	touch-action: none;
+	-webkit-tap-highlight-color: transparent;
+}
+.hop.driving button.down {
+	background: rgba(255, 217, 160, 0.3);
+	border-color: #ffd9a0;
+}
+.hop.driving .hop-hint {
+	display: none;
+}
 .hop-hint {
 	grid-area: hint;
 	margin: 4px 0 0;
@@ -2193,6 +2216,15 @@ body[data-mode='room'] #labels {
 	}
 	.hop-hint {
 		display: none;
+	}
+	.hop.driving {
+		left: 50%;
+		bottom: calc(18px + env(safe-area-inset-bottom));
+		grid-template-columns: repeat(3, 56px);
+	}
+	.hop.driving button {
+		width: 56px;
+		height: 56px;
 	}
 }
 /* The ride offer: same theatrical overlay as the intro, lighter so the city stays in view. */
@@ -2441,59 +2473,8 @@ body.riding #labels {
 .ride-stop.slim .r-link {
 	display: none;
 }
-.pedals {
-	position: fixed;
-	z-index: 6;
-	left: 0;
-	right: 0;
-	bottom: calc(18px + env(safe-area-inset-bottom));
-	display: flex;
-	justify-content: space-between;
-	align-items: flex-end;
-	padding: 0 18px;
-	pointer-events: none;
-	touch-action: none;
-	user-select: none;
-	-webkit-user-select: none;
-}
-.pedals[hidden] {
-	display: none;
-}
-.pedals div {
-	display: flex;
-	gap: 12px;
-	pointer-events: auto;
-}
-.pedals button {
-	width: 66px;
-	height: 66px;
-	border-radius: 50%;
-	border: 1px solid rgba(255, 255, 255, 0.35);
-	background: rgba(14, 17, 34, 0.55);
-	color: #fff;
-	display: grid;
-	place-items: center;
-	touch-action: none;
-	-webkit-tap-highlight-color: transparent;
-}
-.pedals button.down {
-	background: rgba(255, 217, 160, 0.3);
-	border-color: #ffd9a0;
-}
-.pedals svg {
-	width: 26px;
-	height: 26px;
-	fill: none;
-	stroke: currentColor;
-	stroke-width: 2.2;
-	stroke-linecap: round;
-	stroke-linejoin: round;
-}
-.pedals .pd-go {
-	flex-direction: column-reverse;
-}
 body.has-pedals .ride-stop {
-	bottom: calc(180px + env(safe-area-inset-bottom));
+	bottom: calc(190px + env(safe-area-inset-bottom));
 }
 .ride-stop .enter:focus-visible {
 	outline: 2px solid rgba(255, 255, 255, 0.85);
@@ -2524,7 +2505,7 @@ body.has-pedals .ride-stop {
 		padding: 18px 20px 14px;
 	}
 	body.has-pedals .ride-stop {
-		bottom: calc(180px + env(safe-area-inset-bottom));
+		bottom: calc(210px + env(safe-area-inset-bottom));
 	}
 }
 
