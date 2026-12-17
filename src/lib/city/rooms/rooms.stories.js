@@ -1,6 +1,5 @@
 import { THREE } from '$lib/city/core/three.js';
 import { DATA } from '$lib/city/content/entries.js';
-import { inClay } from '$lib/city/core/materials.js';
 import { stage } from '$lib/city/dev/stories.js';
 import { ROOMS } from './index.js';
 import { roomCtx, roomShadows } from './kit.js';
@@ -11,7 +10,7 @@ import { roomCtx, roomShadows } from './kit.js';
 const room = (id) => () => {
 	roomCtx.items = [];
 	const g = new THREE.Group();
-	inClay(() => ROOMS[id](g, DATA[id] || [])); // rooms keep the clay look, as in the city
+	ROOMS[id](g, DATA[id] || []);
 	roomShadows(g);
 	return g;
 };

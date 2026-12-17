@@ -19,13 +19,12 @@ import {
 // buildings that can be clicked, and the stories show them on their own.
 const roofMat = () => mat('#4c4852', { roughness: 0.95 });
 
-// An architect's model's relief, while ctx.relief is on (see core/materials.js): a stepped
+// An architect's model's relief: a stepped
 // cornice, a base course, string courses between the window rows and piers between the window
 // columns, in the wall's material m and the trim's. o carries the building's window grid (as
 // addWindows takes it) and which of these it gets. The windows' own sills, lintels and jambs are
 // drawn with them (core/windowmesh.js). Nothing here calls rnd(), so it can't shift the layout.
 const relief = (g, x, z, w, d, h, m, trim, o = {}) => {
-	if (!ctx.relief) return;
 	const y0 = 0.14,
 		{ gx, sy, gy, top } = windowGrid(o),
 		base = o.base ? 0.34 : 0;

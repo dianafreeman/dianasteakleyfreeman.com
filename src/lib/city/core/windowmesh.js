@@ -26,7 +26,7 @@ const windowMats = (env, frost = frostTex()) => ({
 		polygonOffsetFactor: -1,
 		polygonOffsetUnits: -1
 	}),
-	// The quiet border round an office's or tower's windows with relief: a soft stone grey.
+	// The quiet border round an office's or tower's windows: a soft stone grey.
 	quietFrame: new THREE.MeshStandardMaterial({ color: C('#bdb6ac'), roughness: 0.85 }),
 	// Lit panes: brightness is the material color.
 	litDetail: new THREE.MeshBasicMaterial({
@@ -65,13 +65,13 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 	if (im.instanceColor) im.instanceColor.needsUpdate = true;
 	return im;
 };
-// With relief (ctx.relief in core/materials.js), a window's pane is pushed back toward the wall
+// Unless it is plain (see addWindow in core/materials.js), a window's pane is pushed back toward the wall
 // (RECESS) and framed, so it looks set into the wall. A window's relief is 'ledge' (a deep sill
 // under it, a thin lintel over it and a jamb each side, so the sill is what stands out) or 'frame'
 // (a quiet border all round and no sill, for offices and towers). Each piece is [x, y, width,
 // height, depth] beside the pane's center as listed, sized from the pane; it stands on the wall,
 // which is 0.03 behind that center. Each kind is one instanced mesh, made only when some window
-// has it, so the city's draw count is unchanged without relief.
+// has it.
 const ledgeGeo = new THREE.BoxGeometry(1, 1, 1);
 const PIECES = {
 	ledge: [

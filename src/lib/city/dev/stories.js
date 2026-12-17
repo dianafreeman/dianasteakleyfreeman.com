@@ -1,5 +1,4 @@
 import { THREE } from '$lib/city/core/three.js';
-import { inClay } from '$lib/city/core/materials.js';
 import ModelStage from '$lib/city/dev/ModelStage.svelte';
 
 // Shared pieces for the model stories. stage(build, props) renders a builder on ModelStage with
@@ -15,30 +14,12 @@ const range = (min, max, step = 0.05) => ({ control: { type: 'range', min, max, 
 const water = '#3d6f9e';
 
 // The building kit builds on the board's surface (y = 0.14) at a footprint; onBoard passes build
-// the x to build at. Each building story shows the building in the city's look, with an
-// architect's model's relief (ctx.relief, see relief in buildings/kit.js), and beside it in the
-// clay look it had before; the `look` arg shows one or both. width is how wide the building
-// stands, to space the pair.
-const LOOKS = ['Both', 'Clay', 'Relief'];
-const onBoard =
-	(build, width = (o) => o.w ?? 1.5) =>
-	(o) => {
-		const g = new THREE.Group();
-		g.userData.base = 0.14;
-		const gap = width(o) / 2 + 0.7,
-			at = {
-				Both: [
-					[false, -gap],
-					[true, gap]
-				],
-				Clay: [[false, 0]],
-				Relief: [[true, 0]]
-			};
-		(at[o.look] || at.Both).forEach(([relief, x]) =>
-			relief ? build(g, o, x) : inClay(() => build(g, o, x))
-		);
-		return g;
-	};
-const look = { look: { control: 'inline-radio', options: LOOKS } };
+// the x to build at (0) and marks the group as standing on the board.
+const onBoard = (build) => (o) => {
+	const g = new THREE.Group();
+	g.userData.base = 0.14;
+	build(g, o, 0);
+	return g;
+};
 
-export { stage, color, range, water, onBoard, look };
+export { stage, color, range, water, onBoard };

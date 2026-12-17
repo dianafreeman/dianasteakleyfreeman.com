@@ -5,7 +5,7 @@ import { envTex } from '../city/terrain.js';
 import { darkWinMat, litDetailMat, litPlainMat } from '../city/windows.js';
 
 // Experiments for the dev panel's Look section: what the city's surfaces and windows are made
-// of. Clay and frosted glass are the city as built; plastic tries out a toy look, and clear glass
+// of. Matte and frosted glass are the city as built; plastic tries out a toy look, and clear glass
 // is the glass the windows had before.
 // Only the city is changed (rooms are built fresh on each visit), and only in this browser. The
 // frosted panes' color is the Look section's "Unlit windows" color, which the Toy preset sets.
@@ -56,8 +56,8 @@ const cityMats = () => {
 	return all;
 };
 
-const SURFACES = ['Clay', 'Plastic'];
-let surface = 'Clay';
+const SURFACES = ['Matte', 'Plastic'];
+let surface = 'Matte';
 const setSurface = (v) => {
 	surface = v;
 	const plastic = v === 'Plastic';

@@ -1,23 +1,14 @@
 import { THREE } from '../core/three.js';
-import { C, V, hashAt } from '../core/env.js';
-import {
-	addWindow,
-	addWindows,
-	ctx,
-	cyl,
-	glowMat,
-	mat,
-	rbox,
-	sceneryMats
-} from '../core/materials.js';
+import { V, hashAt } from '../core/env.js';
+import { addWindow, addWindows, cyl, glowMat, mat, rbox, sceneryMats } from '../core/materials.js';
 import { relief } from './kit.js';
 
 // The two towers emblematic of the Sears and Hancock towers, at the back of downtown. Each builds
 // into a group g around (x, z) on the board's surface (y = 0.14), lists its windows (lit ones
 // chosen by position, see hashAt) and adds nothing to the scene: city/scenery.js places them and
-// the stories show them on their own. With relief (ctx.relief), they get an architect's model's
-// detailing like the rest of the kit, but keep their windows as they are (plain): on towers this
-// tall, the kit's fewer, bigger windows looked wrong.
+// the stories show them on their own. They get an architect's model's detailing like the rest of
+// the kit, but keep their windows as they are (plain): on towers this tall, the kit's fewer,
+// bigger windows looked wrong.
 
 // A red light on top of a mast, as on the real towers (rt and rb: its radius at top and bottom).
 const mast = (g, x, y, z, h, rt, rb) => {
@@ -45,7 +36,7 @@ const sears = (g, x0, z0, { s = 0.82, rows = SEARS_ROWS } = {}) => {
 			rbox(s + 0.02, h, s + 0.02, m, x, 0.14, z, g, 0.04, true);
 			addWindows(x, z, s, s, 0.14, h, { ...grid, litP: 0.42 });
 			// Each setback gets a dark cap, and the tube's faces piers between the window columns.
-			if (ctx.relief) rbox(s + 0.08, 0.06, s + 0.08, trim, x, 0.14 + h - 0.06, z, g, 0.01, true);
+			rbox(s + 0.08, 0.06, s + 0.08, trim, x, 0.14 + h - 0.06, z, g, 0.01, true);
 			relief(g, x, z, s, s, h, m, trim, { ...grid, cornice: false, piers: true, bold: true });
 		})
 	);
@@ -98,39 +89,29 @@ const hancock = (g, hx, hz, { H = 9.6 } = {}) => {
 				B0 = corner(k / sections, b[0] * out, b[1] * out),
 				A1 = corner((k + 1) / sections, a[0] * out, a[1] * out),
 				B1 = corner((k + 1) / sections, b[0] * out, b[1] * out);
-			// The two braces, the section's bottom edge, and (drawn only with relief) its corner.
+			// The two braces, the section's bottom edge, and its corner.
 			pairs.push([A0, B1], [B0, A1], [A0, B0], [A0, A1]);
 		}
 	});
-	if (ctx.relief) {
-		// As flat strips lying on the face: the bracing reads as structure, not drawn lines.
-		const steel = mat('#8d93ab'),
-			box = new THREE.BoxGeometry(1, 1, 1),
-			center = V(hx, 0, hz),
-			m4 = new THREE.Matrix4();
-		pairs.forEach(([p, q]) => {
-			const len = p.distanceTo(q),
-				mid = p.clone().add(q).multiplyScalar(0.5),
-				xa = q.clone().sub(p).normalize(),
-				outward = mid.clone().sub(center).setY(0).normalize(),
-				ya = outward.clone().cross(xa).normalize(),
-				za = xa.clone().cross(ya).normalize();
-			const strip = new THREE.Mesh(box, steel);
-			m4.makeBasis(xa, ya, za).setPosition(mid);
-			strip.applyMatrix4(m4);
-			strip.scale.set(len, 0.07, 0.035);
-			strip.castShadow = strip.receiveShadow = true;
-			g.add(strip);
-		});
-	} else {
-		const lines = new THREE.LineSegments(
-			new THREE.BufferGeometry().setFromPoints(
-				pairs.flatMap(([p, q], i) => (i % 4 < 3 ? [p, q] : []))
-			),
-			new THREE.LineBasicMaterial({ color: C('#8d93ab') })
-		);
-		g.add(lines);
-	}
+	// As flat strips lying on the face: the bracing reads as structure, not drawn lines.
+	const steel = mat('#8d93ab'),
+		box = new THREE.BoxGeometry(1, 1, 1),
+		center = V(hx, 0, hz),
+		m4 = new THREE.Matrix4();
+	pairs.forEach(([p, q]) => {
+		const len = p.distanceTo(q),
+			mid = p.clone().add(q).multiplyScalar(0.5),
+			xa = q.clone().sub(p).normalize(),
+			outward = mid.clone().sub(center).setY(0).normalize(),
+			ya = outward.clone().cross(xa).normalize(),
+			za = xa.clone().cross(ya).normalize();
+		const strip = new THREE.Mesh(box, steel);
+		m4.makeBasis(xa, ya, za).setPosition(mid);
+		strip.applyMatrix4(m4);
+		strip.scale.set(len, 0.07, 0.035);
+		strip.castShadow = strip.receiveShadow = true;
+		g.add(strip);
+	});
 	// Windows on the four faces, row by row, standing just off the tapering wall.
 	for (let y = 0.5; y < H - 0.4; y += 0.38) {
 		const half = B + (T - B) * (y / H) + 0.02;

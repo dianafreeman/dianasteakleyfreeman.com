@@ -186,7 +186,7 @@ const finishTex = (t) => {
 };
 Object.values(TEX).forEach(finishTex);
 
-// A grain for flat surfaces with relief (ctx.relief), like the painted card or plaster of an
+// A grain for flat surfaces, like the painted card or plaster of an
 // architect's model: broad mottling about a quarter of a unit across, finer mottling under it,
 // and a speckle for close views. One small texture shared by every material that uses it, read
 // once per pixel, with no normal map. Drawn from a fixed hash rather than rnd(), and only when
@@ -235,19 +235,7 @@ const grainTex = () =>
 	);
 const mats = new Map();
 // ownMats: a room is being built, so its materials are its own (see app/experience.js).
-// relief: build with an architect's model's relief (see relief in buildings/kit.js), the city's
-// look; rooms are still built without it, in the earlier clay look (see inClay).
-const ctx = { ownMats: false, relief: true };
-// Builds without relief, in the clay look the city had before (rooms, and stories comparing).
-const inClay = (build) => {
-	const was = ctx.relief;
-	ctx.relief = false;
-	try {
-		return build();
-	} finally {
-		ctx.relief = was;
-	}
-};
+const ctx = { ownMats: false };
 const makeMat = (hex, o) => {
 	const { tex, ...rest } = o;
 	const p = { color: C(hex), roughness: 0.82, metalness: 0, ...rest };
@@ -261,7 +249,7 @@ const makeMat = (hex, o) => {
 	return new THREE.MeshStandardMaterial(p);
 };
 const mat = (hex, o = {}) => {
-	if (ctx.relief && !o.tex) o = { ...o, tex: 'grain' };
+	if (!o.tex) o = { ...o, tex: 'grain' };
 	if (ctx.ownMats) return makeMat(hex, o);
 	// Textures in the options are keyed by id; serialising one whole would read back its pixels.
 	const key =
@@ -307,22 +295,19 @@ const worldUV = (geo) => {
 	return geo;
 };
 // Corners are softened a little past what each call asks for, so no edge reads as hard; thin parts stay capped by their size.
-const soften = (r) => Math.max(r * 1.5, 0.025);
 // Small pieces get a single bevel instead of a two-step curve: a third of the triangles, and at
 // their size on screen the difference doesn't show.
 const cornerSteps = (w, h, d) => (Math.min(w, h, d) >= 0.5 ? 2 : 1);
-// With relief (ctx.relief), edges are only slightly softened, as on a cut and sanded model: half
-// the radius each call asks for, between 0.012 and 0.03, against the clay look's 1.5 times.
-// Pieces thinner than 0.06 (piers, courses, thin trim) are plain boxes: rounding can't be seen at
+// Edges are only slightly softened, as on a cut and sanded architect's model: half the radius
+// each call asks for, between 0.012 and 0.03. Pieces thinner than 0.06 (piers, courses, thin trim) are plain boxes: rounding can't be seen at
 // that size, and a box is a fraction of the triangles.
 const rgeo = (w, h, d, r) => {
-	const crisp = ctx.relief,
-		k = (crisp ? 'crisp|' : '') + [w, h, d, r].map((n) => n.toFixed(2)).join('|');
+	const k = [w, h, d, r].map((n) => n.toFixed(2)).join('|');
 	if (!geoCache.has(k))
 		geoCache.set(
 			k,
 			worldUV(
-				crisp && Math.min(w, h, d) < 0.06
+				Math.min(w, h, d) < 0.06
 					? new THREE.BoxGeometry(w, h, d)
 					: THREE.RoundedBoxGeometry
 						? new THREE.RoundedBoxGeometry(
@@ -330,12 +315,7 @@ const rgeo = (w, h, d, r) => {
 								h,
 								d,
 								cornerSteps(w, h, d),
-								Math.min(
-									crisp ? Math.min(Math.max(r * 0.5, 0.012), 0.03) : soften(r),
-									w / 2.2,
-									h / 2.2,
-									d / 2.2
-								)
+								Math.min(Math.min(Math.max(r * 0.5, 0.012), 0.03), w / 2.2, h / 2.2, d / 2.2)
 							)
 						: new THREE.BoxGeometry(w, h, d)
 			)
@@ -365,11 +345,11 @@ const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
 const winLit = [],
 	winDark = [];
 let winTo = { lit: winLit, dark: winDark };
-// With relief, a window sits back in the wall behind a sill, lintel and jambs, or with noLedges
-// behind a quiet frame (core/windowmesh.js); a plain window gets neither.
+// A window sits back in the wall behind a sill, lintel and jambs, or with noLedges behind a quiet
+// frame (core/windowmesh.js); a plain window gets neither.
 const addWindow = (lit, w) =>
 	(lit ? winTo.lit : winTo.dark).push(
-		ctx.relief && !w.plain ? { ...w, relief: w.noLedges ? 'frame' : 'ledge' } : w
+		!w.plain ? { ...w, relief: w.noLedges ? 'frame' : 'ledge' } : w
 	);
 const windowsInto = (to, build) => {
 	const was = winTo;
@@ -410,7 +390,7 @@ const turned = (x, z, ry, groups, build) => {
 	return out;
 };
 // A building's window grid: pane size (sx, sy), spacing (gx, gy) and the wall left above the top
-// row. With relief (ctx.relief) it is caricatured, as a model maker would: fewer, bigger windows,
+// row. It is caricatured, as a model maker would: fewer, bigger windows,
 // further apart, on fewer and taller storeys, unless o.plain keeps the windows as they are (the
 // skyscrapers, where the caricature looks wrong). relief in buildings/kit.js lays its piers and
 // string courses on the same grid.
@@ -422,7 +402,7 @@ const windowGrid = (o = {}) => {
 		gy: o.gy || 0.55,
 		top: o.top ?? 0.3
 	};
-	if (!ctx.relief || o.plain) return g;
+	if (o.plain) return g;
 	return { sx: g.sx * 1.4, sy: g.sy * 1.3, gx: g.gx * 1.6, gy: g.gy * 1.45, top: g.top };
 };
 const addWindows = (cx, cz, w, d, y0, h, o = {}) => {
@@ -502,7 +482,6 @@ export {
 	geoCache,
 	worldUV,
 	windowGrid,
-	inClay,
 	rgeo,
 	rbox,
 	cyl,

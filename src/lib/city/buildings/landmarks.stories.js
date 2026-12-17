@@ -1,4 +1,4 @@
-import { stage, onBoard, look, range, color } from '$lib/city/dev/stories.js';
+import { stage, onBoard, range, color } from '$lib/city/dev/stories.js';
 import { cityHall, library } from './landmarks.js';
 
 // New designs for City Hall and the Library (buildings/landmarks.js), to judge before they
@@ -12,14 +12,8 @@ export default {
 
 export const CityHall = {
 	name: 'City Hall',
-	render: stage(
-		onBoard(
-			(g, o, x) => cityHall(g, x, 0, o),
-			(o) => o.w
-		)
-	),
+	render: stage(onBoard((g, o, x) => cityHall(g, x, 0, o))),
 	args: {
-		look: 'Relief',
 		w: 2.4,
 		d: 1.7,
 		h: 3,
@@ -28,7 +22,6 @@ export const CityHall = {
 		columns: '#d9d2c4'
 	},
 	argTypes: {
-		...look,
 		w: range(1.6, 3.2),
 		d: range(1.2, 2.4),
 		h: range(2.4, 3.8),
@@ -39,14 +32,8 @@ export const CityHall = {
 };
 
 export const Library = {
-	render: stage(
-		onBoard(
-			(g, o, x) => library(g, x, 0, o),
-			(o) => o.w
-		)
-	),
+	render: stage(onBoard((g, o, x) => library(g, x, 0, o))),
 	args: {
-		look: 'Relief',
 		w: 2.9,
 		d: 2.3,
 		h: 2.6,
@@ -57,7 +44,6 @@ export const Library = {
 		roof: '#4f7d66'
 	},
 	argTypes: {
-		...look,
 		w: range(2.2, 3.4),
 		d: range(1.8, 2.8),
 		h: range(2.0, 3.2),
