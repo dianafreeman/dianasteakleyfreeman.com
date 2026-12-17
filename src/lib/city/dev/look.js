@@ -2,18 +2,18 @@ import { THREE } from '../core/three.js';
 import { C } from '../core/env.js';
 import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
 import { glowMats } from '../core/materials.js';
-import { litDetailMat, litPlainMat, darkWinMat } from '../city/windows.js';
+import { darkWinMat } from '../city/windows.js';
 import { roomScene } from '../app/experience.js';
-import { HL, NIGHT, repaint } from '../app/highlight.js';
+import { EVENING, HL, NIGHT, repaint } from '../app/highlight.js';
 import { TILT, setTilt } from './tiltshift.js';
 import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
 
 // The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
 // set them all at once. Values persist in this browser until Reset; "Copy values" puts them on the
 // clipboard to paste back into the code.
-const KEY = 'dsf-tune-2';
+// Saved values from before the evening became the default (dsf-tune-2) are dropped.
+const KEY = 'dsf-tune-3';
 const hex = (c) => '#' + c.getHexString();
-const base = { detail: litDetailMat.color.clone(), plain: litPlainMat.color.clone() };
 const TONES = {
 	None: THREE.NoToneMapping,
 	Linear: THREE.LinearToneMapping,
@@ -31,7 +31,15 @@ const recompile = () =>
 			})
 		)
 	);
-const state = { windows: 1, glow: 1 };
+const state = { glow: 1 };
+// The lights' and lit windows' brightness at evening: app/highlight.js figures night from them.
+const evening = (id) => ({
+	get: () => EVENING[id],
+	set: (v) => {
+		EVENING[id] = v;
+		repaint();
+	}
+});
 
 const GROUPS = [
 	[
@@ -42,10 +50,7 @@ const GROUPS = [
 				label: 'Sky light',
 				min: 0,
 				max: 6,
-				get: () => sky.intensity,
-				set: (v) => {
-					sky.intensity = v;
-				}
+				...evening('sky')
 			},
 			{
 				id: 'skyTop',
@@ -66,10 +71,7 @@ const GROUPS = [
 				label: 'Sun',
 				min: 0,
 				max: 10,
-				get: () => sun.intensity,
-				set: (v) => {
-					sun.intensity = v;
-				}
+				...evening('sun')
 			},
 			{
 				id: 'sunColor',
@@ -83,10 +85,7 @@ const GROUPS = [
 				label: 'Fill',
 				min: 0,
 				max: 6,
-				get: () => fill.intensity,
-				set: (v) => {
-					fill.intensity = v;
-				}
+				...evening('fill')
 			},
 			{
 				id: 'fillColor',
@@ -105,12 +104,7 @@ const GROUPS = [
 				label: 'Lit windows',
 				min: 0,
 				max: 2,
-				get: () => state.windows,
-				set: (v) => {
-					state.windows = v;
-					litDetailMat.color.copy(base.detail).multiplyScalar(v);
-					litPlainMat.color.copy(base.plain).multiplyScalar(v);
-				}
+				...evening('windows')
 			},
 			{
 				id: 'darkWin',
@@ -320,7 +314,15 @@ const applyPreset = (name) => {
 	save();
 };
 const values = () => Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
-const save = () => localStorage.setItem(KEY, JSON.stringify(values()));
+// Only what differs from the city as built is saved, so later changes to the defaults in the code
+// still come through.
+const save = () =>
+	localStorage.setItem(
+		KEY,
+		JSON.stringify(
+			Object.fromEntries(Object.entries(values()).filter(([id, v]) => v !== defaults[id]))
+		)
+	);
 const reset = () => {
 	CONTROLS.forEach((c) => c.set(defaults[c.id]));
 	localStorage.removeItem(KEY);

@@ -27,13 +27,17 @@ const HL = {
 // panel. background is the sky behind the city (1 leaves it as it is).
 const NIGHT = { sky: 0, sun: 0.13, fill: 0.85, windows: 1.23, background: 1 };
 const lights = { sky, sun, fill },
-	windows = [litDetailMat, litPlainMat];
+	windows = [litDetailMat, litPlainMat],
+	winBase = windows.map((m) => m.color.clone());
+// The evening the city rests at: each light's brightness, and the lit windows' (1 as built). The
+// dev panel's Look section edits these, and night is figured from them, so the two never fight
+// over the lights.
+const EVENING = { sky: sky.intensity, sun: sun.intensity, fill: fill.intensity, windows: 1 };
 
 const lit = (id) =>
 	id === ui.focus || id === ui.previewId || (id === ui.hoverPin && !ui.focus) ? 1 : 0;
 
 let dusk = 0, // how far night has fallen: 0 evening, 1 night
-	day = null, // the evening values, read as each fall to night begins
 	held = Infinity; // seconds since anything was highlighted
 
 const paint = (k) => {
@@ -46,18 +50,13 @@ const paint = (k) => {
 	});
 };
 
-// The evening values are read as each fall to night begins, so changes made in the dev panel at
-// rest carry over.
 const toNight = (n) => 1 + (NIGHT[n] - 1) * dusk * HL.night;
 const paintDusk = () => {
-	day ??= {
-		...Object.fromEntries(Object.entries(lights).map(([n, l]) => [n, l.intensity])),
-		windows: windows.map((m) => m.color.clone())
-	};
-	for (const n in lights) lights[n].intensity = day[n] * toNight(n);
-	windows.forEach((m, i) => m.color.copy(day.windows[i]).multiplyScalar(toNight('windows')));
+	for (const n in lights) lights[n].intensity = EVENING[n] * toNight(n);
+	windows.forEach((m, i) =>
+		m.color.copy(winBase[i]).multiplyScalar(EVENING.windows * toNight('windows'))
+	);
 	scene.backgroundIntensity = toNight('background');
-	if (dusk === 0) day = null;
 };
 
 const toward = (from, to, dt) => {
@@ -86,7 +85,7 @@ const highlight = (dt) => {
 // After a change in the dev panel, so what is lit now shows it.
 const repaint = () => {
 	contentGroups.forEach((k) => k.spot && paint(k));
-	if (dusk) paintDusk();
+	paintDusk();
 };
 
-export { HL, NIGHT, highlight, repaint };
+export { HL, NIGHT, EVENING, highlight, repaint };

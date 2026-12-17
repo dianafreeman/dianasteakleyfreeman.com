@@ -34,7 +34,8 @@ const st = {
 	hoverItem: null, // the room item pointed at
 	pendingItem: null, // an item to open on arriving in a room (the Contact link)
 	introDrift: false, // the view turns slowly behind the welcome
-	touched: -Infinity // when the visitor last moved the city camera (performance.now())
+	touched: -Infinity, // when the visitor last moved the city camera (performance.now())
+	sway: 1 // which way the drift is turning (see SWAY)
 };
 const isMobile = () => innerWidth <= 760;
 const items = () => world.roomItems;
@@ -57,7 +58,9 @@ city.set(OVERVIEW.p, OVERVIEW.t);
 // The city turns by itself: behind the welcome, and once the visitor has left it alone for
 // IDLE ms, unless a place is highlighted (it would slide out from under the pointer), something
 // is being ridden or entered, or motion is reduced. Any drag, pinch or wheel stops it at once.
-const IDLE = 2500;
+const IDLE = 2500,
+	DRIFT = 0.025, // radians a second
+	SWAY = 0.9; // radians either side of looking north
 ['controlstart', 'control'].forEach((type) =>
 	city.cc.addEventListener(type, () => {
 		st.touched = performance.now();
@@ -1013,7 +1016,13 @@ const frame = (now) => {
 	if (drifting(now)) {
 		const t = city.target(),
 			off = city.position().sub(t),
-			a = dt * 0.025,
+			az = Math.atan2(off.x, off.z); // 0 looking north over the city, as the overview does
+		// It sways within SWAY either side of that, easing toward each end, so it never comes round
+		// to look back past the skyscrapers. A view left outside (after a preview) heads back in.
+		if (Math.abs(az) > SWAY) st.sway = -Math.sign(az);
+		else if (SWAY - az * st.sway < 0.02) st.sway = -st.sway;
+		const slow = THREE.MathUtils.clamp((SWAY - Math.abs(az)) / 0.3, 0.2, 1),
+			a = -st.sway * DRIFT * slow * dt,
 			c0 = Math.cos(a),
 			s0 = Math.sin(a);
 		city.set(V(t.x + off.x * c0 - off.z * s0, t.y + off.y, t.z + off.x * s0 + off.z * c0), t);
