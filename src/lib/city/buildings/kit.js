@@ -131,7 +131,7 @@ const office = (g, x, z, w, d, h, color) => {
 	rbox(w + 0.1, 0.14, d + 0.1, mat(PAL.trim), x, 0.14 + h - 0.06, z, g, 0.04, true);
 	rbox(w - 0.04, 0.03, d - 0.04, roofMat(), x, 0.14 + h + 0.08, z, g, 0.01);
 	rbox(w * 0.45, 0.32, d * 0.4, mat('#6c7080'), x, 0.14 + h, z, g, 0.04, true);
-	// Offices keep flat windows, without sills or lintels, even with relief.
+	// With relief, offices' windows get a quiet frame and no sill.
 	const grid = { sx: 0.15, sy: 0.26, gx: 0.3, gy: 0.42, noLedges: true };
 	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: 0.42 });
 	relief(g, x, z, w, d, h, mat(color), mat(PAL.trim), {
@@ -162,7 +162,7 @@ const loft = (g, x, z, w, d, h, color, o = {}) => {
 const tower = (g, x, z, w, d, h, color, o = {}) => {
 	rbox(w, h, d, mat(color), x, 0.14, z, g, 0.1, true);
 	rbox(w * 0.7, 0.5, d * 0.7, mat(PAL.trim), x, 0.14 + h, z, g, 0.08, true);
-	// Towers keep flat windows, without sills or lintels, even with relief.
+	// With relief, towers' windows get a quiet frame and no sill.
 	const grid = { sx: 0.14, sy: 0.22, gx: 0.3, gy: 0.42, noLedges: true };
 	addWindows(x, z, w, d, 0.14, h, { ...grid, litP: o.litP ?? 0.5 });
 	relief(g, x, z, w, d, h, mat(color), mat(PAL.trim), {

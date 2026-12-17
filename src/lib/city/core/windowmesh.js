@@ -26,6 +26,8 @@ const windowMats = (env, frost = frostTex()) => ({
 		polygonOffsetFactor: -1,
 		polygonOffsetUnits: -1
 	}),
+	// The quiet border round an office's or tower's windows with relief: a soft stone grey.
+	quietFrame: new THREE.MeshStandardMaterial({ color: C('#bdb6ac'), roughness: 0.85 }),
 	// Lit panes: brightness is the material color.
 	litDetail: new THREE.MeshBasicMaterial({
 		color: new THREE.Color(0.9, 0.82, 0.68),
@@ -64,30 +66,39 @@ const windowMesh = (list, m, grow = 0, back = 0, colors = null) => {
 	return im;
 };
 // With relief (ctx.relief in core/materials.js), a window's pane is pushed back toward the wall
-// (RECESS) and gets a deep sill under it, and a thin lintel over it and jamb each side, so the pane
-// looks set into the wall and the sill is what stands out. Each piece is [x, y, width, height,
-// depth] beside the pane's center as listed, sized from the pane; it stands on the wall, which is
-// 0.03 behind that center. All of them are one instanced mesh, made only when some window
-// has relief, so the city's draw count is unchanged without it.
+// (RECESS) and framed, so it looks set into the wall. A window's relief is 'ledge' (a deep sill
+// under it, a thin lintel over it and a jamb each side, so the sill is what stands out) or 'frame'
+// (a quiet border all round and no sill, for offices and towers). Each piece is [x, y, width,
+// height, depth] beside the pane's center as listed, sized from the pane; it stands on the wall,
+// which is 0.03 behind that center. Each kind is one instanced mesh, made only when some window
+// has it, so the city's draw count is unchanged without relief.
 const ledgeGeo = new THREE.BoxGeometry(1, 1, 1);
-const LEDGES = [
-	(w) => [0, -(w.sy / 2 + 0.02), w.sx + 0.1, 0.04, 0.09],
-	(w) => [0, w.sy / 2 + 0.02, w.sx + 0.06, 0.04, 0.03],
-	(w) => [-(w.sx / 2 + 0.015), 0, 0.03, w.sy, 0.03],
-	(w) => [w.sx / 2 + 0.015, 0, 0.03, w.sy, 0.03]
-];
-// How far a pane with relief moves back: its face ends up 0.008 in front of the wall, behind the
-// 0.03 border.
+const PIECES = {
+	ledge: [
+		(w) => [0, -(w.sy / 2 + 0.02), w.sx + 0.1, 0.04, 0.09],
+		(w) => [0, w.sy / 2 + 0.02, w.sx + 0.06, 0.04, 0.03],
+		(w) => [-(w.sx / 2 + 0.015), 0, 0.03, w.sy, 0.03],
+		(w) => [w.sx / 2 + 0.015, 0, 0.03, w.sy, 0.03]
+	],
+	frame: [
+		(w) => [0, -(w.sy / 2 + 0.01), w.sx + 0.04, 0.02, 0.015],
+		(w) => [0, w.sy / 2 + 0.01, w.sx + 0.04, 0.02, 0.015],
+		(w) => [-(w.sx / 2 + 0.01), 0, 0.02, w.sy, 0.015],
+		(w) => [w.sx / 2 + 0.01, 0, 0.02, w.sy, 0.015]
+	]
+};
+// How far a pane with relief moves back: its face ends up 0.008 in front of the wall, behind its
+// border (0.03 out for a ledge, 0.015 for a frame).
 const RECESS = 0.022;
-const ledgeMesh = (list, m) => {
-	const im = new THREE.InstancedMesh(ledgeGeo, m, list.length * LEDGES.length);
+const ledgeMesh = (list, m, pieces) => {
+	const im = new THREE.InstancedMesh(ledgeGeo, m, list.length * pieces.length);
 	const q = new THREE.Quaternion(),
 		e = new THREE.Euler(),
 		mtx = new THREE.Matrix4();
 	let i = 0;
 	list.forEach((w) => {
 		q.setFromEuler(e.set(0, w.ry, 0));
-		LEDGES.forEach((piece) => {
+		pieces.forEach((piece) => {
 			const [x, y, sx, sy, sz] = piece(w);
 			const p = V(x, y, sz / 2 - 0.03)
 				.applyQuaternion(q)
@@ -121,9 +132,12 @@ const windowMeshes = (lit, dark, mats) => [
 		['#ffcf87', '#ffd9a0', '#e9d9bd', '#f0c890'].map(C)
 	),
 	windowMesh(dark, mats.dark),
-	...[[...lit, ...dark].filter((w) => w.relief)]
-		.filter((list) => list.length)
-		.map((list) => ledgeMesh(list, mats.frame))
+	...Object.keys(PIECES).flatMap((kind) => {
+		const list = [...lit, ...dark].filter((w) => w.relief === kind);
+		return list.length
+			? [ledgeMesh(list, kind === 'frame' ? mats.quietFrame : mats.frame, PIECES[kind])]
+			: [];
+	})
 ];
 
 export { OFF, windowMats, windowMesh, windowMeshes };

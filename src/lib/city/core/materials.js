@@ -351,11 +351,11 @@ const winGeo = new THREE.BoxGeometry(1, 1, 0.03);
 const winLit = [],
 	winDark = [];
 let winTo = { lit: winLit, dark: winDark };
-// With relief, a window gets a sill, lintel and jambs and sits back in the wall
-// (core/windowmesh.js), unless it is plain or has noLedges.
+// With relief, a window sits back in the wall behind a sill, lintel and jambs, or with noLedges
+// behind a quiet frame (core/windowmesh.js); a plain window gets neither.
 const addWindow = (lit, w) =>
 	(lit ? winTo.lit : winTo.dark).push(
-		ctx.relief && !w.plain && !w.noLedges ? { ...w, relief: true } : w
+		ctx.relief && !w.plain ? { ...w, relief: w.noLedges ? 'frame' : 'ledge' } : w
 	);
 const windowsInto = (to, build) => {
 	const was = winTo;
