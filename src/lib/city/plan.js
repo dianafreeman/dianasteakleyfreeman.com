@@ -3,6 +3,8 @@
 // city's (a building storey is about 1); x runs east, z runs south. How things look (colors,
 // lights, camera poses) is in look.js, not here.
 
+import { heights } from './build/scenery.js';
+
 // The board's land, landscape; the lake fills the east edge beyond it.
 const LAND = { x0: -21.9, x1: 7.3, z0: -12.7, z1: 12.7 };
 const LAKE = { x0: 7.3, x1: 12.7 };
@@ -35,13 +37,21 @@ const WEST_LOOP = [-20.5, -15.35];
 // Theatre square, across Randolph from the theatre: kept clear of background buildings.
 const THEATRE_SQUARE = [-8.1, -4.6, 4.0, 7.4];
 
+// The toy buildings and scenery (build/buildings.js, build/scenery.js) are built with a door 2.1
+// units tall; on the board every one of them stands at this scale, the places, the background
+// and the scenery alike (world/kit.js). Lights that belong to a building scale with it
+// (world/places.js).
+const BUILDING_SCALE = 0.4;
+
 // The L: a closed loop over Lake St, Michigan Av, Cermak Rd and Wacker, with quarter curves at
-// the corners so the cars can bend around them, and the deck's height. The stations and the spur
-// north along the branch are placed from the loop in city/elevated.js.
+// the corners (the kit's radius, which its cars are made for) so the train can bend around them,
+// and the heights of its deck and of a train on it (the kit's, at the buildings' scale). The
+// stations and the spur north along the branch are placed from the loop in world/elevated.js.
 const L = {
-	deckY: 1.7,
+	deckY: heights.track * BUILDING_SCALE,
+	trainY: heights.train * BUILDING_SCALE,
 	loop: { x0: STREETS.wacker, x1: STREETS.michigan, z0: STREETS.lake, z1: STREETS.cermak },
-	curveR: 1.2
+	curveR: 3.4 * BUILDING_SCALE
 };
 
 // Bascule bridges: three over the main stem (with a tender's house) and one over the branch at
@@ -75,5 +85,6 @@ export {
 	THEATRE_SQUARE,
 	L,
 	BRIDGES,
+	BUILDING_SCALE,
 	DRIVABLE
 };

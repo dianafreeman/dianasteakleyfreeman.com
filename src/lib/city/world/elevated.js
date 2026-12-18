@@ -1,132 +1,103 @@
-import { BoxGeometry, Euler, Group, InstancedMesh, Matrix4, Quaternion } from '../core/three.js';
+import { Group } from '../core/three.js';
 import { V } from '../core/env.js';
-import { L } from '../plan.js';
-import {
-	PILLAR_STEP,
-	RIB,
-	RIB_STEP,
-	TIE,
-	TIE_STEP,
-	W,
-	girders,
-	lMats,
-	pillarPair,
-	station
-} from '../build/elevated.js';
+import { heights, loopPoints } from '../build/scenery.js';
+import { BRANCH, L, LAND, RIVER, STREETS } from '../plan.js';
+import { K, S, put, scaleLight } from './kit.js';
 
-// The L runs as a closed loop (plan.js): Lake St (beside the river), Michigan Av, Cermak Rd, and
-// Wacker beside the South Branch, so it circles downtown and the blocks with City Hall and the
-// Library. Corners are quarter curves so the cars can bend around them. The pieces are
-// build/elevated.js. Returns the loop's path (the train follows it, world/traffic.js), the
-// stations and the pillars (a driven car bumps into them, run/rides/drive.js).
-const elevated = (ctx) => {
-	const g = new Group();
-	ctx.add(g);
-	const DECK_Y = L.deckY,
-		LOOP = L.loop,
-		CURVE_R = L.curveR;
-	const roundedLoop = ({ x0, x1, z0, z1 }, r, n = 12) => {
-		const pts = [],
-			arc = (cx, cz, a0) => {
-				for (let i = 0; i <= n; i++) {
-					const a = a0 + (i / n) * (Math.PI / 2);
-					pts.push(V(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r));
-				}
-			};
-		arc(x1 - r, z0 + r, -Math.PI / 2);
-		arc(x1 - r, z1 - r, 0);
-		arc(x0 + r, z1 - r, Math.PI / 2);
-		arc(x0 + r, z0 + r, Math.PI);
-		return pts;
-	};
-	const lpath = roundedLoop(LOOP, CURVE_R);
-	// One line leaves the loop's northwest corner and runs north along the branch, over the river,
-	// to the edge.
-	const spur = [V(LOOP.x0, 0, LOOP.z0 + CURVE_R), V(LOOP.x0, 0, -12.4)];
-	// The two stations sit on opposite sides of the loop and at opposite ends: State/Lake at the
-	// east end of Lake, Cermak at the west end of Cermak, each just short of the corner's curve (a
-	// platform is 2.9 long). entrance is the side of the platform its street-level entrance stands
-	// on (-1 west, 1 east), or 0 for none.
-	const END = CURVE_R + 1.6;
-	const STATIONS = [
-		{ name: 'State/Lake', x: LOOP.x1 - END, z: LOOP.z0, entrance: -1 },
-		{ name: 'Cermak', x: LOOP.x0 + END, z: LOOP.z1, entrance: 0 }
+// The L, from the scenery kit (build/scenery.js). It runs as a closed loop (plan.js): Lake St
+// (beside the river), Michigan Av, Cermak Rd, and Wacker beside the South Branch, so it circles
+// downtown and the blocks with City Hall and the Library, with a spur north along the branch,
+// over the river, to the edge. Corners are the kit's curves so the train can bend around them.
+// Supports stand along the straight legs, not over water or in a crossing street. Returns the
+// loop's path (the train follows it, world/traffic.js), the stations, the supports (a driven car
+// bumps into them, run/rides/drive.js) and the train's front window for the ride.
+const SUPPORT_STEP = 5.1, // the kit's spacing of its supports along a track, in its units
+	SUPPORT_SIDE = 1.05; // and how far each of a pair stands from the track's center line
+const CAB_SCALE = 0.25; // the front window, made for the camera at the kit's size, drawn closer
+const elevated = (ctx, scenery) => {
+	const LOOP = L.loop,
+		r = L.curveR;
+	// The loop's center line, in the kit's units, and the path the train follows along it.
+	const loop = loopPoints({
+		left: LOOP.x0 * K,
+		right: LOOP.x1 * K,
+		back: LOOP.z0 * K,
+		front: LOOP.z1 * K,
+		radius: r * K
+	});
+	const lpath = loop.map(([x, z]) => V(x * S, 0, z * S));
+	const spur = [
+		[LOOP.x0 * K, (LOOP.z0 + r) * K],
+		[LOOP.x0 * K, (LAND.z0 + 0.3) * K]
 	];
-	const pillars = [];
-	const { steelD, tie } = lMats(ctx),
-		gy = DECK_Y - 0.3;
-	// Each piece of the loop, with its direction (ang, as used for rotation.y) and the sideways
-	// normal.
-	const toPieces = (pts, closed) =>
-		(closed ? pts : pts.slice(0, -1)).map((a, i) => {
-			const b = pts[(i + 1) % pts.length],
-				len = a.distanceTo(b),
-				dx = (b.x - a.x) / len,
-				dz = (b.z - a.z) / len;
-			return { a, b, len, mid: a.clone().lerp(b, 0.5), ang: Math.atan2(-dz, dx), n: V(-dz, 0, dx) };
-		});
-	const tracks = [toPieces(lpath, true), toPieces(spur, false)],
-		pieces = tracks.flat();
-	const RIVER = { z0: -4.7, z1: -3.3 };
-	pieces.forEach((pc) => girders(ctx, g, pc, DECK_Y));
-	// Walk the loop at fixed spacing for ties and ribs.
-	const along = (step, start, fn) =>
-		tracks.forEach((pieces) => {
-			let next = start,
-				done = 0;
-			pieces.forEach((pc) => {
-				for (; next < done + pc.len; next += step)
-					fn(pc, pc.a.clone().lerp(pc.b, (next - done) / pc.len));
-				done += pc.len;
-			});
-		});
-	const ribs = [],
-		ties = [];
-	along(TIE_STEP, 0.05, (pc, p) =>
-		ties.push({ p: V(p.x, DECK_Y + 0.025, p.z), ry: pc.ang + Math.PI / 2 })
-	);
-	along(RIB_STEP, 0.2, (pc, p) =>
-		[-1, 1].forEach((sd) =>
-			ribs.push(
-				p
-					.clone()
-					.addScaledVector(pc.n, sd * (W / 2 + 0.045))
-					.setY(gy + 0.16)
-			)
-		)
-	);
-	// Pillar pairs along the straight legs only, none in the river.
-	pieces
-		.filter((pc) => pc.len > 0.5)
-		.forEach((pc) => {
-			for (let t = 0.6; t < pc.len - 0.3; t += PILLAR_STEP) {
-				const p = pc.a.clone().lerp(pc.b, t / pc.len);
-				if (p.z > RIVER.z0 && p.z < RIVER.z1) continue;
-				const pg = pillarPair(ctx, DECK_Y);
-				pg.position.set(p.x, 0, p.z);
-				pg.rotation.y = pc.ang + Math.PI / 2;
-				g.add(pg);
-				[-0.5, 0.5].forEach((o) => pillars.push(p.clone().addScaledVector(pc.n, -o)));
-			}
-		});
-	const ribIM = new InstancedMesh(new BoxGeometry(...RIB), steelD, ribs.length),
-		tieIM = new InstancedMesh(new BoxGeometry(...TIE), tie, ties.length),
-		mtx = new Matrix4(),
-		q = new Quaternion();
-	ribs.forEach((p, k) => {
-		mtx.makeTranslation(p.x, p.y, p.z);
-		ribIM.setMatrixAt(k, mtx);
-	});
-	ties.forEach((t, k) => {
-		q.setFromEuler(new Euler(0, t.ry, 0));
-		mtx.compose(t.p, q, V(1, 1, 1));
-		tieIM.setMatrixAt(k, mtx);
-	});
-	ribIM.castShadow = tieIM.castShadow = true;
-	g.add(ribIM, tieIM);
-	STATIONS.forEach((st) => g.add(ctx.place(station(ctx, st), { x: st.x, z: st.z })));
+	// Where a support may stand: not over the water, and not in a street crossing the leg.
+	const canStand = (kx, kz) => {
+		const x = kx * S,
+			z = kz * S;
+		if (Math.abs(x - BRANCH.x) < BRANCH.half + 0.3) return false;
+		if (x > BRANCH.x && z > RIVER.z0 - 0.3 && z < RIVER.z1 + 0.3) return false;
+		const alongZ = Math.abs(x - LOOP.x0) < 0.3 || Math.abs(x - LOOP.x1) < 0.3;
+		const across = alongZ
+			? [STREETS.lake, STREETS.randolph, STREETS.cermak].map((s) => z - s)
+			: [STREETS.wacker, STREETS.state, STREETS.michigan].map((s) => x - s);
+		return !across.some((d) => Math.abs(d) < 0.75);
+	};
+	const tracks = [
+		scenery.track({ points: loop, canStand }),
+		scenery.track({ points: spur, closed: false, canStand })
+	];
+	tracks.forEach((t) => put(ctx, t, 0, 0));
 
-	return { lpath, STATIONS, pillars, DECK_Y };
+	// The supports, where the kit stands them (its spacing along the center line), for the ride.
+	const pillars = [];
+	tracks.forEach(({ userData: { curve, length } }) => {
+		const n = Math.floor(length / SUPPORT_STEP);
+		for (let i = 0; i < n; i++) {
+			const u = (i + 0.5) / n,
+				p = curve.getPointAt(u),
+				t = curve.getTangentAt(u);
+			if (!canStand(p.x, p.z)) continue;
+			[-1, 1].forEach((side) =>
+				pillars.push(
+					V((p.x - side * SUPPORT_SIDE * t.z) * S, 0, (p.z + side * SUPPORT_SIDE * t.x) * S)
+				)
+			);
+		}
+	});
+
+	// The two stations sit on opposite sides of the loop and at opposite ends: State/Lake at the
+	// east end of Lake, Cermak at the west end of Cermak, each just short of the corner's curve,
+	// with its platform toward the block beside the track (the kit's track runs along a station's
+	// +z side, its center 2.75 of the kit's units from the center line).
+	const END = r + 1.6,
+		OFF = 2.75 * S;
+	const STATIONS = [
+		{ name: 'State/Lake', x: LOOP.x1 - END, z: LOOP.z0 + OFF, ry: Math.PI },
+		{ name: 'Cermak', x: LOOP.x0 + END, z: LOOP.z1 - OFF, ry: 0 }
+	];
+	STATIONS.forEach((st) => {
+		const g = put(ctx, scenery.station({ name: st.name, length: 8 }), st.x, st.z, { ry: st.ry });
+		g.traverse((o) => o.isPointLight && scaleLight(o));
+		const half = 4 - 0.8; // where the kit stands a station's legs, from its center
+		[-half, half].forEach((x) => pillars.push(g.localToWorld(V(x, -heights.track, -0.3)).setY(0)));
+	});
+
+	// The train's front window, for the ride (run/rides/train.js): the kit made it to hang on the
+	// camera at its own size; here it hangs on a rig that follows the camera, smaller and closer,
+	// so it stays inside the street. Its parts are hidden until a ride, and its lamp is left out
+	// (one more point light would cost every lit pixel in the city).
+	const cab = new Group();
+	cab.name = 'cab';
+	const frame = scenery.trainCab();
+	frame.children.filter((o) => o.isLight).forEach((o) => frame.remove(o));
+	cab.add(frame);
+	cab.scale.setScalar(CAB_SCALE);
+	cab.traverse((o) => {
+		if (o.isMesh) o.visible = false;
+	});
+	ctx.add(cab);
+
+	return { lpath, STATIONS, pillars, DECK_Y: L.deckY, cab };
 };
 
 export { elevated };

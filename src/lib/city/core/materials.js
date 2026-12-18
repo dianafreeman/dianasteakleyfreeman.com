@@ -1,14 +1,12 @@
 import { MeshStandardMaterial } from '../core/three.js';
-import { SCENERY_TINT, STONE_HUES } from '../look.js';
 import { C } from '../core/env.js';
 import { grainTex } from './textures.js';
 
 // The city's materials, made once per build context (core/context.js). mat(hex, o) is cached by
 // its arguments, so every box of the same color and finish shares one material and the merge
 // pass (core/merge.js) can fold them. A place or a room that must own its materials passes its
-// own cache (ctx.own(), core/context.js). glowMat makes self-lit parts. sceneryMats are the background
-// blocks' materials, pulled toward the evening blue once the city is built so the places that
-// can be clicked stand out.
+// own cache (ctx.own(), core/context.js). glowMat makes self-lit parts. The city itself is the
+// kits' (theme.js); these are the rooms' materials now.
 const createMaterials = (tex) => {
 	const mats = new Map();
 	const make = (hex, o) => {
@@ -48,11 +46,6 @@ const createMaterials = (tex) => {
 		glowMats.add(m);
 		return m;
 	};
-	const sceneryMats = new Set();
-	const tintScenery = (m) => m.color.lerp(C(SCENERY_TINT.color), SCENERY_TINT.amount);
-	return { mats, make, mat, glowMat, glowMats, sceneryMats, tintScenery };
+	return { mats, make, mat, glowMat, glowMats };
 };
-// Stone hues get the stone texture; the rest get brick.
-const texFor = (hex) => (STONE_HUES.includes(hex) ? 'stone' : 'brick');
-
-export { createMaterials, texFor };
+export { createMaterials };

@@ -1,33 +1,15 @@
-// How the city looks and moves: every value someone might tune, in one file. The dev panel's Look
-// section edits the lights, highlight and blur live (dev/look.js). Where things are is plan.js,
-// not here. Colors are hex strings (sRGB); the code wraps them with C(). Light intensities are
-// physical: point and spot lights fall off with the square of distance.
+// How the city looks and moves: every value someone might tune, in one file, apart from what the
+// toy restyle's handoff fixed: the buildings' colors and paint (theme.js), the sky
+// (build/scenery.js) and the city's lights and post-processing (core/lighting.js). The dev
+// panel's Look section edits the lights, highlight and blur live (dev/look.js). Where things are
+// is plan.js, not here. Colors are hex strings (sRGB); the code wraps them with C(). Light
+// intensities are physical: point and spot lights fall off with the square of distance.
 
-// The sky behind the city, top to bottom.
-export const SKY = {
-	gradient: [
-		[0, '#182344'],
-		[0.55, '#34447a'],
-		[1, '#8a9bc7']
-	]
-};
-
-// Evening light: a cool sky, a low warm sun that casts the shadows, and a blue fill from behind.
 // Indoors: a warm room light and one key light through the open front, fitted to the rooms'
-// shared footprint (see rooms/kit.js). horizon is what shiny surfaces (dark windows, water)
-// reflect besides the sky: a few warm and cool glows, [x, y, z, color, radius].
+// shared footprint (see rooms/kit.js). horizon is what shiny surfaces (the water) reflect besides
+// the sky: a few warm and cool glows, [x, y, z, color, radius]. The city's own lights are
+// core/lighting.js.
 export const LIGHTS = {
-	city: {
-		sky: { color: '#b9c6ff', ground: '#3a2f3c', intensity: 1.73 },
-		sun: {
-			color: '#ffd9b0',
-			intensity: 5.34,
-			position: [-22.6, 26, 14],
-			target: [-4.6, 0, 0],
-			shadow: { size: 2048, box: 24, near: 1, far: 90, bias: -0.0008, normalBias: 0.045 }
-		},
-		fill: { color: '#7f8fd0', intensity: 3.33, position: [16, 12, -10] }
-	},
 	room: {
 		sky: { color: '#ffe9d2', ground: '#4a3a40', intensity: 1.88 },
 		key: {
@@ -46,19 +28,22 @@ export const LIGHTS = {
 };
 
 // A highlighted place (pointed at, in view, or being entered) is lit up and night falls on the
-// rest of the city (run/highlight.js).
+// rest of the city (run/highlight.js): the city's lights dim to NIGHT, the other places' windows,
+// signs and entrance pools go out, the highlighted place keeps its glow, its spotlight comes on,
+// its entrance pool brightens and reaches further, and it rises off the ground while pointed at
+// from the city (not close up in a preview).
 export const HIGHLIGHT = {
-	spot: 2.4, // the spotlight's brightness when pointed at, as a multiple of its resting brightness
-	nightSpot: 4.08, // the same, once night has fallen around it
-	spotColor: '#d3bb9c', // a soft, warm white that barely tints the building
-	glow: 0.16, // how much the building brightens in its own colors (emissive intensity)
+	spot: 2.5, // the spotlight's brightness, lit
+	pool: 14 / 6, // the entrance pool's brightness, lit, as a multiple of its resting brightness
+	poolReach: 9 / 6.5, // and how much further it reaches
+	raise: 0.72, // how far the pointed-at building rises, in the city's units
 	night: 1, // how far the city falls toward NIGHT while a place is highlighted: 0 none, 1 all the way
-	rate: 7, // how quickly it fades: higher is quicker
+	rate: 14, // how quickly it fades: higher is quicker (about 220 ms)
 	hold: 0.25 // seconds night stays after the pointer leaves, so crossing a gap doesn't flicker
 };
-// Night, as multiples of each resting (evening) value: the sky light out, the sun down, the fill
-// and the lit windows up; background is the sky behind the city.
-export const NIGHT = { sky: 0, sun: 0.13, fill: 0.85, windows: 1.23, background: 0.72 };
+// Night, as multiples of each resting value: the key, rim and fill lights, the environment's
+// reflections, the ordinary buildings' lit windows, and the sky behind the city.
+export const NIGHT = { key: 0.24, rim: 0.36, fill: 0.6, env: 0.5, ordinary: 0.4, background: 0.72 };
 
 // How often the shadow map is drawn again (run/frame.js): every `every` frames. Shadows are cast
 // in the light's view, so moving the camera doesn't change them; only traffic does, and that
@@ -92,66 +77,20 @@ export const TILT = {
 	amount: 5 // flat: the full blur, in CSS pixels
 };
 
-// Building colors. Stone hues get the stone texture; the rest get brick (texFor in
-// core/materials.js). Background blocks are pulled toward the evening blue by SCENERY_TINT once
-// the city is built, so the places that can be clicked stand out.
-export const PAL = {
-	brick: '#c47a68',
-	brick2: '#b3675a',
-	lime: '#e3d8c6',
-	grey: '#c9c1b6',
-	cream: '#efe5d3',
-	rose: '#d99a8c',
-	sage: '#a9b8a0',
-	blue: '#9fb3c9',
-	lav: '#b9aecb',
-	butter: '#e8d3a4',
-	trim: '#f4ede2',
-	roof: '#8a7f7a',
-	steel: '#7b8a86',
-	dark: '#3a3e4c'
-};
-export const STONE_HUES = ['#e3d8c6', '#c9c1b6', '#efe5d3', '#d9d2c4'];
-export const SCENERY_TINT = { color: '#5a6382', amount: 0.3 };
-
-// Windows (core/windows.js): the frame round a clickable building's panes, the quiet border on
-// offices and towers, the lit panes' brightness (linear, as the material color) and the warm
-// colors they are tinted with, and the dark panes.
-export const WINDOWS = {
-	frame: '#efe8de',
-	quietFrame: '#bdb6ac',
-	litDetail: [0.9, 0.82, 0.68],
-	litPlain: [0.63, 0.59, 0.52],
-	litDetailColors: ['#ffcf87', '#ffd9a0', '#ffc070', '#f2b868', '#ffe2b4'],
-	litPlainColors: ['#ffcf87', '#ffd9a0', '#e9d9bd', '#f0c890'],
-	dark: '#3a4260'
-};
-
-// Each open place's spotlight (world/signs.js): up and out in front of it, wherever it faces.
+// Each open place's spotlight (world/spotlights.js), off until the place is highlighted: to the
+// left, high above and well in front of it (as if it faced south, turned with it), aimed at a
+// point above the ground on it, with no falloff over distance. The offsets are the handoff's, at
+// the buildings' scale (BUILDING_SCALE in plan.js).
 export const SPOT = {
-	color: '#ffe2b8',
-	intensity: { twoflat: 16, other: 29 },
-	distance: 14,
-	angle: 0.42,
-	penumbra: 0.65,
-	decay: 1.4,
-	offset: [2.2, 0, 4.5], // from the place's center, as if it faced south
-	height: 6.5,
-	aim: 0.8 // the height on the building it points at
+	color: '#ffdcae',
+	offset: [-14, 40, 38],
+	aim: 3.5,
+	angle: Math.atan(6.6 / 58),
+	penumbra: 0.35
 };
-// The theatre's neon, by place, and the color of each place's front door.
-export const NEON = { hall: '#ff4a3d', default: '#ff5a78' };
-export const DOORS = {
-	services: '#4a3b2a',
-	home: '#2f4a5a',
-	workshop: '#2b3a55',
-	library: '#5a3a26',
-	hall: '#5a1f28',
-	community: '#22304a',
-	gallery: '#1f2333',
-	coffee: '#7a2f2a',
-	default: '#2b3a55'
-};
+// The entrance pool (core/lighting.js) stands this far in front of each place's center, in the
+// kit's units; the theatre's marquee pushes its pool further out.
+export const POOL = { theatre: 5.3, default: 4.6 };
 
 // The cameras: the city's and a room's field of view (wider on a tall screen), their clipping
 // planes, the city camera's starting place, the ride views' fields of view as [wide, tall], and

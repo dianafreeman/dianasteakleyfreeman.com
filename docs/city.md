@@ -20,26 +20,28 @@ How it is put together:
 
 ## The idea the city carries
 
-"The city is made of ordinary people." Downtown is the institutions: Theatre, Library, Workshop, offices, and towers emblematic of the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary Chicago two-flats. Diana's home is a two-flat too, on a lawn across the river with two others the same size, set a little in front of them. Only the lit windows and the name on the transom set it apart. Never make her house bigger, grander, or louder than its neighbors. That contrast is the point.
+"The city is made of ordinary people." Downtown is the institutions: Theatre, Library, Workshop, offices, and towers emblematic of the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary buildings. Diana's home is a small house on a lawn across the river with two others the same size, set a little in front of them. Only its colors and lit windows set it apart. Never make her house bigger, grander, or louder than its neighbors. That contrast is the point.
 
 ## Places (src/content/places.json)
 
-| id               | Building                                               | Rail label       | What lives there                                          |
-| ---------------- | ------------------------------------------------------ | ---------------- | --------------------------------------------------------- |
-| home             | Chicago two-flat                                       | Home             | About, career chapters, résumé, contact                   |
-| workshop         | Brick loft, painted wall sign                          | Workshop         | Code and experiences                                      |
-| services         | City Hall: granite, giant columns, faces east          | City Hall        | Privacy, accessibility, feedback                          |
-| library          | After Harold Washington: red brick, arches, green roof | Library          | Research, essays, poetry                                  |
-| hall             | Grand theatre, neon blade sign, marquee                | Theatre          | Talks and presentations                                   |
-| community        | Tan-brick community center, canopy sign, Chicago flag  | Community Center | Organizations, causes, resources (cards are placeholders) |
-| gallery / coffee | not built yet (stage "later")                          |                  | Art (Studio), poetry                                      |
+| id               | Building (the kit's name)                                  | Rail label       | What lives there                                          |
+| ---------------- | ---------------------------------------------------------- | ---------------- | --------------------------------------------------------- |
+| home             | Plum house with a chimney (home)                           | Home             | About, career chapters, résumé, contact                   |
+| workshop         | Terracotta loft, wall sign, water tower (workshop)         | Workshop         | Code and experiences                                      |
+| services         | Pale stone hall with columns, faces east (cityHall)        | City Hall        | Privacy, accessibility, feedback                          |
+| library          | Brick, three arches, copper hipped roof (library)          | Library          | Research, essays, poetry                                  |
+| hall             | Red theatre: arched window, marquee, blade sign (theatre)  | Theatre          | Talks and presentations                                   |
+| community        | Ochre community center, navy awning sign (communityCenter) | Community Center | Organizations, causes, resources (cards are placeholders) |
+| gallery / coffee | not built yet (stage "later")                              |                  | Art (Studio), poetry                                      |
+
+The buildings are the approved toy models from the city-buildings handoff, as code in src/lib/city/build/buildings.js (the kit), with their colors and paint in src/lib/city/theme.js and the lights, shadows and post-processing they were designed under in src/lib/city/core/lighting.js. Their shapes, sizes and colors are not edited without asking; the kit builds at its own size (a door is 2.1 units) and the city stands every building at `BUILDING_SCALE` (plan.js). The ordinary buildings on the blocks and the two skyscrapers come from the same kit.
 
 Rules:
 
 - A building exists only when it has at least one entry. Nothing is shown empty. Placeholders are allowed only where Diana asked for them.
-- The rail label, the in-world sign, and the room title use the same name.
-- `face` (south when not given) is the way the front faces; `w` is the front's width and `d` the depth behind it. City Hall faces east, onto its street rather than the L on Cermak. The door flights, the spotlight, the preview target and the drive ride's stopping place turn with it (`out` and `ry` on the place's parts, buildings/places.js).
-- Each building carries its name in its own architectural way. Only the theatre uses neon.
+- The rail label, the in-world sign, and the room title use the same name (the kit's signs take their words from the content, `labels` in threlte/CityFrames.svelte).
+- `face` (south when not given) is the way the front faces; `w` is the front's width and `d` the depth behind it, at the city's scale (they follow the kit's footprints). City Hall faces east, onto its street rather than the L on Cermak. The door flights, the spotlight, the preview target and the drive ride's stopping place turn with it (`out` and `ry` on the place's parts, world/places.js).
+- Each building carries its name in its own architectural way. Only the theatre uses a lit blade sign.
 
 ## Content and routes (src/content/, src/lib/content/)
 
@@ -55,10 +57,10 @@ Rules:
 
 - The tabletop is square. Lake Michigan is on the east (+x), and the river runs north of downtown into the lake, under a Lake Shore Drive bridge.
 - Streets: State St (x = -4), Michigan Av (x = 3), Lake Shore Dr (x ≈ 5.8). East–west: Lake St (z = -2.2, with the L overhead), Randolph St (z = 3.5, where downtown buildings face), Cermak Rd (z = 11.85, in the neighborhood).
-- The L runs north–south over State and east–west over Lake, with State/Lake station signage.
-- Theatre square (plaza, fountain, benches) sits across Randolph from the theatre so its facade is visible.
+- The L runs as a loop over Wacker, Lake, Michigan and Cermak, with a spur north along the branch; its stations are State/Lake and Cermak.
+- Theatre square (plaza, fountain, a crosswalk over Randolph) sits across Randolph from the theatre so its facade is visible.
 - Random picks come from seeded streams (core/rng.js), one per module, named in src/lib/city/index.js (`ctx.rng('blocks')` and so on) and one per room (`room:<id>`). Changing the order or number of picks in a module changes only what that module places. That's fine, but check the result visually. Windows don't use them: whether one is lit, and its color, come from its position (`hashAt` in core/rng.js), so buildings can gain or lose windows without reshuffling the city.
-- Where things are on the board (streets, river, blocks, the L, bridges, the drivable area) is src/lib/city/plan.js; how the city looks and moves (sky, lights, highlight, blur, palette, windows, spotlights, doors, cameras, camera rig limits, poses, the idle turn) is src/lib/city/look.js. Modules import their values from those two files, so a street or a light is changed in one place. `createStream` and `hashAt` are core/rng.js; `S` and `say` (strings.json and its `{name}` templates) are core/copy.js; `MOBILE` and `isMobile()` are ui/breakpoints.js, and the phone media query in styles/app.css uses the same width.
+- Where things are on the board (streets, river, blocks, the L, bridges, the drivable area) is src/lib/city/plan.js; how the city looks and moves (lights, highlight, blur, spotlights, cameras, camera rig limits, poses, the idle turn) is src/lib/city/look.js; the sky, colors and paint are the kits' (build/scenery.js, theme.js). Modules import their values from those two files, so a street or a light is changed in one place. `createStream` and `hashAt` are core/rng.js; `S` and `say` (strings.json and its `{name}` templates) are core/copy.js; `MOBILE` and `isMobile()` are ui/breakpoints.js, and the phone media query in styles/app.css uses the same width.
 
 ## Experience principles (Diana's own standards)
 
@@ -67,7 +69,7 @@ Rules:
 - UI blends into the scene and feels theatrical: dark, slightly transparent overlays and type over the image. It must not look like a stock dialog or a generic app card. She rejected cream dialogs, white bars, and glassy panels with unreadable text.
 - No gold theme. Accents are a single warm light (#ffd9a0 family) on the active item. Color comes from the scene (window light, the neon) rather than from the UI.
 - Type: Instrument Sans throughout. Her name in the intro is weight contrast only, with no decorative serif or italic gold. She found those "cheap and elementary".
-- The city and its rooms look like an architect's model (core/materials.js, `relief` in build/kit.js): crisp, slightly softened edges, a faint grain on plain surfaces, fewer and bigger windows set back behind sills and borders (quiet frames on offices and towers, none on the two skyscrapers), and cornices, piers and string courses for depth.
+- The city looks like a painted wooden toy, at night (the style guide in `.claude/artifacts/city-buildings/`): every edge rounded, satin paint with no textures, fewer and bigger windows with cream frames and deep sills on the six places and plain panes elsewhere, each lit window an amber gradient with a soft halo, recessed roofs behind thick parapets. The buildings (build/buildings.js) and the scenery (build/scenery.js, with the shapes both kits share in build/parts.js) are both the handoff's kits now: world/\* place them at the buildings' scale (world/kit.js) in the handoff's amounts (three people on the street and two on each platform, one taxi, four lamps, one water taxi, two sailboats), and what the kit has no piece for (bus, tour boat, clouds, street signs, district banners, benches, the flag) is gone. The rooms keep the earlier finish (core/materials.js) until their own pass.
 - A shallow depth of field makes the city read as a miniature (run/tiltshift.js): what is as far from the camera as the focus (the camera's target, or the building being pointed at) is sharp, and the rest blurs by how much nearer or further it is, from the depth each pixel was drawn at. As with a real lens, zooming in makes the focus shallower and the blur stronger. While riding, depth would soften the skyscrapers passing by, so the blur is a flat circle around the middle of the screen instead (`TILT.ride`). Rooms are drawn without it. The dev panel can swap it for the flat blur around a circle or band on the screen.
 - Enterable buildings get texture, detail and spotlights. Scenery stays low-detail and slightly cooled so it recedes.
 - Accessibility is architectural: keyboard paths through the rail, focus management on page open and close, aria-live announcements, and prefers-reduced-motion (highlights only, no camera flights). The reduced-motion setting on the Accessibility page adds to the device's own: the city's `reduce` flag (core/motion.js) follows both, and the components' animations check `html.reduce` as well as the media query.
@@ -114,7 +116,7 @@ The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 
-Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, the shared `ui` state, the ride module and the traffic handles the checks use). `?perf&off=shadows,lights,blur` starts with those switched off. One trial loads only with its flag, to compare against the current look: `?troika` shows the places' name plaques as troika text (threlte/Signs.svelte).
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, the shared `ui` state, the ride module and the traffic handles the checks use). `?perf&off=shadows,lights,blur` starts with those switched off.
 
 ### Dev panel (`?dev`)
 
@@ -123,7 +125,7 @@ Open the site with `?dev` on any build (the dev server, a phone, a preview chann
 - **Performance:** live frame rate, time in render, draw calls, triangles and memory counts; switches to turn off shadows, spot and point lights, or backdrop blur; how often the shadow map is drawn (`SHADOWS` in look.js; a flight can look uneven when frames with and without the shadow pass alternate); the pixel-ratio cap (reloads with `?dpr=`).
 - **Drive / L:** start the train or a car from any place, end the ride, leave a station now or skip to the next stop, and show or reset the ride offer.
 - **Camera & places:** the current pose (Copy pose gives `{ p: V(…), t: V(…) }` to paste into the code), the overview, the intro, looking at or going inside any place, leaving a room, and reduced motion (reloads with `?reduce`).
-- **Look:** the lighting, glow, surface (matte or plastic, clear or frosted glass), tilt-shift blur, highlight and filter controls (dev/look.js, dev/surfaces.js, app/tiltshift.js), and presets that set a whole look at once (Evening as built, a Night, and a Toy experiment). Values that differ from the city as built persist in this browser until Reset; Copy values gives them all, to paste into the code. The light and lit-window sliders set the evening the city rests at; the highlight's night is figured from it (app/highlight.js).
+- **Look:** the lighting, glow, post-processing (ambient occlusion and bloom on or off), tilt-shift blur, highlight and filter controls (dev/look.js, run/post.js, run/tiltshift.js). Values that differ from the city as built persist in this browser until Reset; Copy values gives them all, to paste into the code. The light and window sliders set the evening the city rests at; the highlight's night is figured from it (run/highlight.js).
 
 The sections load only after the city is ready (`ready` in threlte/handles.js), since they read its handles.
 
@@ -137,7 +139,7 @@ Overall, the computer now does about a quarter of the drawing work per frame tha
 - **Fewer lights.** Every light costs something for every pixel. All doors share one light, which only turns on while a door opens, and places that aren't open have no lights.
 - **Cheaper shadows.** Shadows are redrawn every other frame instead of every frame (rarely with reduced motion), and pieces too flat or small to cast a visible shadow don't cast one.
 - **No stutter after loading.** Behind the loading cover the whole city is prepared and drawn once, so the first pull-back doesn't hitch as new parts come into view.
-- **Less work when you can't see it.** The city stops moving while you're in a room, nothing is drawn while a full page covers the scene, and the lake's waves update every other frame.
+- **Less work when you can't see it.** The city stops moving while you're in a room, and nothing is drawn while a full page covers the scene.
 - **Rooms clean up after themselves.** Leaving a room frees everything it created, so memory doesn't grow with each visit.
 - **Reduced motion draws only on change.** With reduced motion on, the scene is redrawn only when something changes, about once a second at rest, which saves battery.
 - **A lower sharpness cap.** On high-resolution screens the city draws at most 1.5 pixels per screen point instead of 1.75. That's about a quarter fewer pixels, and the difference is barely visible.
@@ -166,36 +168,26 @@ yarn storybook          # http://localhost:6006
 yarn build-storybook    # static build in storybook-static/
 ```
 
-Stories are in four groups: the buildings that can be entered (outside and in), the decorative buildings, the scenery, and moments of the experience.
+Stories are in four groups: the buildings, the rooms, the scenery, and moments of the experience.
 
-| Storybook group                   | Builders                                                         | What the city does with them                                                         |
-| --------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| Buildings/Exteriors               | build/places.js: `building`, `theatreSign`                       | world/places.js, world/signs.js                                                      |
-| Buildings/Rooms                   | build/rooms/\*.js through build/rooms/index.js                   | run/room.js loads and builds one when a door is entered                              |
-| Decorative buildings/Building kit | build/kit.js: two-flat, office, loft, etc.                       | world/blocks.js fills the districts                                                  |
-| Decorative buildings/Skyscrapers  | build/skyscrapers.js: `sears`, `hancock`                         | world/blocks.js, at the back of downtown                                             |
-| Scenery/Vehicles                  | build/vehicles.js                                                | world/traffic.js, run/rides/drive.js                                                 |
-| Scenery/Street                    | build/street.js: person, tree, lamp, bench, fountain, flag, sign | world/streetlife.js, world/blocks.js, world/districts.js, build/places.js (the flag) |
-| Scenery/The L                     | build/elevated.js: `track`, `station`; build/vehicles.js: `lCar` | world/elevated.js, world/traffic.js                                                  |
-| Scenery/Bridges                   | build/bridge.js: `bascule`                                       | world/bridges.js                                                                     |
-| Moments                           | dev/moments.js (see Moments below)                               | the real page, opened on one scene                                                   |
+| Storybook group | Builders                                                                     | What the city does with them                                                   |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Buildings       | build/buildings.js (the kit): the six places, `ordinary`, `sears`, `hancock` | world/places.js, world/blocks.js                                               |
+| Buildings/Rooms | build/rooms/\*.js through build/rooms/index.js                               | run/room.js loads and builds one when a door is entered                        |
+| Scenery         | build/scenery.js (the kit): the handoff's four sets, then each piece         | world/ground.js, blocks.js, elevated.js, traffic.js, streetlife.js, bridges.js |
+| Moments         | dev/moments.js (see Moments below)                                           | the real page, opened on one scene                                             |
 
-City Hall and the Library are built by `cityHall` and `library` in build/landmarks.js, through `building`; their stories are under Buildings/Exteriors, and so is the theatre's sign on its own.
+A builder is `(ctx, options) => Group`: it builds at the origin, front to the south (+z), from a build context (core/context.js: `ctx.box`, `ctx.mat`, `ctx.rnd` and the rest) and adds nothing to the scene, so Storybook can load it without starting the city. The world/ modules place what builders return with `ctx.place(group, { x, y, z, ry })` and add it to the context's parts. The buildings and the scenery are different: each kit (`createBuildingKit`, `createSceneryKit`, async, since the signs' Poppins has to load first) returns builders that take no context and make a finished group, with their windows, halos and signs inside; the city scales it, places it, and keeps its hooks (the door group, `setGlow`, the flashing parts, a bridge's `setOpen`, a track's `place`). Stories live in stories/, a tree that mirrors src/ and holds only the story files (stories/lib/city/build/buildings.stories.js for src/lib/city/build/buildings.js); they render through src/lib/city/dev/stories.js (`stage` for a builder, `kitStage` for a kit builder, which gets both kits as `{ buildings, scenery }`) on src/lib/city/dev/ModelStage.svelte, which:
 
-A builder is `(ctx, options) => Group`: it builds at the origin, front to the south (+z), from a build context (core/context.js: `ctx.box`, `ctx.mat`, `ctx.rnd`, `ctx.window` and the rest) and adds nothing to the scene, so Storybook can load it without starting the city. The world/ modules place what builders return with `ctx.place(group, { x, y, z, ry })`, which also turns the windows the builder listed into the city-wide list (the two-flats beside Home face north this way, and City Hall east), and add it to the context's parts. Stories live in stories/, a tree that mirrors src/ and holds only the story files (stories/lib/city/build/places.stories.js for src/lib/city/build/places.js); they render through src/lib/city/dev/stories.js on src/lib/city/dev/ModelStage.svelte, which:
-
-- gives the builder a build context of its own and places the model with `ctx.place`;
-- lights the model with the city's sky and lights, or a room's (core/scene.js), and fits the sun's shadow to the model;
-- draws the windows the model listed (windows are listed, not built: core/windows.js);
-- gives background blocks the city's blue tint (`tintScenery`);
+- gives a builder a build context of its own and places the model with `ctx.place`, or hands a kit builder the kits;
+- lights the model with the city's lights, occlusion, bloom and tone mapping (core/lighting.js) under the handoff's night sky (or its sunset sky, the `sky` prop) with the table shadow beneath, or a room's lights (core/scene.js), and fits the key light's shadow to the model, so its colors and light are as in the city (the view is the stage's own);
+- gives background scenery the city's blue tint (`tintScenery`);
 - stands the model on its floor when its group says it was built on the board (`userData.base`, 0.14);
 - draws only when something changes.
 
 Story args are the model's options, so Storybook's controls edit them.
 
-The styling pass runs through Storybook, one building at a time, without touching the city: a place with an entry in dev/variants.js gets two stories under Buildings/Exteriors, named "Entity - Style": "Home - Current", as the city builds it, and one named for the style being tried ("Home - Variant"), with every color of that entry as a control. A place without a variant keeps its plain name. build/places.js takes those colors as an entry's `style` (its `STYLE` lists them with the values the city uses; the door's is `DOORS` in look.js; a two-flat's trim, base and roof are build/kit.js). When a variant is approved, its values move into the place's places.json entry (or into `STYLE` and `DOORS` when every place should change) and the variant goes.
-
-To add a model: write its builder in build/ (or add to a module there), have a world/ module place what it returns, and add a story with the city's values as args. The module's picks come from its own stream, so the rest of the city stays where it was; check the module's own layout visually.
+To add a model: write its builder in build/ (or add to a module there), have a world/ module place what it returns, and add a story with the city's values as args. The module's picks come from its own stream, so the rest of the city stays where it was; check the module's own layout visually. The buildings' shapes and colors are the handoff's: a change to them is a question for Diana, not a story.
 
 ## Moments
 

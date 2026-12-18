@@ -5,15 +5,16 @@ import { Box3, Group, Matrix4, Mesh, Vector3, mergeGeometries } from '../core/th
 // context's parts list before it is mounted, so it runs after every builder and before anything
 // animates the city (see src/lib/city/index.js).
 //
-// roots: whatever moves as one rigid piece (a car, a boat, a cloud, a bridge leaf, a door, a
-// flag) and each building that can be clicked; each merges inside itself, so moving, picking and
-// hiding them still work. skip: left alone (the signs, whose bulbs swap materials; the lake,
-// animated vertex by vertex); instanced meshes and anything hidden are skipped too.
+// roots: whatever moves as one rigid piece (a car, a boat, a cloud, a bridge leaf, a door) and
+// each building that can be clicked; each merges inside itself, so moving, picking and hiding
+// them still work. skip: left alone (the lake, animated vertex by vertex); instanced meshes and
+// anything hidden are skipped too. The window halos (userData.isHalo, build/buildings.js) merge
+// with each other and keep their flag, so the occlusion pass can still hide them.
 const merge = (ctx, { skip: skipList = [], roots: rootList = [] } = {}) => {
 	const parts = ctx.parts,
 		skip = new Set(skipList),
 		roots = new Set(rootList);
-	const own = (o) => Object.keys(o.userData).filter((k) => k !== 'noCast').length;
+	const own = (o) => Object.keys(o.userData).filter((k) => k !== 'noCast' && k !== 'isHalo').length;
 	const plain = (o) =>
 		o.isMesh &&
 		!o.isInstancedMesh &&
@@ -59,6 +60,7 @@ const merge = (ctx, { skip: skipList = [], roots: rootList = [] } = {}) => {
 				o.receiveShadow,
 				o.renderOrder,
 				o.layers.mask,
+				!!o.userData.isHalo,
 				shape(o.geometry)
 			].join('|');
 			if (!groups.has(key)) groups.set(key, { root, meshes: [] });
@@ -100,6 +102,7 @@ const merge = (ctx, { skip: skipList = [], roots: rootList = [] } = {}) => {
 		merged.receiveShadow = first.receiveShadow;
 		merged.renderOrder = first.renderOrder;
 		merged.layers.mask = first.layers.mask;
+		if (first.userData.isHalo) merged.userData.isHalo = true;
 		root.add(merged);
 		meshes.forEach((m) => (m.parent ? m.parent.remove(m) : gone.add(m)));
 		before += meshes.length;

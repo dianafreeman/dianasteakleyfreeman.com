@@ -8,18 +8,17 @@ import {
 	ReinhardToneMapping
 } from '../core/three.js';
 import { C } from '../core/env.js';
-import { renderer, scene, sky, sun, fill } from '../core/renderer.js';
+import { lights, renderer, scene } from '../core/renderer.js';
 import { H } from '../threlte/handles.js';
 import { roomScene } from '../camera/cameras.js';
 import { EVENING, HL, NIGHT, repaint } from '../run/highlight.js';
 import { MODES, TILT, setTilt } from '../run/tiltshift.js';
-import { GLASS, SURFACES, glassNow, setGlass, setSurface, surfaceNow } from './surfaces.js';
+import { fx } from '../run/post.js';
 
-// The dev panel's Look section: the city's lighting, glow, surfaces and filters, and presets that
-// set them all at once. Values persist in this browser until Reset; "Copy values" puts them on the
-// clipboard to paste back into the code.
-// Saved values from before the evening became the default (dsf-tune-2) are dropped.
-const KEY = 'dsf-tune-3';
+// The dev panel's Look section: the city's lighting, glow, post-processing, blur and highlight.
+// Values persist in this browser until Reset; "Copy values" puts them on the clipboard to paste
+// back into the code. Saved values from before the restyle (dsf-tune-3) are dropped.
+const KEY = 'dsf-tune-4';
 const hex = (c) => '#' + c.getHexString();
 const TONES = {
 	None: NoToneMapping,
@@ -47,79 +46,56 @@ const evening = (id) => ({
 		repaint();
 	}
 });
+const lightColor = (id, label, light) => ({
+	id,
+	label,
+	color: true,
+	get: () => hex(light.color),
+	set: (v) => light.color.copy(C(v))
+});
+const onOff = (id, label, get, set) => ({
+	id,
+	label,
+	options: ['On', 'Off'],
+	get: () => (get() ? 'On' : 'Off'),
+	set: (v) => set(v === 'On')
+});
+const hl = (id, label, key, min, max) => ({
+	id,
+	label,
+	min,
+	max,
+	get: () => HL[key],
+	set: (v) => {
+		HL[key] = v;
+		repaint();
+	}
+});
 
 const GROUPS = [
 	[
 		'Lights',
 		[
+			{ id: 'key', label: 'Key light', min: 0, max: 6, ...evening('key') },
+			lightColor('keyColor', 'Key color', lights.key),
+			{ id: 'rim', label: 'Rim light', min: 0, max: 6, ...evening('rim') },
+			lightColor('rimColor', 'Rim color', lights.rim),
+			{ id: 'fill', label: 'Fill (sky)', min: 0, max: 3, ...evening('fill') },
+			lightColor('fillColor', 'Fill color', lights.fill),
 			{
-				id: 'sky',
-				label: 'Sky light',
-				min: 0,
-				max: 6,
-				...evening('sky')
-			},
-			{
-				id: 'skyTop',
-				label: 'Sky color',
-				color: true,
-				get: () => hex(sky.color),
-				set: (v) => sky.color.copy(C(v))
-			},
-			{
-				id: 'skyGround',
+				id: 'fillGround',
 				label: 'Ground bounce',
 				color: true,
-				get: () => hex(sky.groundColor),
-				set: (v) => sky.groundColor.copy(C(v))
+				get: () => hex(lights.fill.groundColor),
+				set: (v) => lights.fill.groundColor.copy(C(v))
 			},
-			{
-				id: 'sun',
-				label: 'Sun',
-				min: 0,
-				max: 10,
-				...evening('sun')
-			},
-			{
-				id: 'sunColor',
-				label: 'Sun color',
-				color: true,
-				get: () => hex(sun.color),
-				set: (v) => sun.color.copy(C(v))
-			},
-			{
-				id: 'fill',
-				label: 'Fill',
-				min: 0,
-				max: 6,
-				...evening('fill')
-			},
-			{
-				id: 'fillColor',
-				label: 'Fill color',
-				color: true,
-				get: () => hex(fill.color),
-				set: (v) => fill.color.copy(C(v))
-			}
+			{ id: 'env', label: 'Reflections', min: 0, max: 1, ...evening('env') }
 		]
 	],
 	[
 		'Glow',
 		[
-			{
-				id: 'windows',
-				label: 'Lit windows',
-				min: 0,
-				max: 2,
-				...evening('windows')
-			},
-			{
-				id: 'darkWin',
-				label: 'Unlit windows',
-				color: true,
-				get: () => hex(H.windows.dark.color),
-				set: (v) => H.windows.dark.color.copy(C(v))
-			},
+			{ id: 'ordinary', label: 'Ordinary windows', min: 0, max: 2, ...evening('ordinary') },
 			{
 				id: 'glow',
 				label: 'Lamps & panes',
@@ -136,28 +112,40 @@ const GROUPS = [
 		]
 	],
 	[
-		'Surfaces',
+		'Post',
 		[
+			onOff(
+				'ao',
+				'Ambient occlusion',
+				() => fx.occlusion.blendIntensity > 0,
+				(on) => {
+					fx.occlusion.blendIntensity = on ? 0.9 : 0;
+				}
+			),
+			onOff(
+				'bloom',
+				'Bloom',
+				() => fx.bloom.enabled,
+				(on) => {
+					fx.bloom.enabled = on;
+				}
+			),
 			{
-				id: 'surface',
-				label: 'Buildings and streets',
-				options: SURFACES,
-				get: surfaceNow,
-				set: setSurface
-			},
-			{ id: 'glass', label: 'Window glass', options: GLASS, get: glassNow, set: setGlass }
+				id: 'bloomStrength',
+				label: 'Bloom strength',
+				min: 0,
+				max: 1,
+				get: () => fx.bloom.strength,
+				set: (v) => {
+					fx.bloom.strength = v;
+				}
+			}
 		]
 	],
 	[
 		'Tilt-shift',
 		[
-			{
-				id: 'tilt',
-				label: 'Blur',
-				options: ['Off', 'On'],
-				get: () => (TILT.on ? 'On' : 'Off'),
-				set: (v) => setTilt(v === 'On')
-			},
+			onOff('tilt', 'Blur', () => TILT.on, setTilt),
 			{
 				id: 'tiltShape',
 				label: 'Blur by',
@@ -167,15 +155,14 @@ const GROUPS = [
 					TILT.shape = v;
 				}
 			},
-			{
-				id: 'tiltFollow',
-				label: 'Follow view (flat)',
-				options: ['On', 'Off'],
-				get: () => (TILT.follow ? 'On' : 'Off'),
-				set: (v) => {
-					TILT.follow = v === 'On';
+			onOff(
+				'tiltFollow',
+				'Follow view (flat)',
+				() => TILT.follow,
+				(on) => {
+					TILT.follow = on;
 				}
-			},
+			),
 			...[
 				['tiltStrength', 'Depth: strength (px)', 'strength', 0, 80],
 				['tiltKeep', 'Depth: kept sharp (units)', 'keep', 0, 6],
@@ -201,50 +188,7 @@ const GROUPS = [
 	[
 		'Highlight',
 		[
-			{
-				id: 'hlSpot',
-				label: 'Spotlight boost',
-				min: 1,
-				max: 5,
-				get: () => HL.spot,
-				set: (v) => {
-					HL.spot = v;
-					repaint();
-				}
-			},
-			{
-				id: 'hlNight',
-				label: 'Night when highlighted',
-				min: 0,
-				max: 1,
-				get: () => HL.night,
-				set: (v) => {
-					HL.night = v;
-					repaint();
-				}
-			},
-			{
-				id: 'hlNightSpot',
-				label: 'Spotlight at night',
-				min: 1,
-				max: 8,
-				get: () => HL.nightSpot,
-				set: (v) => {
-					HL.nightSpot = v;
-					repaint();
-				}
-			},
-			{
-				id: 'hlSkyBehind',
-				label: 'Sky behind, at night',
-				min: 0,
-				max: 1,
-				get: () => NIGHT.background,
-				set: (v) => {
-					NIGHT.background = v;
-					repaint();
-				}
-			},
+			hl('hlSpot', 'Spotlight', 'spot', 0, 8),
 			{
 				id: 'hlSpotColor',
 				label: 'Spotlight color',
@@ -255,14 +199,19 @@ const GROUPS = [
 					repaint();
 				}
 			},
+			hl('hlPool', 'Entrance pool, lit (x)', 'pool', 1, 5),
+			hl('hlPoolReach', 'Entrance pool reach, lit (x)', 'poolReach', 1, 3),
+			hl('hlRaise', 'Rise when pointed at', 'raise', 0, 2),
+			hl('hlNight', 'Night when highlighted', 'night', 0, 1),
+			hl('hlRate', 'Speed', 'rate', 2, 30),
 			{
-				id: 'hlGlow',
-				label: 'Building glow',
+				id: 'hlSkyBehind',
+				label: 'Sky behind, at night',
 				min: 0,
-				max: 0.6,
-				get: () => HL.glow,
+				max: 1,
+				get: () => NIGHT.background,
 				set: (v) => {
-					HL.glow = v;
+					NIGHT.background = v;
 					repaint();
 				}
 			}
@@ -297,33 +246,6 @@ const GROUPS = [
 const CONTROLS = GROUPS.flatMap(([, list]) => list);
 const defaults = Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
 
-// Whole looks to compare. Each starts from the city as built (Evening) and changes what it lists.
-const PRESETS = {
-	Evening: {},
-	// Night, as tried in the panel: the sky light out, a faint sun, brighter lit windows and a
-	// stronger highlight spotlight.
-	Night: { sky: 0, sun: 0.7, fill: 2.82, windows: 1.23, hlSpot: 4.14 },
-	// A toy photographed on a table: bright soft light, moulded plastic, frosted windows.
-	Toy: {
-		sky: 2.2,
-		skyTop: '#dfe6ff',
-		skyGround: '#5a4a44',
-		sun: 4.5,
-		sunColor: '#fff0dc',
-		fill: 1.8,
-		windows: 1.1,
-		darkWin: '#6f7a9c',
-		surface: 'Plastic',
-		glass: 'Frosted',
-		tone: 'AgX',
-		exposure: 1.15
-	}
-};
-const applyPreset = (name) => {
-	const v = { ...defaults, ...PRESETS[name] };
-	CONTROLS.forEach((c) => c.set(v[c.id]));
-	save();
-};
 const values = () => Object.fromEntries(CONTROLS.map((c) => [c.id, c.get()]));
 // Only what differs from the city as built is saved, so later changes to the defaults in the code
 // still come through.
@@ -346,4 +268,4 @@ CONTROLS.forEach((c) => {
 	if (c.id in saved) c.set(saved[c.id]);
 });
 
-export { GROUPS, PRESETS, applyPreset, save, reset, copyText };
+export { GROUPS, save, reset, copyText };

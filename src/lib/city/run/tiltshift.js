@@ -1,15 +1,12 @@
 import {
-	DepthTexture,
 	HalfFloatType,
 	ShaderMaterial,
 	Vector2,
 	Vector3,
 	WebGLRenderTarget
 } from '../core/three.js';
-import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { FullScreenQuad, Pass } from 'three/addons/postprocessing/Pass.js';
 import { reduce } from '../core/env.js';
-import { post, renderer } from '../core/renderer.js';
 import { CONTENT } from '../content/places.js';
 import { OVERVIEW, city } from '../camera/cameras.js';
 import { ui } from './state.svelte.js';
@@ -27,15 +24,14 @@ import { TILT } from '../look.js';
 // tunes them and can turn the blur off, or swap it for the flat blur around a circle or band on the
 // screen.
 //
-// The city (not a room) is drawn into an off-screen picture with 4x anti-aliasing, keeping its
-// depth; blurred across into a second picture and down into a third, both reading that depth
-// (neither has depth of its own, since a picture can't be read while it is drawn into); and shown
-// with the renderer's own tone mapping and color space, so the look otherwise matches. Off,
-// nothing here runs.
+// The blur is a pass in the city's composer (run/post.js), after the occlusion and bloom and
+// before the output: the picture so far is blurred across into a picture of its own and down into
+// the composer's next buffer, both reading the scene's depth, which the occlusion pass drew
+// (pass.depth). Off, the pass is skipped.
 const MODES = { Band: 0, Circle: 1, Depth: 2 };
 
 // One direction of the blur: nine taps along dir, spread by how much this pixel blurs. With depth,
-// that is from its distance (decoded from the logarithmic depth buffer) against the focus's:
+// that is from its distance (decoded from the perspective depth buffer) against the focus's:
 // strength × scale × (|distance − focus| − keep) / distance, times near for what is in front. Flat, it is from how far the
 // pixel is from the sharp part (across the band, or out from the circle's center).
 const blurShader = (dir) => ({
@@ -45,7 +41,8 @@ const blurShader = (dir) => ({
 		dir: { value: new Vector2(...dir) },
 		px: { value: new Vector2(1, 1) },
 		mode: { value: 2 },
-		logFar: { value: 1 },
+		cameraNear: { value: 1 },
+		cameraFar: { value: 400 },
 		focus: { value: 50 },
 		auto: { value: 0 },
 		scale: { value: 1 },
@@ -68,10 +65,11 @@ const blurShader = (dir) => ({
 	fragmentShader: /* glsl */ `
 		uniform sampler2D tDiffuse, tDepth;
 		uniform vec2 dir, px, center;
-		uniform float mode, logFar, focus, auto, scale, strength, keep, near, maxBlur, aspect, size, fade, amount;
+		uniform float mode, cameraNear, cameraFar, focus, auto, scale, strength, keep, near, maxBlur, aspect, size, fade, amount;
 		varying vec2 vUv;
 		float distanceAt(vec2 uv) {
-			return exp2(texture2D(tDepth, uv).x * logFar) - 1.0;
+			float z = texture2D(tDepth, uv).x;
+			return cameraNear * cameraFar / (cameraFar - z * (cameraFar - cameraNear));
 		}
 		float blurOf(float d, float f) {
 			return min(strength * scale * max(abs(d - f) - keep, 0.0) / d * (d < f ? near : 1.0), maxBlur);
@@ -111,30 +109,6 @@ const blurShader = (dir) => ({
 		}`
 });
 
-let pics = null, // the scene's picture (with depth), then the two blurred ones
-	blurs = [],
-	output = null;
-const size = new Vector2(),
-	last = new Vector2(),
-	target = new Vector3(),
-	center = new Vector2();
-const make = () => {
-	const opts = { type: HalfFloatType, depthBuffer: false };
-	pics = [
-		new WebGLRenderTarget(1, 1, {
-			type: HalfFloatType,
-			samples: 4,
-			depthTexture: new DepthTexture(1, 1)
-		}),
-		new WebGLRenderTarget(1, 1, opts),
-		new WebGLRenderTarget(1, 1, opts)
-	];
-	blurs = [blurShader([1, 0]), blurShader([0, 1])].map(
-		(sh) => new FullScreenQuad(new ShaderMaterial(sh))
-	);
-	output = new OutputPass();
-	last.set(0, 0);
-};
 // What is in focus: the place being entered or looked at, from the moment it is chosen (so it is
 // sharp while the camera flies to it, not only once it arrives); else the building being pointed
 // at; else the camera's target.
@@ -181,62 +155,74 @@ const glide = (camera) => {
 		center.set(v.x / 2 + 0.5, v.y / 2 + 0.5);
 	}
 };
-const draw = (scene, camera) => {
-	renderer.getSize(size);
-	if (!size.equals(last)) {
-		last.copy(size);
-		const r = renderer.getPixelRatio();
-		pics.forEach((p) => p.setSize(Math.round(size.x * r), Math.round(size.y * r)));
+// The pass: blurs the composer's picture across into its own, then down into the composer's
+// next buffer. depth is the scene's depth texture (the occlusion pass's, run/post.js).
+class TiltShiftPass extends Pass {
+	constructor(camera) {
+		super();
+		this.camera = camera;
+		this.depth = null;
+		this.enabled = TILT.on;
+		this.across = new WebGLRenderTarget(1, 1, { type: HalfFloatType, depthBuffer: false });
+		this.blurs = [blurShader([1, 0]), blurShader([0, 1])].map(
+			(sh) => new FullScreenQuad(new ShaderMaterial({ ...sh, depthTest: false, depthWrite: false }))
+		);
 	}
-	glide(camera);
-	// The overview's distance on this screen: there, the blur is the same on any screen.
-	const ref = OVERVIEW.p.distanceTo(OVERVIEW.t);
-	// px is one CSS pixel in the picture's coordinates, so the blur looks the same at any pixel ratio.
-	blurs.forEach((b, i) => {
-		const u = b.material.uniforms;
-		u.tDiffuse.value = pics[i].texture;
-		u.tDepth.value = pics[0].depthTexture;
-		u.px.value.set(1 / size.x, 1 / size.y);
-		u.mode.value = MODES[ui.riding ? TILT.ride : TILT.shape] ?? 2;
-		u.logFar.value = Math.log2(camera.far + 1);
-		u.focus.value = focus;
-		u.auto.value = ui.riding ? 1 : 0;
-		u.scale.value = ui.riding ? 1 : ref / focus;
-		u.strength.value = TILT.strength;
-		u.keep.value = TILT.keep;
-		u.near.value = TILT.near;
-		u.maxBlur.value = TILT.max;
-		u.center.value.copy(center);
-		u.aspect.value = size.x / size.y;
-		u.size.value = TILT.size;
-		u.fade.value = TILT.fade;
-		u.amount.value = TILT.amount;
-	});
-	renderer.setRenderTarget(pics[0]);
-	renderer.render(scene, camera);
-	blurs.forEach((b, i) => {
-		renderer.setRenderTarget(pics[i + 1]);
-		b.render(renderer);
-	});
-	output.renderToScreen = true;
-	output.render(renderer, null, pics[2]);
-};
-const setTilt = (on) => {
-	TILT.on = on;
-	if (on && !pics) make();
-	then = 0;
-	if (!on && pics) {
-		pics.forEach((p) => p.dispose());
-		blurs.forEach((b) => {
+	setSize(w, h) {
+		this.across.setSize(w, h);
+	}
+	render(renderer, writeBuffer, readBuffer) {
+		const camera = this.camera;
+		size.set(readBuffer.width, readBuffer.height);
+		const r = renderer.getPixelRatio();
+		glide(camera);
+		// The overview's distance on this screen: there, the blur is the same on any screen.
+		const ref = OVERVIEW.p.distanceTo(OVERVIEW.t);
+		// px is one CSS pixel in the picture's coordinates, so the blur looks the same at any pixel
+		// ratio.
+		this.blurs.forEach((b, i) => {
+			const u = b.material.uniforms;
+			u.tDiffuse.value = i ? this.across.texture : readBuffer.texture;
+			u.tDepth.value = this.depth;
+			u.px.value.set(r / size.x, r / size.y);
+			u.mode.value = MODES[ui.riding ? TILT.ride : TILT.shape] ?? 2;
+			u.cameraNear.value = camera.near;
+			u.cameraFar.value = camera.far;
+			u.focus.value = focus;
+			u.auto.value = ui.riding ? 1 : 0;
+			u.scale.value = ui.riding ? 1 : ref / focus;
+			u.strength.value = TILT.strength;
+			u.keep.value = TILT.keep;
+			u.near.value = TILT.near;
+			u.maxBlur.value = TILT.max;
+			u.center.value.copy(center);
+			u.aspect.value = size.x / size.y;
+			u.size.value = TILT.size;
+			u.fade.value = TILT.fade;
+			u.amount.value = TILT.amount;
+		});
+		renderer.setRenderTarget(this.across);
+		this.blurs[0].render(renderer);
+		renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+		this.blurs[1].render(renderer);
+	}
+	dispose() {
+		this.across.dispose();
+		this.blurs.forEach((b) => {
 			b.material.dispose();
 			b.dispose();
 		});
-		output.dispose();
-		pics = null;
 	}
-	post.city = on ? draw : null;
+}
+const size = new Vector2(),
+	target = new Vector3(),
+	center = new Vector2();
+// Where the pass is kept once run/post.js has made it, so the dev panel can switch it.
+const tilt = { pass: null };
+const setTilt = (on) => {
+	TILT.on = on;
+	then = 0;
+	if (tilt.pass) tilt.pass.enabled = on;
 };
 
-setTilt(TILT.on);
-
-export { TILT, MODES, setTilt };
+export { TILT, MODES, TiltShiftPass, tilt, setTilt };

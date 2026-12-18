@@ -1,7 +1,6 @@
 import { Timer } from '../core/three.js';
 import { reduce } from '../core/env.js';
 import { camera, renderer, scene } from '../core/renderer.js';
-import { active } from '../content/places.js';
 import { H } from '../threlte/handles.js';
 import { city, ride, roomCam, roomScene, viewOffset } from '../camera/cameras.js';
 import { moment, ui } from './state.svelte.js';
@@ -46,32 +45,26 @@ const unchanged = (cam, now) => {
 	lastDraw = now;
 	return false;
 };
-// Each open place's sign: the theatre's neon flickers and its bulbs chase while it is
-// highlighted, the plaques brighten, City Hall's flag waves.
+// The theatre's sign: while the theatre is highlighted its blade flickers and its bulbs chase
+// (the kit's three bulb materials, userData.flash in build/buildings.js); otherwise it stays
+// steady, so it doesn't read as the centerpiece. Each place's glow level (run/highlight.js)
+// scales what the sign shows.
 const signsStep = (wnow) => {
-	const hoverPin = ui.hoverPin,
-		focus = ui.focus;
-	H.pins.forEach(({ c, pin, neon, bulbs, glowL, base, isNeon }) => {
-		pin.visible = active(c);
-		const hov = hoverPin === c.id && !focus,
-			live = (hov || focus === c.id) && !reduce;
-		let f = 1;
-		// The theatre's sign stays steady until it's highlighted, so it doesn't read as the
-		// centerpiece.
-		if (isNeon && live) {
-			const r =
-				Math.sin(wnow * 0.013 + pin.userData.phase * 7) +
-				Math.sin(wnow * 0.0047 + pin.userData.phase * 3);
-			if (r > 1.93) f = 0.3;
+	H.places.forEach((k, id) => {
+		const f = k.flash;
+		if (!f) return;
+		const hov = ui.hoverPin === id && !ui.focus,
+			live = (hov || ui.focus === id) && !reduce,
+			glow = k.glow ?? 1;
+		let dip = 1;
+		if (live) {
+			const r = Math.sin(wnow * 0.013 + k.phase * 7) + Math.sin(wnow * 0.0047 + k.phase * 3);
+			if (r > 1.93) dip = 0.3;
 		}
-		const v = (isNeon ? (hov ? 3.2 : 2.0) : hov ? base * 1.45 : base) * f;
-		neon.color.setRGB(v, v, v);
-		if (glowL) glowL.intensity = (hov ? 1.0 : 0.55) * f;
-		const fl = H.places.get(c.id).g.userData.flag;
-		if (fl && !reduce) fl.rotation.y = Math.sin(wnow * 0.002) * 0.25;
+		f.blade.emissiveIntensity = f.bladeBase * glow * dip;
 		const step = Math.floor(wnow / (hov ? 90 : 160));
-		bulbs.forEach((bl, i) => {
-			bl.material = !live || (step + Math.floor(i / 2)) % 3 !== 0 ? H.bulbs.on : H.bulbs.off;
+		f.bulbs.forEach((m, i) => {
+			m.emissiveIntensity = f.bulbBase * glow * (!live || (step + i) % 3 !== 0 ? 1 : 0.15);
 		});
 	});
 };

@@ -1,38 +1,26 @@
 import {
 	BackSide,
-	CanvasTexture,
 	DirectionalLight,
 	HemisphereLight,
 	Mesh,
 	MeshBasicMaterial,
 	PMREMGenerator,
-	SRGBColorSpace,
 	Scene,
 	SphereGeometry
 } from '../core/three.js';
 import { C } from '../core/env.js';
-import { LIGHTS, SKY } from '../look.js';
+import { LIGHTS } from '../look.js';
+import { createNightSky } from '../build/scenery.js';
 
-// The city's scene, and the sky and lights it is seen under. Nothing here touches the page, so
-// model builders and their stories can import it without starting the city.
+// The city's scene, its sky (the kit's night sky, build/scenery.js), and the rooms' lights. The
+// city's own lights are core/lighting.js (core/renderer.js adds them once the renderer exists).
+// Nothing here touches the page, so model builders and their stories can import it without
+// starting the city.
 const scene = new Scene();
+const skyTexture = createNightSky;
 
-const skyTexture = () => {
-	const c = document.createElement('canvas');
-	c.width = 4;
-	c.height = 256;
-	const g = c.getContext('2d'),
-		gr = g.createLinearGradient(0, 0, 0, 256);
-	SKY.gradient.forEach(([at, color]) => gr.addColorStop(at, color));
-	g.fillStyle = gr;
-	g.fillRect(0, 0, 4, 256);
-	const t = new CanvasTexture(c);
-	t.colorSpace = SRGBColorSpace;
-	return t;
-};
-
-// The lights are described in look.js. A directional light casts shadows from an orthographic
-// box around the board; a hemisphere light is the sky's color above and the ground's below.
+// The rooms' lights are LIGHTS.room in look.js. A directional light casts shadows from an
+// orthographic box; a hemisphere light is the sky's color above and the ground's below.
 const hemi = ({ color, ground, intensity }) => new HemisphereLight(C(color), C(ground), intensity);
 const directional = ({ color, intensity, position, target, shadow }) => {
 	const l = new DirectionalLight(C(color), intensity);
@@ -54,15 +42,6 @@ const directional = ({ color, intensity, position, target, shadow }) => {
 		l.shadow.normalBias = shadow.normalBias;
 	}
 	return l;
-};
-
-// Evening light: a cool sky, a low warm sun that casts the shadows, and a blue fill from behind.
-const cityLights = (target) => {
-	const sky = hemi(LIGHTS.city.sky),
-		sun = directional(LIGHTS.city.sun),
-		fill = directional(LIGHTS.city.fill);
-	target.add(sky, sun, sun.target, fill);
-	return { sky, sun, fill };
 };
 
 // Indoors: a warm room light and one key light through the open front, fitted to the rooms'
@@ -93,4 +72,4 @@ const cityEnv = (renderer, background) => {
 	return pm.fromScene(es, 0.02).texture;
 };
 
-export { scene, skyTexture, cityLights, roomLights, cityEnv };
+export { scene, skyTexture, roomLights, cityEnv };

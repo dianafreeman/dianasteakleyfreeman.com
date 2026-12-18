@@ -8,7 +8,17 @@ import { OV_DIR } from '../../camera/cameras.js';
 import { begin, clamp, finish, hideStop, live, setSub, showHud, showStop } from './ride.js';
 
 // Riding the L: the train runs from the station nearest the place to the next, stops, and offers
-// to ride on or get off. Seen from its front window, or from above and behind.
+// to ride on or get off. Seen from its front window (the kit's cab, world/elevated.js, on a rig
+// that follows the camera), or from above and behind.
+
+// The eye at the lead car's front window, and the gaze ahead, above the deck; and the view from
+// behind the train.
+const CAB = { ahead: 0.95, eye: L.trainY + 0.56, look: L.trainY + 0.5, far: 3.2 },
+	BEHIND = { back: 3.0, eye: L.deckY + 1.8, look: L.deckY + 0.6 };
+const showCab = (on) =>
+	H.cab.traverse((o) => {
+		if (o.isMesh) o.visible = on;
+	});
 
 // Where along the loop each station is. The train stops with its front window partway along the
 // platform, so the station is in view.
@@ -86,19 +96,24 @@ const startTrain = (id) =>
 					kl = this.snap ? 1 : 1 - Math.exp(-dt * 4);
 				let want;
 				if (this.view === 'cab') {
-					const e = H.poseAt(lead, lead.t + 0.95),
-						a = H.poseAt(lead, lead.t + 3.2);
-					this.eye.set(e.x, L.deckY + 0.45, e.z);
-					want = V(a.x, L.deckY + 0.28, a.z);
+					const e = H.poseAt(lead, lead.t + CAB.ahead),
+						a = H.poseAt(lead, lead.t + CAB.far);
+					this.eye.set(e.x, CAB.eye, e.z);
+					want = V(a.x, CAB.look, a.z);
 				} else {
-					const b = H.poseAt(tail, tail.t - 2.4);
-					this.eye.set(b.x, L.deckY + 1.45, b.z);
-					want = V(p.x, L.deckY + 0.35, p.z);
+					const b = H.poseAt(tail, tail.t - BEHIND.back);
+					this.eye.set(b.x, BEHIND.eye, b.z);
+					want = V(p.x, BEHIND.look, p.z);
 				}
 				this.look.lerp(want, kl);
 				this.snap = false;
 				camera.position.copy(this.eye);
 				camera.lookAt(this.look);
+				// The front window hangs on the camera.
+				const cab = this.view === 'cab';
+				if (cab !== this.cabShown) showCab((this.cabShown = cab));
+				H.cab.position.copy(camera.position);
+				H.cab.quaternion.copy(camera.quaternion);
 			},
 			arrive() {
 				at = nextOf(at);
@@ -125,6 +140,7 @@ const startTrain = (id) =>
 			},
 			teardown() {
 				lead.held = tail.held = false;
+				showCab((this.cabShown = false));
 			}
 		};
 		showHud(S.ride.l.title, H.STATIONS[at].name, S.ride.l.exit, true);

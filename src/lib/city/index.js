@@ -1,49 +1,49 @@
 import { createContext } from './core/context.js';
-import { drawWindows } from './core/windows.js';
 import { merge } from './core/merge.js';
-import { terrain } from './world/terrain.js';
+import { ground } from './world/ground.js';
 import { blocks } from './world/blocks.js';
 import { elevated } from './world/elevated.js';
 import { traffic } from './world/traffic.js';
 import { streetlife } from './world/streetlife.js';
-import { districts } from './world/districts.js';
 import { bridges } from './world/bridges.js';
 import { places } from './world/places.js';
-import { signs } from './world/signs.js';
+import { spotlights } from './world/spotlights.js';
 
 // Builds the whole city, in this order, from one context (core/context.js). Each world/ module
 // adds what it makes to the context's parts and returns handles; whatever moves registers an
 // animator, run by tick. The order is the layout: each module draws from its own random stream
 // (ctx.rng), so moving one line here changes only what that module places.
 //
-// content is { places, districts } (content/places.js). renderer and background bake the
-// environment map (core/scene.js).
-const createCity = ({ renderer, background, content }) => {
+// content is { places } (content/places.js). kit is the building kit (build/buildings.js) and
+// scenery the scenery kit (build/scenery.js), made first since their sign font has to load.
+// renderer and background bake the environment map the shiny surfaces reflect (core/scene.js).
+const createCity = ({ renderer, background, content, kit, scenery }) => {
 	const ctx = createContext({ renderer, background });
-	const land = terrain(ctx.rng('terrain'));
-	const town = blocks(ctx.rng('blocks'), { pads: land.pads, places: content.places });
-	const rail = elevated(ctx.rng('elevated'));
-	const moving = traffic(ctx.rng('traffic'), { lpath: rail.lpath, deckY: rail.DECK_Y });
-	const life = streetlife(ctx.rng('streetlife'), { addMover: moving.addMover });
-	districts(ctx.rng('districts'), { districts: content.districts });
-	const spans = bridges(ctx.rng('bridges'), { movers: moving.movers });
-	// The background blocks recede toward the evening blue; the places keep their own colors.
-	ctx.tintScenery();
-	const open = places(ctx.rng('places'), content.places);
-	const lit = signs(ctx.rng('signs'), { places: open.places, content: content.places });
-	const windows = drawWindows(ctx);
+	const land = ground(ctx.rng('ground'), scenery);
+	const town = blocks(ctx.rng('blocks'), { pads: land.pads, places: content.places, kit, scenery });
+	const rail = elevated(ctx.rng('elevated'), scenery);
+	const moving = traffic(ctx.rng('traffic'), scenery, { lpath: rail.lpath });
+	const life = streetlife(ctx.rng('streetlife'), scenery, {
+		addMover: moving.addMover,
+		STATIONS: rail.STATIONS
+	});
+	const spans = bridges(ctx.rng('bridges'), scenery, { movers: moving.movers });
+	const open = places(ctx.rng('places'), content.places, kit);
+	spotlights(ctx.rng('spotlights'), { places: open.places });
 	// Movers wait at a lifting bridge; the bridges lift for the boats among them.
 	ctx.animate((dt) => moving.stepMovers(dt, spans.canMove));
 	const merged = merge(ctx, {
-		skip: [land.lake, ...lit.pins.map((p) => p.pin)],
 		roots: [
 			...moving.movers.map((m) => m.obj),
 			...moving.boats,
-			...moving.clouds,
-			...spans.bridges.flatMap((b) => b.pivots.map((p) => p.pv)),
-			...[...open.places.values()].flatMap((k) => [k.g, k.hinge, k.g.userData.flag]).filter(Boolean)
+			...spans.bridges.flatMap((b) => b.leaves),
+			land.markings,
+			rail.cab,
+			...[...open.places.values()].flatMap((k) => [k.g, k.hinge]).filter(Boolean)
 		]
 	});
+	// The lane markings are for the driving view (run/rides/drive.js shows them).
+	land.markings.visible = false;
 	return {
 		ctx,
 		parts: ctx.parts,
@@ -51,24 +51,23 @@ const createCity = ({ renderer, background, content }) => {
 		tick: (dt, now) => ctx.tick(dt, now),
 		dispose: () => ctx.dispose(),
 		handles: {
+			kit,
+			scenery,
 			places: open.places,
 			doorLight: open.doorLight,
-			pins: lit.pins,
-			bulbs: lit.bulbs,
 			movers: moving.movers,
 			train: moving.train,
 			CAR_GAP: moving.CAR_GAP,
 			place: moving.place,
 			poseAt: moving.poseAt,
 			boats: moving.boats,
-			clouds: moving.clouds,
 			bridges: spans.bridges,
 			pads: land.pads,
-			lake: land.lake,
+			markings: land.markings,
 			pillars: rail.pillars,
 			STATIONS: rail.STATIONS,
 			lpath: rail.lpath,
-			windows,
+			cab: rail.cab,
 			env: ctx.env,
 			glowMats: ctx.glowMats,
 			trees: town.trees,

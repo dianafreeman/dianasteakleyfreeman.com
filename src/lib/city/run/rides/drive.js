@@ -2,9 +2,8 @@ import { V, reduce, say } from '../../core/env.js';
 import { S } from '../../core/copy.js';
 import { camera, scene } from '../../core/renderer.js';
 import { CONTENT, active } from '../../content/places.js';
-import { car } from '../../build/vehicles.js';
 import { H } from '../../threlte/handles.js';
-import { BRANCH, DRIVABLE, LANE, STREETS } from '../../plan.js';
+import { BRANCH, BUILDING_SCALE, DRIVABLE, LANE, STREETS } from '../../plan.js';
 import { ui } from '../state.svelte.js';
 import { unlock } from './offer.js';
 import {
@@ -21,9 +20,10 @@ import {
 	towards
 } from './ride.js';
 
-// Driving: a car through the streets, from the curb outside a place, with the camera following
-// behind. Roads are whatever isn't a block, the river or the lake; bridges count as road only
-// while they're down. Stopping in front of a door offers the way in.
+// Driving: the kit's car (build/scenery.js) through the streets, from the curb outside a place,
+// with the camera following behind and the lane markings showing. Roads are whatever isn't a
+// block, the river or the lake; bridges count as road only while they're down. Stopping in front
+// of a door offers the way in.
 
 const MAIN = () => H.bridges.filter((b) => b.sp.axis === 'z'),
 	SIDE = () => H.bridges.filter((b) => b.sp.axis === 'x'),
@@ -37,8 +37,9 @@ const onRoad = (x, z) => {
 		return SIDE().some((b) => Math.abs(z - b.sp.z) < b.sp.width / 2 - 0.04 && down(b));
 	return true;
 };
-const HL = 0.3,
-	HW = 0.15;
+// Half the car's length and width on the board (the kit's car at the buildings' scale).
+const HL = 1.25 * BUILDING_SCALE,
+	HW = 0.625 * BUILDING_SCALE;
 const fits = (x, z, h) => {
 	const c = Math.cos(h),
 		s = Math.sin(h);
@@ -67,15 +68,17 @@ const startDrive = (id) =>
 		const curb = curbOf(H.places.has(id) ? id : 'home'),
 			east = curb.x < -6;
 		unlock();
-		const obj = car(H.ctx, { color: '#3f7d5c' });
+		const obj = H.scenery.car();
+		obj.scale.setScalar(BUILDING_SCALE);
 		scene.add(obj);
+		H.markings.visible = true;
 		const me = {
 			obj,
 			segs: [],
 			L: 1,
 			speed: 0,
 			closed: true,
-			yOff: 0.04,
+			yOff: 0,
 			t: 0,
 			kind: 'car',
 			held: true
@@ -125,15 +128,15 @@ const startDrive = (id) =>
 					v *= 0.6;
 				} else v = 0;
 				P.v = v;
-				obj.position.set(P.x, 0.04, P.z);
+				obj.position.set(P.x, 0, P.z);
 				obj.rotation.y = P.h;
 				// Camera: following behind.
 				const k = this.snap ? 1 : 1 - Math.exp(-dt * 9);
 				this.camH += towards(this.camH, P.h) * k;
 				const fx = Math.cos(this.camH),
 					fz = -Math.sin(this.camH);
-				this.eye.set(P.x - fx * 1.3, 0.66, P.z - fz * 1.3);
-				this.look.set(P.x + fx * 0.9, 0.16, P.z + fz * 0.9);
+				this.eye.set(P.x - fx * 1.7, 0.8, P.z - fz * 1.7);
+				this.look.set(P.x + fx * 0.9, 0.2, P.z + fz * 0.9);
 				this.snap = false;
 				camera.position.copy(this.eye);
 				camera.lookAt(this.look);
@@ -165,6 +168,7 @@ const startDrive = (id) =>
 			teardown() {
 				const i = H.movers.indexOf(me);
 				if (i >= 0) H.movers.splice(i, 1);
+				H.markings.visible = false;
 				setTimeout(() => obj.parent && obj.parent.remove(obj), reduce ? 0 : 2300);
 			}
 		};

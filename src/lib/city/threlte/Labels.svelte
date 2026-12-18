@@ -2,16 +2,17 @@
 	import { HTML } from '@threlte/extras';
 	import { CONTENT, active } from '../content/places.js';
 	import { H } from './handles.js';
+	import { HIGHLIGHT } from '../look.js';
 	import { act, ui, world } from '../run/state.svelte.js';
 
-	// Each open place's name sign, anchored just above its building (or its rooftop sign) and kept
-	// in the labels layer (ui/CityUI.svelte, world.labels), which steps aside behind the welcome
-	// and while riding. A sign shows while its place is pointed at in the scene, and clicking it
-	// goes in. Only that sign follows the camera each frame (autoRender); the others are placed
-	// once, out of sight.
+	// Each open place's name sign, anchored just above its building, as high as it rises while
+	// pointed at (run/highlight.js), and kept in the labels layer (ui/CityUI.svelte, world.labels),
+	// which steps aside behind the welcome and while riding. A sign shows while its place is
+	// pointed at in the scene, and clicking it goes in. Only that sign follows the camera each
+	// frame (autoRender); the others are placed once, out of sight.
 	const places = CONTENT.filter(active).map((c) => {
 		const k = H.places.get(c.id);
-		return { c, at: (k.signTop || k.top).toArray() };
+		return { c, at: [k.top.x, k.top.y + HIGHLIGHT.raise, k.top.z] };
 	});
 </script>
 

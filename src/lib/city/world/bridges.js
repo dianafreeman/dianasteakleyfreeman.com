@@ -1,26 +1,28 @@
-import { Group } from '../core/three.js';
-import { BRIDGES } from '../plan.js';
-import { HALF, MAX_ANGLE, bascule } from '../build/bridge.js';
+import { BRANCH, BRIDGES, RIVER } from '../plan.js';
+import { K, S, put } from './kit.js';
 
-// The bascule bridges (build/bridge.js) at their crossings (plan.js). A bridge lifts when a boat
-// comes near, waits for cars to clear first, and lowers once the boat has passed (an animator).
-// Returns the bridges (their leaves are rigid pieces for the merge pass, and the ride reads which
-// are down) and canMove, which the movers ask before each step.
+// The bascule bridges, from the scenery kit (build/scenery.js), at their crossings (plan.js). The
+// kit's bridge runs along x, level with the street, and lifts its two leaves with setOpen; a
+// bridge lifts when a boat comes near, waits for cars to clear first, and lowers once the boat
+// has passed (an animator). Returns the bridges (their leaves are rigid pieces for the merge
+// pass, and the ride reads which are down) and canMove, which the movers ask before each step.
 const RATE = 1 / 2.6,
-	REACH = 2.6;
-const bridges = (ctx, { movers }) => {
+	REACH = 2.6,
+	END = 0.6; // the kit's bridge reaches this much past each bank, in its units
+const bridges = (ctx, scenery, { movers }) => {
 	// One bridge from its spec: axis is the direction the road runs across the water.
 	const build = (sp) => {
-		const root = new Group();
-		root.position.set(sp.x, 0, sp.z);
-		if (sp.axis === 'z') root.rotation.y = -Math.PI / 2; // local +x runs along the road
-		ctx.add(root);
-		const { g, pivots } = bascule(ctx, sp);
-		root.add(g);
-		const [hx, hz] = sp.axis === 'z' ? [sp.width / 2, HALF] : [HALF, sp.width / 2];
+		const gap = sp.axis === 'x' ? 2 * BRANCH.half : RIVER.z1 - RIVER.z0,
+			length = gap * K + 2 * END,
+			half = (length * S) / 2;
+		const g = put(ctx, scenery.bridge({ length, d: sp.width * K }), sp.x, sp.z, {
+			ry: sp.axis === 'z' ? -Math.PI / 2 : 0 // local +x runs along the road
+		});
+		const [hx, hz] = sp.axis === 'z' ? [sp.width / 2, half] : [half, sp.width / 2];
 		return {
 			sp,
-			pivots,
+			g,
+			leaves: [...g.children],
 			a: 0,
 			want: false,
 			rect: { x0: sp.x - hx, x1: sp.x + hx, z0: sp.z - hz, z1: sp.z + hz }
@@ -47,12 +49,10 @@ const bridges = (ctx, { movers }) => {
 			b.want = boats.some((p) => inRect(b.rect, p, ...reach(b)));
 			const carOn = cars.some((p) => inRect(b.rect, p, ...roadMargin(b))),
 				boatUnder = boats.some((p) => inRect(b.rect, p, ...channelMargin(b)));
+			const was = b.a;
 			if (b.want && !carOn) b.a = Math.min(1, b.a + dt * RATE);
 			else if (!b.want && !boatUnder) b.a = Math.max(0, b.a - dt * RATE);
-			const angle = MAX_ANGLE * ease(b.a);
-			b.pivots.forEach(({ pv, side }) => {
-				pv.rotation.z = -side * angle;
-			});
+			if (b.a !== was) b.g.userData.setOpen(ease(b.a));
 		});
 	});
 	// Movers ask before each step: cars hold short of a bridge that is lifting, boats hold until

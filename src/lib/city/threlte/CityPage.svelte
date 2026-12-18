@@ -9,6 +9,7 @@
 	import '@fontsource/poppins/500.css';
 	import '@fontsource/poppins/600.css';
 	import '@fontsource/poppins/700.css';
+	import '@fontsource/poppins/800.css';
 	import sans600 from '@fontsource/instrument-sans/files/instrument-sans-latin-600-normal.woff2?url';
 	import sans700 from '@fontsource/instrument-sans/files/instrument-sans-latin-700-normal.woff2?url';
 	import serif from '@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2?url';

@@ -8,12 +8,6 @@
 	import Labels from './Labels.svelte';
 	import Picking from './Picking.svelte';
 
-	// ?troika tries the places' name plaques as troika text (threlte/Signs.svelte), a trial that
-	// loads only with the flag.
-	let Signs = $state(null);
-	if (new URLSearchParams(location.search).has('troika'))
-		import('./Signs.svelte').then((m) => (Signs = m.default));
-
 	// What lives in Threlte's tree once the city has loaded (threlte/CityFrames.svelte mounts it).
 	// The camera being drawn (the city's, or the room's) is Threlte's default camera, so the
 	// labels (<HTML>) project with it. `manual` keeps Threlte from resizing it: camera/cameras.js
@@ -47,4 +41,3 @@
 <World />
 <Labels />
 <Picking />
-{#if Signs}<Signs />{/if}

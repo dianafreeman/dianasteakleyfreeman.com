@@ -1,4 +1,4 @@
-import { renderer, scene, sun } from '../core/renderer.js';
+import { lights, renderer, scene } from '../core/renderer.js';
 import { H } from '../threlte/handles.js';
 import { ui } from '../run/state.svelte.js';
 import { finish, keys, rideState } from '../run/rides/ride.js';
@@ -50,7 +50,7 @@ const offNow = { shadows: false, lights: false, blur: false };
 const setOff = (what, on) => {
 	offNow[what] = on;
 	if (what === 'shadows') {
-		sun.castShadow = !on;
+		lights.key.castShadow = !on;
 		renderer.shadowMap.needsUpdate = true;
 	}
 	if (what === 'lights') {
