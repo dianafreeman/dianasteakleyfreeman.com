@@ -27,7 +27,7 @@ export const ui = $state({
 	room: null, // { id, where, desc, items: [{ title, kind, cta, href }] } while inside
 	roomPreview: -1, // index of the room item being framed
 	hoverItem: -1, // index of the room item pointed at
-	page: null, // { name, color, close, rect, full, closing }: the page growing out of an item, see ui/Page.svelte
+	page: null, // { rect, full, closing }: the page growing out of an item, see ui/Page.svelte
 	ride: {
 		ask: null, // the ride offer: null, 'play' or 'out'
 		askRun: 0,

@@ -199,15 +199,7 @@ const focusItem = (it, instant = false) => {
 		tgt = pz.t;
 	}
 	const show = () => {
-		const w = (CONTENT.find((q) => q.id === ui.room?.id) || {}).where || S.room.fallback;
-		ui.page = {
-			name: it.data.title,
-			color: it.g.userData.color || '#ffcf87',
-			close: w === 'Home' ? S.room.backHome : say(S.room.backTo, { place: w.toLowerCase() }),
-			rect: itemRect(it),
-			full: instant,
-			closing: false
-		};
+		ui.page = { rect: itemRect(it), full: instant, closing: false };
 		if (instant) ui.covered = true;
 		else
 			requestAnimationFrame(() =>

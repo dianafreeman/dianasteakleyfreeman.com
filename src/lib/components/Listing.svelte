@@ -1,6 +1,9 @@
 <script>
-	// A list of entries with a description: a kind's index page (/essays) or a place's page
-	// (/library), where the list is grouped by kind.
+	import EntryList from './reading/EntryList.svelte';
+	import Head from './reading/Head.svelte';
+
+	// A list of entries with a description, on the reading surface: a kind's index page
+	// (/essays) or a place's page (/library), where the list is grouped by kind.
 	let { title, intro, entries, kicker = null, byKind = false } = $props();
 	const groups = $derived(
 		byKind
@@ -13,21 +16,19 @@
 </script>
 
 <article class="listing">
-	{#if kicker}<p class="pg-kind">{kicker}</p>{/if}
-	<h1 id="pg-title" tabindex="-1">{title}</h1>
-	{#if intro}<p class="pg-sum">{intro}</p>{/if}
+	<Head {kicker} {title} dek={intro} />
 	{#each groups as g (g.label)}
 		{#if g.label}<h2>{g.label}</h2>{/if}
-		<ul>
-			{#each g.entries as e (e.url)}
-				<li>
-					<a href={e.url}
-						><b>{e.title}</b>{#if !g.label}
-							<span class="k">{e.label}</span>{/if}</a
-					>
-					<p>{e.summary}</p>
-				</li>
-			{/each}
-		</ul>
+		<EntryList entries={g.entries} kinds={!g.label} />
 	{/each}
 </article>
+
+<style>
+	h2 {
+		margin: 2em 0 0.4em;
+		font: 600 12px/1 var(--font);
+		letter-spacing: 0.16em;
+		text-transform: uppercase;
+		color: var(--paper-accent);
+	}
+</style>
