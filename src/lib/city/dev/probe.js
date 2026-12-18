@@ -5,6 +5,9 @@ import { finish, keys, rideState } from '../run/rides/ride.js';
 import { openAsk } from '../run/rides/offer.js';
 import { startDrive } from '../run/rides/drive.js';
 import { startTrain } from '../run/rides/train.js';
+import { fx } from '../run/post.js';
+import { tilt } from '../run/tiltshift.js';
+import { TILT } from '../look.js';
 
 // Development probe: loaded with ?perf, and by the dev panel (?dev). It exposes window.__city for
 // tests/city and the console: the renderer's per-frame counts, a rolling frame time, the shared
@@ -17,6 +20,11 @@ let prev = performance.now(),
 	ms = 0,
 	frames = 0,
 	draws = 0;
+// The longest frame in the last few seconds, for catching skips (a flight that hitches) that a
+// rolling average hides.
+const LONG_WINDOW = 5000;
+let longMs = 0,
+	longAt = 0;
 const tick = (now) => {
 	frames++;
 	last.calls = renderer.info.render.calls;
@@ -27,6 +35,10 @@ const tick = (now) => {
 	const d = now - prev;
 	prev = now;
 	ms = ms ? ms * 0.9 + d * 0.1 : d;
+	if (d >= longMs || now - longAt > LONG_WINDOW) {
+		longMs = d;
+		longAt = now;
+	}
 	requestAnimationFrame(tick);
 };
 requestAnimationFrame(tick);
@@ -43,10 +55,11 @@ renderer.render = (...args) => {
 };
 
 // Switches for finding what costs the most on a device, from the dev panel or the URL:
-// ?perf&off=shadows,lights,blur
+// ?perf&off=shadows,lights,blur,occlusion,tilt. occlusion skips the occlusion pass (the Look
+// section's switch only stops its blend; the pass still runs) and tilt the tilt-shift.
 const hidden = new Set();
 let blurStyle = null;
-const offNow = { shadows: false, lights: false, blur: false };
+const offNow = { shadows: false, lights: false, blur: false, occlusion: false, tilt: false };
 const setOff = (what, on) => {
 	offNow[what] = on;
 	if (what === 'shadows') {
@@ -69,6 +82,8 @@ const setOff = (what, on) => {
 			hidden.clear();
 		}
 	}
+	if (what === 'occlusion') fx.occlusion.skip = on;
+	if (what === 'tilt') tilt.pass.enabled = !on && TILT.on;
 	if (what === 'blur') {
 		if (on && !blurStyle) {
 			blurStyle = document.createElement('style');
@@ -92,16 +107,35 @@ const perf = () => ({
 	geometries: renderer.info.memory.geometries,
 	textures: renderer.info.memory.textures,
 	programs: renderer.info.programs?.length ?? 0,
-	frameMs: Math.round(ms * 10) / 10
+	frameMs: Math.round(ms * 10) / 10,
+	longMs: Math.round(longMs)
 });
 // Frames the page has run and scenes it has drawn, since it opened.
 const counts = () => ({ frames, draws });
+// Triangles in the city, whether on screen or not, by what they belong to (the group each mesh
+// is under, by name): where the geometry is, for cutting it down.
+const triangles = () => {
+	const by = new Map();
+	let total = 0;
+	scene.traverse((o) => {
+		if (!o.isMesh || !o.visible) return;
+		const g = o.geometry,
+			n = (g.index ? g.index.count : (g.attributes.position?.count ?? 0)) / 3;
+		let p = o;
+		while (p.parent && p.parent !== scene && !p.name) p = p.parent;
+		const name = p.name || o.name || o.type;
+		by.set(name, (by.get(name) ?? 0) + n);
+		total += n;
+	});
+	return { total, by: Object.fromEntries([...by].sort((a, b) => b[1] - a[1])) };
+};
 // Everything the dev panel's performance section shows.
 const stats = () => ({
 	...perf(),
 	fps: ms ? Math.round(1000 / ms) : 0,
 	renderMs: Math.round(renderMs * 10) / 10,
 	dpr: renderer.getPixelRatio(),
+	cityTriangles: Math.round(triangles().total),
 	...counts()
 });
 
@@ -112,7 +146,9 @@ window.__city = {
 	traffic: { train: H.train, movers: H.movers },
 	ui,
 	perf,
-	counts
+	counts,
+	triangles,
+	kits: { buildings: H.kit, scenery: H.scenery }
 };
 
 export { stats, setOff, offNow };

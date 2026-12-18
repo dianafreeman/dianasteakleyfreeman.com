@@ -33,7 +33,7 @@ for (const view of VIEWS) {
 		await shot('door', 2900);
 		await shot('room', 6000);
 		check(
-			(await page.evaluate(() => document.body.dataset.mode)) === 'room',
+			(await page.evaluate(() => !document.getElementById('r-room').hidden)) === true,
 			`${view.name}: entered the Library`
 		);
 		check(!errors.length, `${view.name}: shots without page errors ${errors.join(' | ')}`);
@@ -178,7 +178,7 @@ for (const view of VIEWS) {
 			await page.waitForTimeout(2500);
 			await item.tap();
 		} else await item.click();
-		await page.waitForFunction(() => document.body.dataset.mode === 'room', null, {
+		await page.waitForFunction(() => !document.getElementById('r-room').hidden, null, {
 			timeout: 90000
 		});
 		console.log(`perf ${view.name} room ${await perf()}`);

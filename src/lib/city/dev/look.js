@@ -116,7 +116,7 @@ const GROUPS = [
 		[
 			onOff(
 				'ao',
-				'Ambient occlusion',
+				'Ambient occlusion blend (the pass still runs: Performance skips it)',
 				() => fx.occlusion.blendIntensity > 0,
 				(on) => {
 					fx.occlusion.blendIntensity = on ? 0.9 : 0;

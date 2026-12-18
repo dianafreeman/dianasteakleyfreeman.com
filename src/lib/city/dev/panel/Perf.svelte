@@ -1,7 +1,7 @@
 <script>
 	import { stats, setOff, offNow } from '../probe.js';
 	import { H } from '../../threlte/handles.js';
-	import { DPR_CAP } from '../../core/renderer.js';
+	import { DPR_CAP, DPR_DEFAULT } from '../../core/renderer.js';
 	import { reloadWith } from '../url.js';
 	import { SHADOWS } from '../../look.js';
 
@@ -15,7 +15,9 @@
 	const SWITCHES = [
 		['shadows', 'Shadows'],
 		['lights', 'Spot and point lights'],
-		['blur', 'Backdrop blur']
+		['blur', 'Backdrop blur'],
+		['occlusion', 'Occlusion pass'],
+		['tilt', 'Tilt-shift blur']
 	];
 	const CAPS = [1, 1.25, 1.5, 1.75, 2];
 	const CADENCES = [1, 2, 3, 4, 8];
@@ -26,6 +28,8 @@
 <dl>
 	<dt>Frame rate</dt>
 	<dd>{s.fps} fps · {s.frameMs} ms</dd>
+	<dt>Longest frame (last 5 s)</dt>
+	<dd>{s.longMs} ms</dd>
 	<dt>Time in render</dt>
 	<dd>{s.renderMs} ms</dd>
 	<dt>Draw calls</dt>
@@ -40,6 +44,8 @@
 	<dd>{s.programs}</dd>
 	<dt>Pixel ratio</dt>
 	<dd>{s.dpr} (cap {DPR_CAP})</dd>
+	<dt>Triangles in the city</dt>
+	<dd>{n(s.cityTriangles)}</dd>
 	<dt>Frames run / drawn</dt>
 	<dd>{n(s.frames)} / {n(s.draws)}</dd>
 	<dt>Merged meshes</dt>
@@ -72,8 +78,8 @@
 	</select></label
 >
 <p class="dev-note">
-	A camera flight can look uneven when frames with a shadow pass alternate with frames without;
-	compare the intro's pull-back at each setting.
+	Frames with a shadow pass alternating with frames without can look uneven; while the camera flies
+	the shadow map is held, whatever the cadence.
 </p>
 
 <label class="dev-pick"
@@ -82,7 +88,7 @@
 		value={DPR_CAP}
 		onchange={(e) => {
 			const v = Number(e.currentTarget.value);
-			reloadWith('dpr', v === 1.5 ? null : v);
+			reloadWith('dpr', v === DPR_DEFAULT ? null : v);
 		}}
 	>
 		{#each CAPS as c (c)}<option value={c}>{c}</option>{/each}
