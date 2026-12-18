@@ -129,13 +129,13 @@ The checks (tests/city/) drive headless Chromium with software WebGL at a 1400×
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 
-Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, the shared `ui` state, the ride module and the traffic handles the checks use). `?perf&off=shadows,lights,blur` starts with those switched off.
+Opening the site with `?perf` loads src/lib/city/dev/probe.js, which exposes `window.__city` (`perf()`, `counts()` of frames and draws, the shared `ui` state, the ride module and the traffic handles the checks use). `?perf&off=shadows,lights,blur,occlusion,tilt` starts with those switched off (`occlusion` skips the occlusion pass, where the Look section's occlusion switch only stops the blend; `tilt` skips the tilt-shift). `window.__city.triangles()` counts the triangles in the city by the group they belong to.
 
 ### Dev panel (`?dev`)
 
 Open the site with `?dev` on any build (the dev server, a phone, a preview channel) for a panel of collapsible sections (src/lib/city/dev/DevPanel.svelte, sections in dev/panel/):
 
-- **Performance:** live frame rate, time in render, draw calls, triangles and memory counts; switches to turn off shadows, spot and point lights, or backdrop blur; how often the shadow map is drawn (`SHADOWS` in look.js; a flight can look uneven when frames with and without the shadow pass alternate); the pixel-ratio cap (reloads with `?dpr=`).
+- **Performance:** live frame rate, time in render, draw calls, triangles drawn and in the city, and memory counts; switches to turn off shadows, spot and point lights, backdrop blur, the occlusion pass or the tilt-shift blur; how often the shadow map is drawn (`SHADOWS` in look.js; a flight can look uneven when frames with and without the shadow pass alternate); the pixel-ratio cap (reloads with `?dpr=`).
 - **Drive / L:** start the train or a car from any place, end the ride, leave a station now or skip to the next stop, and show or reset the ride offer.
 - **Camera & places:** the current pose (Copy pose gives `{ p: V(…), t: V(…) }` to paste into the code), the overview, the intro, looking at or going inside any place, leaving a room, and reduced motion (reloads with `?reduce`).
 - **Look:** the lighting, glow, post-processing (ambient occlusion and bloom on or off), tilt-shift blur, highlight and filter controls (dev/look.js, run/post.js, run/tiltshift.js). Values that differ from the city as built persist in this browser until Reset; Copy values gives them all, to paste into the code. The light and window sliders set the evening the city rests at; the highlight's night is figured from it (run/highlight.js).
@@ -157,20 +157,38 @@ Overall, the computer now does about a quarter of the drawing work per frame tha
 - **Reduced motion draws only on change.** With reduced motion on, the scene is redrawn only when something changes, about once a second at rest, which saves battery.
 - **A lower sharpness cap.** On high-resolution screens the city draws at most 1.5 pixels per screen point instead of 1.75. That's about a quarter fewer pixels, and the difference is barely visible.
 
+The toy kits (step 9 of the plan) brought their own costs, since their look is made of light: a shadow map, ambient occlusion, bloom and the tilt-shift on top, and buildings made of rounded parts. The second pass, on 2026-12-17:
+
+- **Fewer triangles in the rounded parts.** The kit drew every rounded box with four segments on each rounded edge (972 triangles a box, since the geometry doubles the count inside), every cylinder with 28 sides and every ball with 24 by 16, down to window frames and bulbs a few pixels across: 2.07 million triangles in the city, five times the old city's. Now a rounding under a pixel is a plain box, a small one gets one segment and the rest two, and small cylinders and balls get fewer sides (build/parts.js): 231,000 triangles, with the shapes and sizes the kit's. Each is drawn two or three times a frame (the picture, the occlusion pass's depth and normals, and the shadow map every other frame), so this is the largest saving.
+- **One spotlight for every place.** Every light in the scene costs every lit pixel whether it shines or not, so the six spotlights (one a place, five of them dark) are one that stands over whichever place is highlighted (world/spotlights.js, run/highlight.js).
+- **A smaller shadow map.** 2048 pixels each way instead of 4096: at the board's scale the larger one showed no more.
+- **Lighter passes.** The occlusion pass takes 8 samples instead of 16 (its denoise covers the difference) and the picture is drawn with 2 samples of multisampling instead of 4, each sample being another full-screen buffer to resolve.
+- **Occlusion from the scene's own depth, at half size.** The occlusion pass used to draw the whole city a second time for its depth and normals. Now the scene is drawn with a depth texture, and the occlusion pass reads that and works its normals out from it; the tilt-shift reads the same depth, so it no longer needs the occlusion pass to run (core/lighting.js). The occlusion and its denoise are worked at half the picture's width and height, a quarter of the pixels (`occlusionScale`), and the denoise takes 8 samples instead of 16.
+- **Multisampling only where the scene is drawn.** The composer's buffers were multisampled, so each pass after the scene (the occlusion's copy and blend, the bloom, the tilt-shift) paid to resolve the samples of a flat picture. The scene is now drawn into a multisampled picture of its own and the composer's buffers are plain.
+- **The blur skips what is in focus.** A pixel in focus came out of the tilt-shift's nine taps unchanged; now it is passed straight through (run/tiltshift.js), so the blur costs only where it blurs.
+- **Shadows held while the camera flies.** The shadow map was drawn every other frame whatever the camera did, so during the pull-back from the intro frames with a shadow pass alternated with frames without, and the flight looked uneven. While the camera flies the map is held and drawn again as the flight ends (run/frame.js); shadows a little behind the traffic don't show while the view is sweeping.
+- **A lower sharpness cap on phones.** 1.25 device pixels per screen point instead of 1.5 (`CAMERA.dprCapPhone` in look.js): a phone's screen is dense enough that the difference is hard to see, and its graphics are slower. The dev panel's Performance section shows the longest frame of the last five seconds, for catching the skips a frame-rate average hides.
+
 ### Performance record
 
 Per frame, desktop overview, including the shadow pass. Removing post-processing barely moves these counts; what it saves is about 13 full-screen passes a frame, which they don't show. From the last row on, the shadow pass runs every other frame, so there are two figures: a frame with the shadow pass and one without.
 
-| When                                        | Draw calls | Triangles          | Geometries | Room draw calls |
-| ------------------------------------------- | ---------- | ------------------ | ---------- | --------------- |
-| Three.js 0.128, before any performance work | 3,429      | 860,462            | 873        | 533             |
-| Bloom and post-processing removed           | 3,416      | 860,916            | 872        | 519             |
-| Meshes merged by material (core/merge.js)   | 934        | 862,320            | 447        | 519             |
-| One door light, shadows every other frame   | 932 or 577 | 431,568 or 266,228 | 447        | 519             |
-| Three.js 0.187                              | 934 or 576 | 435,216 or 264,308 | 436        | 480             |
-| Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180 | 436        | 480             |
+| When                                        | Draw calls | Triangles                  | Geometries | Room draw calls |
+| ------------------------------------------- | ---------- | -------------------------- | ---------- | --------------- |
+| Three.js 0.128, before any performance work | 3,429      | 860,462                    | 873        | 533             |
+| Bloom and post-processing removed           | 3,416      | 860,916                    | 872        | 519             |
+| Meshes merged by material (core/merge.js)   | 934        | 862,320                    | 447        | 519             |
+| One door light, shadows every other frame   | 932 or 577 | 431,568 or 266,228         | 447        | 519             |
+| Three.js 0.187                              | 934 or 576 | 435,216 or 264,308         | 436        | 480             |
+| Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180         | 436        | 480             |
+| The toy kits, as handed off                 | 453 or 319 | 4,135,868 (no shadow pass) | 161        | 342             |
+| Parts' detail by size, one spotlight        | 453 or 319 | 457,548 (no shadow pass)   | 161        | 342             |
+
+From the toy kits on, the triangle count includes the occlusion pass, which draws the city a second time for its depth and normals, so a frame without the shadow pass draws the city twice and one with it three times; the counts above that row drew it once or twice. The city itself is 231,000 triangles (`window.__city.triangles()`), against the handoff's 2,070,000.
 
 The changes that don't show in these counts are in the list above (`yarn test:city still` checks the reduced-motion one).
+
+Frame times can be measured on a real graphics card by driving a Chromium with `--use-angle=metal --disable-gpu-vsync --disable-frame-rate-limit` at `?perf&off=...` (the checks' own browser draws in software, so its times mean nothing). On an M4 Pro at 2268 by 1350 device pixels, on 2026-12-17, a frame at the overview took about 18 ms before the depth sharing and the plain buffers and about 13 ms after; of that the spot and point lights are about 4 ms, the occlusion 2 to 3 and the tilt-shift 2 to 3.
 
 What could still be done, if a device shows a problem, is listed under Performance in TODO.md.
 
