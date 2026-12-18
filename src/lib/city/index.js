@@ -29,7 +29,7 @@ const createCity = ({ renderer, background, content, kit, scenery }) => {
 	});
 	const spans = bridges(ctx.rng('bridges'), scenery, { movers: moving.movers });
 	const open = places(ctx.rng('places'), content.places, kit);
-	spotlights(ctx.rng('spotlights'), { places: open.places });
+	const lamps = spotlights(ctx.rng('spotlights'), { places: open.places });
 	// Movers wait at a lifting bridge; the bridges lift for the boats among them.
 	ctx.animate((dt) => moving.stepMovers(dt, spans.canMove));
 	const merged = merge(ctx, {
@@ -55,6 +55,7 @@ const createCity = ({ renderer, background, content, kit, scenery }) => {
 			scenery,
 			places: open.places,
 			doorLight: open.doorLight,
+			spot: lamps.spot,
 			movers: moving.movers,
 			train: moving.train,
 			CAR_GAP: moving.CAR_GAP,

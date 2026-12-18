@@ -44,9 +44,22 @@ const paint = (k) => {
 	const { intensity, distance } = k.pool.userData.base;
 	k.pool.intensity = intensity * (others * (1 - h) + HL.pool * h);
 	k.pool.distance = distance * (1 + (HL.poolReach - 1) * h);
-	k.spot.intensity = HL.spot * h;
-	k.spot.color.copy(HL.spotColor);
 	k.g.position.y = k.y0 + HL.raise * k.lift;
+};
+// The one spotlight (world/spotlights.js) stands over the most lit place and shines as much as
+// that place is lit.
+const paintSpot = () => {
+	let best = null;
+	H.places.forEach((k) => {
+		if ((k.hl ?? 0) > (best?.hl ?? 0)) best = k;
+	});
+	const spot = H.spot;
+	if (best) {
+		spot.position.copy(best.spotAt.p);
+		spot.target.position.copy(best.spotAt.t);
+	}
+	spot.intensity = best ? HL.spot * best.hl : 0;
+	spot.color.copy(HL.spotColor);
 };
 
 const toNight = (n) => 1 + (NIGHT[n] - 1) * dusk * HL.night;
@@ -79,11 +92,13 @@ const highlight = (dt) => {
 		k.lift = lift;
 		paint(k);
 	});
+	paintSpot();
 };
 
 // After a change in the dev panel, so what is lit now shows it.
 const repaint = () => {
 	H.places.forEach(paint);
+	paintSpot();
 	paintDusk();
 };
 
