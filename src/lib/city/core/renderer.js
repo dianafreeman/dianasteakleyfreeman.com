@@ -3,6 +3,7 @@ import { scene, skyTexture } from '../core/scene.js';
 import { configureRenderer, createCityLights } from './lighting.js';
 import { BUILDING_SCALE, LAND } from '../plan.js';
 import { CAMERA } from '../look.js';
+import { isMobile } from '../ui/breakpoints.js';
 
 // The renderer is made by Threlte's <Canvas> (threlte/CityCanvas.svelte), which calls makeRenderer
 // with the canvas it created, and only then loads the city. Modules that import renderer read it
@@ -29,9 +30,10 @@ const makeRenderer = (canvas) => {
 	);
 	return renderer;
 };
-// Sharpness against speed: the cap on device pixels drawn per CSS pixel (look.js). ?dpr=1.25
-// overrides it for testing.
-const DPR_CAP = Number(new URLSearchParams(location.search).get('dpr')) || CAMERA.dprCap;
+// Sharpness against speed: the cap on device pixels drawn per CSS pixel (look.js), lower on a
+// phone. ?dpr=1.25 overrides it for testing.
+const DPR_DEFAULT = isMobile() ? CAMERA.dprCapPhone : CAMERA.dprCap;
+const DPR_CAP = Number(new URLSearchParams(location.search).get('dpr')) || DPR_DEFAULT;
 
 scene.background = skyTexture();
 const camera = new PerspectiveCamera(CAMERA.fov, innerWidth / innerHeight, CAMERA.near, CAMERA.far);
@@ -42,4 +44,4 @@ camera.position.set(...CAMERA.start);
 // tilt-shift blur and tone mapping). Rooms always draw straight.
 const post = { city: null };
 
-export { renderer, makeRenderer, DPR_CAP, scene, camera, lights, post };
+export { renderer, makeRenderer, DPR_CAP, DPR_DEFAULT, scene, camera, lights, post };

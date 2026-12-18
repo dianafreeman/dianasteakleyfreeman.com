@@ -17,9 +17,21 @@ const timer = new Timer();
 let worldNow = 0;
 // Drawing the shadow map means drawing the scene a second time. Shadows only change as fast as
 // traffic moves, so every few frames is enough (SHADOWS in look.js); with reduced motion nothing
-// moves, so rarely.
+// moves, so rarely. While the camera flies (the pull-back from the intro, a hop to a place) the
+// map is held: frames with a shadow pass between frames without made the flight uneven, and
+// shadows a little behind the traffic don't show while the view is sweeping. It is drawn again
+// as the flight ends.
 let shadowTick = 0,
-	shadowMode = null;
+	shadowMode = null,
+	wasFlying = false;
+const shadowsNow = (mode) => {
+	const flying = city.flying,
+		landed = wasFlying && !flying;
+	wasFlying = flying;
+	if (shadowMode !== mode || landed) return true;
+	if (flying) return false;
+	return shadowTick++ % (reduce ? SHADOWS.everyStill : SHADOWS.every) === 0;
+};
 // With reduced motion nothing moves on its own, so a frame is only drawn when something it shows
 // has changed: the camera, the window, or what is pointed at, previewed or open. Once a second it
 // draws anyway, in case a change came from somewhere else.
@@ -81,8 +93,7 @@ const frame = (now) => {
 	const wnow = worldNow;
 	if (ui.covered) return null;
 	const mode = ui.mode;
-	renderer.shadowMap.needsUpdate =
-		shadowMode !== mode || shadowTick++ % (reduce ? SHADOWS.everyStill : SHADOWS.every) === 0;
+	renderer.shadowMap.needsUpdate = shadowsNow(mode);
 	shadowMode = mode;
 	city.advance(now);
 	doorStep(now);

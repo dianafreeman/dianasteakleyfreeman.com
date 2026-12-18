@@ -7,7 +7,7 @@ import { TiltShiftPass, tilt } from './tiltshift.js';
 // How the city is drawn (threlte/CityFrames.svelte calls post.city each frame): through the
 // restyle's composer (core/lighting.js), which draws the scene, grounds it with ambient
 // occlusion, adds the bloom round what glows, blurs it with the tilt-shift (run/tiltshift.js,
-// which reads the occlusion pass's depth) and tone-maps it. Rooms draw straight. The composer is
+// which reads the scene's depth, fx.drawn) and tone-maps it. Rooms draw straight. The composer is
 // kept at the renderer's size and pixel ratio; the dev panel's Look section switches the
 // occlusion and the bloom (fx).
 const size = new Vector2(),
@@ -26,7 +26,7 @@ const fx = createCityComposer({
 	scale: BUILDING_SCALE,
 	passes: [pass]
 });
-pass.depth = fx.occlusion.depthTexture;
+pass.depth = fx.drawn.depthTexture;
 const draw = () => {
 	renderer.getSize(size);
 	const pr = renderer.getPixelRatio();

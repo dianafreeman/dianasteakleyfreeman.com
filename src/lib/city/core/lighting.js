@@ -38,7 +38,7 @@ export const createCityLights = ({
 	};
 	const key = directional('#ffd0a0', 2.25, [-9, 16, 20]);
 	key.castShadow = true;
-	key.shadow.mapSize.set(4096, 4096);
+	key.shadow.mapSize.set(2048, 2048); // the handoff's 4096 showed no more at the board's scale
 	Object.assign(key.shadow.camera, {
 		left: -radius,
 		right: radius,
@@ -70,28 +70,27 @@ export const createEntranceLight = (distanceFromCenter = 4.6, scale = 1) => {
 	return light;
 };
 
-// Occlusion must ignore the window halos, or they show up as dark squares.
-const ignoreHalos = (pass, scene) => {
-	const render = pass.render.bind(pass);
-	pass.render = (...args) => {
-		const hidden = [];
-		scene.traverse((object) => {
-			if (object.userData.isHalo && object.visible) hidden.push(object);
-		});
-		hidden.forEach((object) => {
-			object.visible = false;
-		});
-		render(...args);
-		hidden.forEach((object) => {
-			object.visible = true;
-		});
-	};
+// A pass that works at a fraction of the picture's size, however the composer resizes it. The
+// occlusion pass's buffers (the depth and normals it draws, the occlusion, its denoise) are most
+// of what it costs, and at half size its denoised result is hard to tell apart.
+const scaled = (pass, k) => {
+	const setSize = pass.setSize.bind(pass);
+	pass.setSize = (w, h) => setSize(Math.ceil(w * k), Math.ceil(h * k));
 	return pass;
 };
 
 // width and height in device pixels. passes go between the bloom and the output (the city's
-// tilt-shift blur, run/tiltshift.js); they may read the occlusion pass's depth. The bloom is
-// tuned for the buildings at the kit's own size; scale shrinks the occlusion's reach with them.
+// tilt-shift blur, run/tiltshift.js). The bloom is tuned for the buildings at the kit's own size;
+// scale shrinks the occlusion's reach with them.
+//
+// The scene is drawn once, into a picture of its own with multisampling and a depth texture
+// (`drawn`). Everything after is a flat pass over the whole picture, which needs neither, so the
+// composer's own buffers are plain: multisampled, every pass would pay to resolve its samples.
+// What comes after reads the picture's depth rather than drawing the scene again: the occlusion
+// pass (which works out its normals from it, at occlusionScale of the picture's size) and the
+// tilt-shift. The occlusion pass is what carries the picture into the composer's buffers, so
+// switched off (occlusion.skip) it still copies it across. The window halos don't write depth, so
+// they don't occlude.
 export const createCityComposer = ({
 	renderer,
 	scene,
@@ -99,28 +98,52 @@ export const createCityComposer = ({
 	width,
 	height,
 	scale = 1,
+	occlusionScale = 0.5,
 	passes = []
 }) => {
-	const target = new THREE.WebGLRenderTarget(width, height, {
+	const drawn = new THREE.WebGLRenderTarget(width, height, {
 		type: THREE.HalfFloatType,
-		samples: 4
+		samples: 2, // the handoff's 4; every sample is another full-screen buffer to resolve
+		depthTexture: new THREE.DepthTexture(width, height)
 	});
-	const composer = new EffectComposer(renderer, target);
-	const occlusion = ignoreHalos(new GTAOPass(scene, camera, width, height), scene);
+	const composer = new EffectComposer(
+		renderer,
+		new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, depthBuffer: false })
+	);
+	const picture = new RenderPass(scene, camera);
+	const drawPicture = picture.render.bind(picture);
+	picture.render = (r) => drawPicture(r, null, drawn);
+	picture.setSize = (w, h) => drawn.setSize(w, h);
+	picture.dispose = () => drawn.dispose();
+
+	const occlusion = scaled(
+		new GTAOPass(scene, camera, width, height, { depthTexture: drawn.depthTexture }),
+		occlusionScale
+	);
+	occlusion.setSize(width, height);
+	occlusion.skip = false;
+	const occlude = occlusion.render.bind(occlusion);
+	occlusion.render = (r, writeBuffer) => {
+		if (!occlusion.skip) return occlude(r, writeBuffer, drawn);
+		occlusion.copyMaterial.uniforms.tDiffuse.value = drawn.texture;
+		occlusion.copyMaterial.blending = THREE.NoBlending;
+		occlusion._renderPass(r, occlusion.copyMaterial, writeBuffer);
+	};
 	occlusion.updateGtaoMaterial({
 		radius: 1.1 * scale,
 		distanceExponent: 1.4,
 		thickness: 1.5 * scale,
 		scale: 1.25,
-		samples: 16
+		samples: 8 // the handoff's 16; the denoise pass covers the difference
 	});
+	occlusion.updatePdMaterial({ samples: 8 }); // the pass's own 16; half the reads per pixel
 	occlusion.blendIntensity = 0.9;
 	const bloom = new UnrealBloomPass(new THREE.Vector2(width, height), 0.26, 0.55, 0.92);
 
-	composer.addPass(new RenderPass(scene, camera));
+	composer.addPass(picture);
 	composer.addPass(occlusion);
 	composer.addPass(bloom);
 	passes.forEach((pass) => composer.addPass(pass));
 	composer.addPass(new OutputPass()); // applies tone mapping, so it must stay last
-	return { composer, occlusion, bloom };
+	return { composer, occlusion, bloom, drawn };
 };

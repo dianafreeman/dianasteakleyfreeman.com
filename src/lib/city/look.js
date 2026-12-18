@@ -33,8 +33,8 @@ export const LIGHTS = {
 // its entrance pool brightens and reaches further, and it rises off the ground while pointed at
 // from the city (not close up in a preview).
 export const HIGHLIGHT = {
-	spot: 2.5, // the spotlight's brightness, lit
-	pool: 14 / 6, // the entrance pool's brightness, lit, as a multiple of its resting brightness
+	spot: 1.8, // the spotlight's brightness, lit (the handoff's 2.5 was too bright on the door's top)
+	pool: 1.7, // the entrance pool's brightness, lit, as a multiple of its resting brightness (was 14 / 6)
 	poolReach: 9 / 6.5, // and how much further it reaches
 	raise: 0.72, // how far the pointed-at building rises, in the city's units
 	night: 1, // how far the city falls toward NIGHT while a place is highlighted: 0 none, 1 all the way
@@ -47,8 +47,9 @@ export const NIGHT = { key: 0.24, rim: 0.36, fill: 0.6, env: 0.5, ordinary: 0.4,
 
 // How often the shadow map is drawn again (run/frame.js): every `every` frames. Shadows are cast
 // in the light's view, so moving the camera doesn't change them; only traffic does, and that
-// slowly. With reduced motion nothing moves, so rarely. The dev panel's Performance section sets
-// this live, to see what cadence looks smoothest on a device.
+// slowly. With reduced motion nothing moves, so rarely. While the camera flies the map is held.
+// The dev panel's Performance section sets this live, to see what cadence looks smoothest on a
+// device.
 export const SHADOWS = { every: 2, everyStill: 30 };
 
 // The blur that gives the city its miniature look (run/tiltshift.js): a shallow depth of field,
@@ -94,7 +95,8 @@ export const POOL = { theatre: 5.3, default: 4.6 };
 
 // The cameras: the city's and a room's field of view (wider on a tall screen), their clipping
 // planes, the city camera's starting place, the ride views' fields of view as [wide, tall], and
-// the cap on device pixels drawn per CSS pixel (sharpness against speed; ?dpr= overrides it).
+// the cap on device pixels drawn per CSS pixel (sharpness against speed; ?dpr= overrides it),
+// lower on a phone (ui/breakpoints.js), whose screen is dense and whose graphics are slower.
 export const CAMERA = {
 	fov: 24,
 	fovTall: 34,
@@ -104,7 +106,8 @@ export const CAMERA = {
 	start: [-4.1, 52.9, 65.6],
 	room: { fov: 30, fovTall: 44, near: 0.3, far: 120 },
 	ride: { cab: [60, 74], out: [50, 66] },
-	dprCap: 1.5
+	dprCap: 1.5,
+	dprCapPhone: 1.25
 };
 
 // What the visitor's dragging and zooming may do (camera-controls settings, see camera/rig.js): the

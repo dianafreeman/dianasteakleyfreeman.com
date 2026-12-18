@@ -25,9 +25,9 @@ import { TILT } from '../look.js';
 // screen.
 //
 // The blur is a pass in the city's composer (run/post.js), after the occlusion and bloom and
-// before the output: the picture so far is blurred across into a picture of its own and down into
-// the composer's next buffer, both reading the scene's depth, which the occlusion pass drew
-// (pass.depth). Off, the pass is skipped.
+// before the output: the picture so far is blurred across into a picture of its own and then
+// down, both reading the depth the scene was drawn with (pass.depth, core/lighting.js). A pixel
+// in focus is passed through without the blur's taps. Off, the pass is skipped.
 const MODES = { Band: 0, Circle: 1, Depth: 2 };
 
 // One direction of the blur: nine taps along dir, spread by how much this pixel blurs. With depth,
@@ -85,6 +85,11 @@ const blurShader = (dir) => ({
 				vec2 off = vUv - center;
 				float d = mode > 0.5 ? length(vec2(off.x * aspect, off.y)) : abs(off.y);
 				blur = min(amount * smoothstep(size, size + fade, d), maxBlur);
+			}
+			// In focus: the taps would all land on this pixel, so skip them.
+			if (blur < 0.02) {
+				gl_FragColor = texture2D(tDiffuse, vUv);
+				return;
 			}
 			vec2 gap = dir * px * blur / 4.0;
 			float w[5] = float[](0.1633, 0.1531, 0.1224, 0.0918, 0.051);
@@ -156,7 +161,7 @@ const glide = (camera) => {
 	}
 };
 // The pass: blurs the composer's picture across into its own, then down into the composer's
-// next buffer. depth is the scene's depth texture (the occlusion pass's, run/post.js).
+// next buffer. depth is the depth the scene was drawn with (core/lighting.js, run/post.js).
 class TiltShiftPass extends Pass {
 	constructor(camera) {
 		super();
