@@ -1,6 +1,6 @@
 # TODO
 
-The city is the whole site (root layout `src/routes/+layout.svelte`, code in `src/lib/city/`). Content is markdown in `src/content/`. Background: [docs/city.md](docs/city.md).
+The city is the whole site (root layout `src/routes/+layout.svelte`, code in `src/lib/city/`). Content is markdown in `src/content/`. Background: [docs/](docs/README.md).
 
 ## Features
 
@@ -55,7 +55,7 @@ The city is the whole site (root layout `src/routes/+layout.svelte`, code in `sr
 
 ## Performance (optional, if a device shows a problem)
 
-Numbers and history in [docs/city.md](docs/city.md#performance-record).
+Numbers and history in [docs/performance.md](docs/performance.md#the-record).
 
 - [ ] Instance the repeated street pieces (trees, lamps, people) to cut draw calls
 - [x] Replace the six building spotlights (one spotlight now moves to the highlighted place, `src/lib/city/world/spotlights.js`)
