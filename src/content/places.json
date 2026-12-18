@@ -1,6 +1,7 @@
 [
 	{
 		"id": "home",
+		"accent": "#4f6b5c",
 		"nav": "Home",
 		"stage": "launch",
 		"district": "neighborhood",
@@ -18,6 +19,7 @@
 	},
 	{
 		"id": "services",
+		"accent": "#2e5f8a",
 		"nav": "City Hall",
 		"stage": "launch",
 		"district": "neighborhood",
@@ -36,6 +38,7 @@
 	},
 	{
 		"id": "workshop",
+		"accent": "#2f5d8a",
 		"nav": "Workshop",
 		"stage": "launch",
 		"district": "systems",
@@ -53,6 +56,7 @@
 	},
 	{
 		"id": "library",
+		"accent": "#8a3b2f",
 		"nav": "Library",
 		"stage": "launch",
 		"district": "science",
@@ -70,6 +74,7 @@
 	},
 	{
 		"id": "hall",
+		"accent": "#7a2f45",
 		"nav": "Theatre",
 		"stage": "launch",
 		"district": "society",
@@ -87,6 +92,7 @@
 	},
 	{
 		"id": "community",
+		"accent": "#22304a",
 		"nav": "Community Center",
 		"stage": "launch",
 		"district": "society",

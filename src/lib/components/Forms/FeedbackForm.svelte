@@ -82,9 +82,14 @@
 <style>
 	form {
 		margin: 1.4em 0;
+		max-width: 34em;
+		font: 500 var(--fs) / 1.5 var(--font);
+		color: var(--paper-ink);
 	}
 	h2 {
 		margin: 0 0 20px;
+		font: 600 26px/1.2 var(--font-title);
+		letter-spacing: -0.01em;
 	}
 	.pair {
 		display: grid;
@@ -99,7 +104,7 @@
 	}
 	.status {
 		margin: 0;
-		color: var(--page-soft);
+		color: var(--paper-soft);
 	}
 	@media (max-width: 760px) {
 		.pair {

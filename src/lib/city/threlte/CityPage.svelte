@@ -5,6 +5,8 @@
 	import '@fontsource/instrument-sans/600.css';
 	import '@fontsource/instrument-sans/700.css';
 	import '@fontsource-variable/fraunces/opsz.css';
+	import '@fontsource-variable/source-serif-4/opsz.css';
+	import '@fontsource-variable/source-serif-4/opsz-italic.css';
 	import '@fontsource/poppins/400.css';
 	import '@fontsource/poppins/500.css';
 	import '@fontsource/poppins/600.css';

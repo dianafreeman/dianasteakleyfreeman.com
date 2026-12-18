@@ -9,12 +9,16 @@
 		width: 100%;
 		padding: 12px 14px;
 		border-radius: 8px;
-		border: 1px solid var(--page-line);
-		background: rgba(232, 236, 247, 0.05);
-		color: var(--page-ink);
-		font: var(--fs) / 1.4 var(--font);
+		border: 1px solid var(--paper-line);
+		background: #fff;
+		color: var(--paper-ink);
+		font: var(--fs-lg) / 1.4 var(--font);
+	}
+	input:focus {
+		outline: 3px solid var(--paper-accent);
+		outline-offset: 1px;
 	}
 	input[aria-invalid] {
-		border-color: var(--warm);
+		border-color: var(--paper-alert);
 	}
 </style>

@@ -42,12 +42,11 @@
 	label {
 		display: block;
 		margin: 0 0 6px;
-		font-size: var(--fs-md);
-		font-weight: 600;
-		color: var(--page-ink);
+		font: 600 var(--fs) / 1.3 var(--font);
+		color: var(--paper-ink);
 	}
 	.error {
-		font-weight: 400;
-		color: var(--warm);
+		font-weight: 500;
+		color: var(--paper-alert);
 	}
 </style>

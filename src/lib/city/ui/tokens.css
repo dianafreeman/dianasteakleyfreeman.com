@@ -17,18 +17,12 @@
 	--dark: rgba(14, 17, 34, 0.92);
 	--dark-soft: rgba(14, 17, 34, 0.62);
 	--dark-firm: rgba(14, 17, 34, 0.85);
-	--page: #0f1424;
-	--page-bar: #1d2540;
 
 	/* Type over the dark surfaces */
 	--white: #fff;
 	--white-soft: rgba(255, 255, 255, 0.82);
 	--white-dim: rgba(255, 255, 255, 0.72);
 	--white-faint: rgba(255, 255, 255, 0.56);
-	--page-ink: #e8ecf7;
-	--page-soft: #d3d9ea;
-	--page-dim: #9aa6c8;
-	--page-line: rgba(232, 236, 247, 0.12);
 
 	/* Lines and fills on the dark surfaces */
 	--hairline: rgba(255, 255, 255, 0.28);
@@ -43,6 +37,19 @@
 	--warm-fill: rgba(255, 217, 160, 0.3);
 	--veil: #fff1d6;
 
+	/* The reading surface (src/lib/components/reading/): paper, its ink, rules and boxes, the veil
+	   over the room behind an open page, and one accent per room (places.json `accent`; this is
+	   the one a place without its own gets) */
+	--paper: #f7f3ec;
+	--paper-ink: #1d1a17;
+	--paper-soft: #5d554d;
+	--paper-rule: rgba(29, 26, 23, 0.12);
+	--paper-line: rgba(29, 26, 23, 0.25);
+	--paper-box: #efe8dc;
+	--paper-accent: #8a3b2f;
+	--paper-alert: #9b2d1f;
+	--paper-veil: rgba(12, 11, 20, 0.5);
+
 	/* The overlay darks behind a dialog */
 	--overlay-0: rgba(8, 10, 24, 0.5);
 	--overlay-1: rgba(8, 10, 24, 0.62);
@@ -52,9 +59,12 @@
 	--overlay-5: rgba(4, 5, 14, 0.95);
 
 	/* Type. The fonts are self-hosted (@fontsource, imported by threlte/CityPage.svelte). --font-ui
-	   is Poppins, installed for UI work to come and not used yet. */
+	   is Poppins, installed for UI work to come and not used yet; the serifs are the reading
+	   surface's: titles in Fraunces, body text in Source Serif 4. */
 	--font: 'Instrument Sans', system-ui, sans-serif;
 	--font-ui: 'Poppins', system-ui, sans-serif;
+	--font-title: 'Fraunces Variable', Georgia, serif;
+	--font-serif: 'Source Serif 4 Variable', Georgia, serif;
 	--fs-xs: 11px;
 	--fs-sm: 13px;
 	--fs-md: 14px;
@@ -65,6 +75,7 @@
 	/* Shadows */
 	--shadow: 0 8px 22px rgba(4, 6, 18, 0.35);
 	--shadow-deep: 0 20px 50px rgba(4, 6, 18, 0.45);
+	--shadow-sheet: 0 0 0 1px rgba(0, 0, 0, 0.04), 0 30px 80px rgba(0, 0, 0, 0.35);
 	--text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
 
 	/* Stacking, back to front. Dialogs open modal, in the browser's top layer, so they need none. */

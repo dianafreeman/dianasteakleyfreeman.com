@@ -27,16 +27,20 @@
 		height: var(--h);
 		padding: 0;
 		border-radius: 999px;
-		border: 1px solid var(--hairline);
-		background: var(--fill);
+		border: 1px solid var(--paper-line);
+		background: #fff;
 		cursor: pointer;
 		transition:
 			background var(--t-quick),
 			border-color var(--t-quick);
 	}
 	.switch.on {
-		background: var(--warm-fill);
-		border-color: var(--warm);
+		background: var(--paper-accent);
+		border-color: var(--paper-accent);
+	}
+	.switch:focus-visible {
+		outline: 3px solid var(--paper-accent);
+		outline-offset: 2px;
 	}
 	.knob {
 		position: absolute;
@@ -45,15 +49,14 @@
 		width: calc(var(--h) - 2 * var(--pad) - 2px);
 		height: calc(var(--h) - 2 * var(--pad) - 2px);
 		border-radius: 50%;
-		background: var(--white-dim);
+		background: var(--paper-soft);
 		transition:
 			transform var(--t-quick) var(--ease-out),
 			background var(--t-quick);
 	}
 	.switch.on .knob {
 		transform: translateX(calc(var(--w) - var(--h)));
-		background: var(--warm);
-		box-shadow: 0 0 8px var(--warm-glow);
+		background: #fff;
 	}
 	:global(html.reduce) .knob,
 	:global(html.reduce) .switch {

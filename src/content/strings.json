@@ -88,6 +88,7 @@
 	"room": {
 		"fallback": "room",
 		"backHome": "Back home",
+		"backHall": "Back to City Hall",
 		"backTo": "Back to the {place}",
 		"backToRoom": "Back to the room",
 		"opened": "Opened {title}",
@@ -147,6 +148,26 @@
 	},
 	"listing": {
 		"inPlace": "In the {place}"
+	},
+	"reading": {
+		"here": "You are here",
+		"readTime": "{n} min read",
+		"next": "Next in {group}",
+		"play": "Play",
+		"playTitle": "Play {title}",
+		"doi": "DOI",
+		"copyCitation": "Copy citation",
+		"copied": "Citation copied.",
+		"copyFailed": "That didn't copy. The citation is below.",
+		"abstract": "Abstract",
+		"plain": "In plain language",
+		"support": "If you need support",
+		"pictures": "Pictures",
+		"viewer": "Picture viewer",
+		"prevPicture": "Previous picture",
+		"nextPicture": "Next picture",
+		"closeViewer": "Close",
+		"pictureOf": "{n} of {total}"
 	},
 	"settings": {
 		"saved": "Saved on this device.",

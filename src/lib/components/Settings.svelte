@@ -43,12 +43,13 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		font: 400 16px/1.5 var(--font);
+		color: var(--paper-ink);
 	}
 	.setting {
-		padding: 18px 20px;
-		border-radius: 12px;
-		border: 1px solid var(--page-line);
-		background: rgba(232, 236, 247, 0.05);
+		padding: 18px 22px;
+		border-radius: 10px;
+		background: var(--paper-box);
 	}
 	.row {
 		display: flex;
@@ -57,18 +58,16 @@
 		gap: 16px;
 	}
 	.label {
-		font-weight: 600;
-		color: var(--page-ink);
+		font-weight: 700;
 	}
 	.hint {
 		margin: 6px 0 0;
-		font-size: var(--fs);
-		color: var(--page-soft);
+		color: var(--paper-soft);
 	}
 	.state {
 		margin: 4px 0 0;
 		min-height: 1.5em;
-		font-size: var(--fs);
-		color: var(--page-dim);
+		font-size: var(--fs-md);
+		color: var(--paper-soft);
 	}
 </style>

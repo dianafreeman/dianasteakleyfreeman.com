@@ -25,6 +25,11 @@ const path = v.pipe(v.string('must be text'), v.startsWith('/', 'must start with
  * @property {boolean} draft
  * @property {string[]} was former paths, redirected to the entry
  * @property {string[]} [tags]
+ * @property {string} [venue] where it was published or given: the journal, publisher, conference
+ * @property {string} [doi] a research article's DOI
+ * @property {string} [citation] how to cite it (APA), copied by the page's button
+ * @property {string} [video] a recording on YouTube or Vimeo, by its URL; the page shows it behind a facade
+ * @property {string} [note] a closing line under the body (where it first ran, a disclaimer)
  */
 const Entry = v.strictObject({
 	title: line,
@@ -42,7 +47,12 @@ const Entry = v.strictObject({
 		),
 		[]
 	),
-	tags: v.optional(v.array(line))
+	tags: v.optional(v.array(line)),
+	venue: v.optional(line),
+	doi: v.optional(line),
+	citation: v.optional(line),
+	video: v.optional(v.pipe(v.string('must be text'), v.url('a full URL'))),
+	note: v.optional(line)
 });
 
 /**
@@ -87,6 +97,7 @@ const Kind = v.strictObject({
  * @property {string} sw the sign's color
  * @property {string} desc
  * @property {'south'|'east'|'north'|'west'} [face] which way the front faces (south when not given)
+ * @property {string} [accent] the color its pages use for the kicker, links and rules
  */
 const Place = v.looseObject({
 	id: slug,
@@ -104,7 +115,8 @@ const Place = v.looseObject({
 	color: line,
 	sw: line,
 	desc: line,
-	face: v.optional(v.picklist(['south', 'east', 'north', 'west'], 'south, east, north or west'))
+	face: v.optional(v.picklist(['south', 'east', 'north', 'west'], 'south, east, north or west')),
+	accent: v.optional(v.pipe(v.string('must be text'), v.hexColor('a hex color')))
 });
 
 // Checks a value, or throws naming where it came from and the field at fault.
