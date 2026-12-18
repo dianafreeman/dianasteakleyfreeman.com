@@ -39,20 +39,38 @@ export const placeAt = (parts, x = 0, y = 0, z = 0, ry = 0) => {
 	return parts;
 };
 
+// Detail by size. The handoff drew every rounded box with 4 segments on each rounded edge (972
+// triangles: the geometry doubles the count inside), every cylinder with 28 sides and every ball
+// with 24 by 16, down to window frames, bulbs and knobs a few pixels across, which put ten times
+// the triangles of the old city on screen. On the board a kit unit is some fifteen pixels, so a
+// rounding under a pixel is a plain box (12 triangles), a small one gets one segment and the rest
+// two; a small cylinder or ball gets fewer sides. Shapes and sizes are the handoff's.
+const boxGeometry = (w, h, d, r) =>
+	r < 0.06 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, r < 0.14 ? 1 : 2, r);
+const sides = (r) => (r < 0.08 ? 8 : r < 0.25 ? 12 : r < 0.8 ? 16 : 24);
+export const sphereGeometry = (radius) => {
+	const s = sides(radius);
+	return new THREE.SphereGeometry(radius, s, Math.max(6, Math.round((s * 2) / 3)));
+};
+export const cylinderGeometry = (top, bottom, h) =>
+	new THREE.CylinderGeometry(top, bottom, h, sides(Math.max(top, bottom)));
+
 // For box and cylinder, y is the UNDERSIDE. For ball, y is the center.
-export const box = (w, h, d, material, x = 0, y = 0, z = 0, radius = 0.14, rz = 0) =>
-	part(new RoundedBoxGeometry(w, h, d, 4, Math.min(radius, Math.min(w, h, d) * 0.48)), material, {
+export const box = (w, h, d, material, x = 0, y = 0, z = 0, radius = 0.14, rz = 0) => {
+	const r = Math.min(radius, Math.min(w, h, d) * 0.48);
+	return part(boxGeometry(w, h, d, r), material, {
 		x,
 		y: y + h / 2,
 		z,
 		rz
 	});
+};
 
 export const cylinder = (top, bottom, h, material, x, y, z) =>
-	part(new THREE.CylinderGeometry(top, bottom, h, 28), material, { x, y: y + h / 2, z });
+	part(cylinderGeometry(top, bottom, h), material, { x, y: y + h / 2, z });
 
 export const ball = (radius, material, x, y, z) =>
-	part(new THREE.SphereGeometry(radius, 24, 16), material, { x, y, z });
+	part(sphereGeometry(radius), material, { x, y, z });
 
 export const panel = (w, h, material, x, y, z, ry = 0) =>
 	part(new THREE.PlaneGeometry(w, h), material, { x, y, z, ry, solid: false });

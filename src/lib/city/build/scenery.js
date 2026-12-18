@@ -21,13 +21,15 @@ import {
 	box,
 	canvasTexture,
 	cylinder,
+	cylinderGeometry,
 	emissivePaint,
 	panel,
 	paneMaterial,
 	paneTexture,
 	part,
 	placeAt,
-	signTexture
+	signTexture,
+	sphereGeometry
 } from './parts.js';
 
 export const heights = {
@@ -182,7 +184,7 @@ const person = ({ seed = 0 }) => {
 		cylinder(0.16, 0.28, 0.62, coat, 0, 0, 0),
 		ball(0.16, coat, 0, 0.62, 0),
 		ball(0.22, paint(skins[seed % skins.length]), 0, 0.92, 0),
-		part(new THREE.SphereGeometry(0.235, 24, 16), paint(colors.ink), {
+		part(sphereGeometry(0.235), paint(colors.ink), {
 			y: 1,
 			z: -0.03,
 			scale: [1, 0.85, 1]
@@ -195,7 +197,7 @@ const person = ({ seed = 0 }) => {
 const car = (m, { color = colors.copper, taxi = false }) => {
 	const body = paint(taxi ? brass : color, 'gloss');
 	const wheel = (radius, depth, material, x, z) =>
-		part(new THREE.CylinderGeometry(radius, radius, depth, 28), material, {
+		part(cylinderGeometry(radius, radius, depth), material, {
 			x,
 			y: 0.33,
 			z,
@@ -419,7 +421,7 @@ const cabParts = () => {
 		curveSegments: 20
 	});
 	const button = (x, color) =>
-		part(new THREE.SphereGeometry(0.045, 24, 16), emissivePaint(color, 0.5), {
+		part(sphereGeometry(0.045), emissivePaint(color, 0.5), {
 			x,
 			y: -0.65,
 			z: 0.2,
