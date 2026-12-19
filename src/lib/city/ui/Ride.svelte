@@ -329,7 +329,7 @@
 	}
 	.stop-name {
 		margin: 0 0 16px;
-		font: 600 34px/1.05 var(--font);
+		font: 600 34px/1.05 var(--font-ui);
 		letter-spacing: -0.02em;
 	}
 	.stop-btns {

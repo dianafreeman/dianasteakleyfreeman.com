@@ -124,7 +124,7 @@
 	}
 	.boot-name {
 		margin: 0;
-		font: 600 clamp(22px, 4vw, 30px) / 1.2 var(--font);
+		font: 600 clamp(22px, 4vw, 30px) / 1.2 var(--font-ui);
 		letter-spacing: -0.01em;
 	}
 	.boot-note {

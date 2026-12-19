@@ -76,6 +76,7 @@
 		border-bottom: 1px solid rgba(255, 255, 255, 0.18);
 	}
 	.sign b {
+		font-family: var(--font-ui);
 		font-size: var(--fs-sm);
 	}
 	.sign small {

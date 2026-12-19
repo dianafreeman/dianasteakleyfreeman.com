@@ -16,7 +16,7 @@ Never make the house bigger, grander or louder than its neighbors. That contrast
 - **The readable layer drives the world.** Essential text lives in the rail and on pages. Text in the scene only reinforces it. Pointing at a rail item moves the camera, so people discover the scene by accident.
 - **UI blends into the scene.** Dark, slightly transparent overlays with type over the image. Never a stock dialog, a white bar, a cream panel or a glassy card with unreadable text.
 - **No gold.** The one accent is a warm light (the #ffd9a0 family) on the active item. Color comes from the scene: window light and neon, not the UI.
-- **Type is Instrument Sans** in the UI. The name in the intro uses weight contrast only. No decorative serif, no italic gold.
+- **Type is Instrument Sans** in the UI, with names in Poppins: the owner's and the buildings'. The name in the intro also uses weight contrast. No decorative serif, no italic gold.
 - **The city is a painted wooden toy at night.** Every edge rounded. Satin paint with no textures. Fewer, bigger windows with cream frames and deep sills on the six places, plain panes elsewhere. Each lit window is an amber gradient with a soft halo. Roofs sit behind thick parapets.
 - **A shallow depth of field** makes the city read as a miniature. What is at the focus distance is sharp. Everything nearer or further blurs by how far it is.
 - **Enterable buildings get detail and a spotlight.** Scenery stays low-detail and slightly cooled, so it recedes.

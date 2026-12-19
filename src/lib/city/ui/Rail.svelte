@@ -248,7 +248,7 @@
 	}
 	.r-name {
 		display: block;
-		font: 600 20px/1.15 var(--font);
+		font: 600 20px/1.15 var(--font-ui);
 		letter-spacing: -0.01em;
 		color: var(--white);
 		padding: 4px 0;
@@ -377,6 +377,11 @@
 		font-size: 21px;
 		line-height: 1.15;
 	}
+	/* A building's name is in Poppins, the face of the signs on the buildings. What is inside a
+	   room stays in the UI face. */
+	#r-places .r-label {
+		font-family: var(--font-ui);
+	}
 	.small .r-desc {
 		font-size: var(--fs-sm);
 		margin-top: 4px;
@@ -398,7 +403,7 @@
 	}
 	.r-roomtitle {
 		margin: 0;
-		font: 600 clamp(30px, 2.8vw, 40px) / 1.04 var(--font);
+		font: 600 clamp(30px, 2.8vw, 40px) / 1.04 var(--font-ui);
 		letter-spacing: -0.025em;
 		outline: none;
 	}

@@ -31,14 +31,15 @@ Rules they follow:
 
 ### Fonts
 
-Fonts are self-hosted from npm packages. The three faces the signs are drawn in are preloaded, because the signs cannot be drawn until they arrive. Poppins is installed as `--font-ui` for UI work to come, and is not used yet.
+Fonts are self-hosted from npm packages. The three faces the signs are drawn in are preloaded, because the signs cannot be drawn until they arrive. Poppins is `--font-ui`.
 
-| Face                | Used for                           |
-| ------------------- | ---------------------------------- |
-| Instrument Sans     | The UI, labels                     |
-| Fraunces (variable) | Page titles                        |
-| Source Serif 4      | Body text on pages                 |
-| OpenDyslexic        | Every text, when the setting is on |
+| Face                | Used for                                                                                                                                                                                |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Instrument Sans     | The UI, labels                                                                                                                                                                          |
+| Poppins             | The signs on the buildings, a building's name in the rail, on its hover sign, as a room's title and at a ride's stop, and the owner's name in the rail, the intro and the loading cover |
+| Fraunces (variable) | Page titles                                                                                                                                                                             |
+| Source Serif 4      | Body text on pages                                                                                                                                                                      |
+| OpenDyslexic        | Every text, when the setting is on                                                                                                                                                      |
 
 ## The reading surface
 

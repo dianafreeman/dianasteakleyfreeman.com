@@ -94,6 +94,7 @@
 		outline: none;
 	}
 	.hi em {
+		font-family: var(--font-ui);
 		font-style: normal;
 		font-weight: 600;
 		color: var(--white);

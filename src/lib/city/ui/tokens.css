@@ -59,8 +59,8 @@
 	--overlay-5: rgba(4, 5, 14, 0.95);
 
 	/* Type. The fonts are self-hosted (@fontsource, imported by threlte/CityPage.svelte). --font-ui
-	   is Poppins, installed for UI work to come and not used yet; the serifs are the reading
-	   surface's: titles in Fraunces, body text in Source Serif 4. */
+	   is Poppins, the face of the signs on the buildings and of a building's name in the UI; the
+	   serifs are the reading surface's: titles in Fraunces, body text in Source Serif 4. */
 	--font: 'Instrument Sans', system-ui, sans-serif;
 	--font-ui: 'Poppins', system-ui, sans-serif;
 	--font-title: 'Fraunces Variable', Georgia, serif;
