@@ -45,7 +45,7 @@ src/
       build/          builders: buildings, scenery pieces, rooms
       world/          places the builders' pieces on the board
       camera/         the two camera rigs and flights
-      run/            behaviour: previews, doors, rooms, the frame, rides
+      run/            behavior: previews, doors, rooms, the frame, rides
       threlte/        the canvas and the Svelte glue around the scene
       ui/             the rail, intro, arrow pad, ride screens, the page frame
       dev/            dev panel, probe, moments, Storybook helpers
