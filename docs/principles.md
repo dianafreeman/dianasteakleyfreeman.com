@@ -17,7 +17,6 @@ Never make the house bigger, grander or louder than its neighbors. That contrast
 - **UI blends into the scene.** Dark, slightly transparent overlays with type over the image. Never a stock dialog, a white bar, a cream panel or a glassy card with unreadable text.
 - **No gold.** The one accent is a warm light (the #ffd9a0 family) on the active item. Color comes from the scene: window light and neon, not the UI.
 - **Type is Instrument Sans** in the UI, with names in Poppins: the owner's and the buildings'. The name in the intro also uses weight contrast. No decorative serif, no italic gold.
-- **The city is a painted wooden toy at night.** Every edge rounded. Satin paint with no textures. Fewer, bigger windows with cream frames and deep sills on the six places, plain panes elsewhere. Each lit window is an amber gradient with a soft halo. Roofs sit behind thick parapets.
 - **A shallow depth of field** makes the city read as a miniature. What is at the focus distance is sharp. Everything nearer or further blurs by how far it is.
 - **Enterable buildings get detail and a spotlight.** Scenery stays low-detail and slightly cooled, so it recedes.
 - **Accessibility is architecture**, not a feature. See [accessibility.md](accessibility.md).
@@ -26,7 +25,6 @@ Never make the house bigger, grander or louder than its neighbors. That contrast
 ## Rules for places
 
 - A building exists only when it has at least one entry. Nothing is shown empty.
-- Placeholders are allowed only where the owner asked for them. The Community Center cards are the one case today.
 - The rail label, the sign on the building and the room title use the same name.
 - Each building carries its name in its own architectural way. Only the theatre uses a lit blade sign.
 - The buildings are the approved toy models. Their shapes, sizes and colors are not changed without asking. A change to them is a question for the owner, not a code change.
