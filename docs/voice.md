@@ -27,15 +27,15 @@ Use straight apostrophes in copy.
 
 ## Identity
 
-The rail header is on every view. It says what the owner does in plain, specific words. The word "software" appears in it on every view.
+The rail header is on every view: the name and the role, and nothing else.
 
 > **Diana Steakley-Freeman**
-> Public interest technologist
-> Software · Systems · Science · Society
+> Public Interest Technologist
 
-The intro, on a first visit:
+The intro, on a first visit, is the one place that adds a subtitle. It says "software".
 
 > Hi, I'm Diana.
+> Full Stack Software Engineer
 > The things we build become the places we live. Welcome to my corner of the internet.
 
 Keep it plain, not academic.
@@ -145,7 +145,7 @@ Search snippets are often the first words anyone reads. They must say "software"
 
 | Field            | Pattern                                                                                                                                                  |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Site title       | Diana Steakley-Freeman: Public interest technologist                                                                                                     |
+| Site title       | Diana Steakley-Freeman: Public Interest Technologist                                                                                                     |
 | Page title       | [Page title] · Diana Steakley-Freeman                                                                                                                    |
 | Site description | Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies. |
 | Page description | The entry's summary, at most 160 characters                                                                                                              |

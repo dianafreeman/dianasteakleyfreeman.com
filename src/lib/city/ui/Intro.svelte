@@ -37,6 +37,7 @@
 			<h1 id="w-title" class="hi" tabindex="-1" bind:this={title}>
 				{S.intro.hi} <em>{S.intro.name}</em>
 			</h1>
+			<p class="sub">{S.intro.sub}</p>
 			<p class="line">{S.intro.line}</p>
 			<button type="button" class="enter" onclick={() => act.closeWelcome?.()}
 				>{S.intro.go} <span aria-hidden="true">→</span></button
@@ -97,6 +98,11 @@
 		font-weight: 600;
 		color: var(--white);
 	}
+	.sub {
+		margin: 16px 0 0;
+		font: 500 clamp(17px, 2.6vw, 22px) / 1.2 var(--font);
+		color: var(--white);
+	}
 	.line {
 		margin: 22px 0 30px;
 		white-space: pre-line; /* line breaks (\n) in the intro's line in strings.json show */
@@ -133,6 +139,7 @@
 	/* The words rise in, unless motion is reduced (the device's setting, or the visitor's). */
 	@media (prefers-reduced-motion: no-preference) {
 		:global(html:not(.reduce)) .intro.play .hi,
+		:global(html:not(.reduce)) .intro.play .sub,
 		:global(html:not(.reduce)) .intro.play .line,
 		:global(html:not(.reduce)) .intro.play .enter {
 			opacity: 0;
@@ -141,6 +148,9 @@
 		:global(html:not(.reduce)) .intro.play .hi {
 			animation-delay: 0.5s;
 			animation-duration: 1.8s;
+		}
+		:global(html:not(.reduce)) .intro.play .sub {
+			animation-delay: 1.1s;
 		}
 		:global(html:not(.reduce)) .intro.play .line {
 			animation-delay: 1.7s;

@@ -103,7 +103,6 @@
 			}}>{S.identity.name}</a
 		>
 		<p class="r-role">{S.identity.role}</p>
-		<p class="r-thru">{S.identity.throughline}</p>
 	</div>
 	<div class="r-mid">
 		<nav id="r-city" aria-label={S.nav.places} hidden={ui.mode === 'room'}>
@@ -259,12 +258,6 @@
 		margin: 4px 0 0;
 		font-size: var(--fs-md);
 		color: var(--white-dim);
-	}
-	.r-thru {
-		margin: 3px 0 0;
-		font-size: var(--fs-xs);
-		letter-spacing: 0.04em;
-		color: rgba(255, 255, 255, 0.55);
 	}
 	.r-mid {
 		flex: 1;
@@ -494,11 +487,6 @@
 		.r-role {
 			font-size: 12px;
 			margin: 0;
-		}
-		.r-thru {
-			flex-basis: 100%;
-			margin: 0;
-			font-size: 10px;
 		}
 		.r-mid {
 			justify-content: flex-start;

@@ -1,11 +1,10 @@
 {
 	"identity": {
 		"name": "Diana Steakley-Freeman",
-		"role": "Public interest technologist",
-		"throughline": "Software · Systems · Science · Society"
+		"role": "Public Interest Technologist"
 	},
 	"meta": {
-		"title": "Diana Steakley-Freeman: Public interest technologist",
+		"title": "Diana Steakley-Freeman: Public Interest Technologist",
 		"pageTitle": "{title} · Diana Steakley-Freeman",
 		"description": "Diana Steakley-Freeman is a public interest technologist in Chicago: a software engineer and social scientist. Essays, research, talks and case studies.",
 		"url": "https://dianasteakleyfreeman.com"
@@ -13,6 +12,7 @@
 	"intro": {
 		"hi": "Hi, I'm",
 		"name": "Diana.",
+		"sub": "Full Stack Software Engineer",
 		"line": "The things we build become the places we live. \n Welcome to my corner of the internet.",
 		"go": "Enter the city",
 		"replay": "Replay intro"
