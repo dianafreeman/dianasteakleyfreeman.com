@@ -19,7 +19,8 @@ const last = { calls: 0, triangles: 0 };
 let prev = performance.now(),
 	ms = 0,
 	frames = 0,
-	draws = 0;
+	draws = 0,
+	drew = false;
 // The longest frame in the last few seconds, for catching skips (a flight that hitches) that a
 // rolling average hides.
 const LONG_WINDOW = 5000;
@@ -27,6 +28,10 @@ let longMs = 0,
 	longAt = 0;
 const tick = (now) => {
 	frames++;
+	// A frame drawn through the composer (run/post.js) calls renderer.render once per pass, so a
+	// draw is a frame in which anything was rendered, not a render call.
+	if (drew) draws++;
+	drew = false;
 	last.calls = renderer.info.render.calls;
 	last.triangles = renderer.info.render.triangles;
 	renderer.info.reset();
@@ -49,7 +54,7 @@ let renderMs = 0,
 const render = renderer.render.bind(renderer);
 renderer.render = (...args) => {
 	const t = performance.now();
-	draws++;
+	drew = true;
 	render(...args);
 	renderAcc += performance.now() - t;
 };
@@ -110,7 +115,7 @@ const perf = () => ({
 	frameMs: Math.round(ms * 10) / 10,
 	longMs: Math.round(longMs)
 });
-// Frames the page has run and scenes it has drawn, since it opened.
+// Frames the page has run, and how many of them drew anything, since it opened.
 const counts = () => ({ frames, draws });
 // Triangles in the city, whether on screen or not, by what they belong to (the group each mesh
 // is under, by name): where the geometry is, for cutting it down.
