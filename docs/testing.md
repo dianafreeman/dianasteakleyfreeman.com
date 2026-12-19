@@ -4,15 +4,16 @@ A change is not done until you have looked at it.
 
 ## Where to look
 
-| To                                      | Use                                                   |
-| --------------------------------------- | ----------------------------------------------------- |
-| See the city while you work             | `yarn dev`, then `?dev` for the panel                 |
-| Jump to one scene of the experience     | `?moment=<name>`                                      |
-| Build and run every check               | `yarn test:city`                                      |
-| Run some checks after a build           | `node tests/city/run.mjs shots perf`                  |
-| See a building, room or page on its own | `yarn storybook`                                      |
-| Add a check                             | `tests/city/run.mjs`, helpers in `tests/city/lib.mjs` |
-| Add a moment                            | `src/lib/city/dev/moments.js` and its story           |
+| To                                      | Use                                                       |
+| --------------------------------------- | --------------------------------------------------------- |
+| See the city while you work             | `yarn dev`, then `?dev` for the panel                     |
+| Jump to one scene of the experience     | `?moment=<name>`                                          |
+| Build and run every check               | `yarn test:city`                                          |
+| Run some checks after a build           | `yarn playwright test shots perf`                         |
+| Run the checks at one size              | `yarn playwright test --project=phone`                    |
+| See a building, room or page on its own | `yarn storybook`                                          |
+| Add a check                             | A `tests/city/<name>.spec.js`, using `tests/city/city.js` |
+| Add a moment                            | `src/lib/city/dev/moments.js` and its story               |
 
 ## In the browser
 
@@ -45,7 +46,7 @@ The Look section's light and window sliders set the evening the city rests at. T
 
 ## The visual checks
 
-`yarn test:city` builds the site, serves it, and drives it in headless Chromium with software WebGL at two sizes: a 1400 by 860 desktop and a 390 by 844 phone with touch.
+`yarn test:city` builds the site, serves it, and drives it in headless Chromium with software WebGL at two sizes: a 1400 by 860 desktop and a 390 by 844 phone with touch. The runner is Playwright Test, set up in `playwright.config.js`. Each size is a project, `desktop` and `phone`, and each check is a spec file in `tests/city/`.
 
 | Check   | Does                                                                      | Result              |
 | ------- | ------------------------------------------------------------------------- | ------------------- |
@@ -55,7 +56,9 @@ The Look section's light and window sliders set the evening the city rests at. T
 | `still` | Opens with reduced motion and checks it draws only when something changes | Pass or fail        |
 | `perf`  | Prints the renderer's per-frame counts in the overview and in a room      | Numbers             |
 
-Screenshots land in `tests/city/out/`. Name the checks you want after the script, or run none to run all.
+Screenshots land in `tests/city/out/`. After a build, `yarn playwright test` runs every check. Name the ones you want after it, and add `--project=desktop` or `--project=phone` for one size.
+
+A check gets the city from the `city` fixture in `tests/city/city.js`. The fixture opens the page past the intro and waits for the city to be ready. It gives the check `point`, `enter` and `move`, which work with a mouse and with touch, and `shot` for a screenshot. When the check ends it fails the test if the page logged an error.
 
 Software WebGL runs at about one frame a second, so frame times there only compare runs on the same machine. Check real smoothness on a device.
 

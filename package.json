@@ -7,12 +7,13 @@
 		"build": "vite build && node scripts/redirects.mjs",
 		"format": "prettier --write .",
 		"lint": "prettier --check . && eslint .",
-		"test:city": "vite build && node scripts/redirects.mjs && node tests/city/run.mjs",
+		"test:city": "vite build && node scripts/redirects.mjs && playwright test",
 		"storybook": "storybook dev -p 6006",
 		"build-storybook": "storybook build"
 	},
 	"devDependencies": {
 		"@chromatic-com/storybook": "^1.9.0",
+		"@playwright/test": "1.66.0",
 		"@storybook/addon-essentials": "8.6.19",
 		"@storybook/addon-interactions": "8.6.19",
 		"@storybook/addon-links": "8.6.19",
@@ -28,7 +29,6 @@
 		"eslint-config-prettier": "^9.1.0",
 		"eslint-plugin-svelte": "^2.36.0",
 		"globals": "^15.0.0",
-		"playwright": "1.66.0",
 		"prettier": "^3.3.2",
 		"prettier-plugin-svelte": "^3.2.6",
 		"storybook": "8.6.19",

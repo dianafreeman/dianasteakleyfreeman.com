@@ -29,6 +29,7 @@ The rule: adopt when the library is the standard answer in this stack and remove
 | svelte/easing          | A duplicated easing function                      |
 | camera-controls        | Hand-written orbit limits                         |
 | Native `<dialog>`      | Hand-written focus traps and `inert` toggling     |
+| @playwright/test       | A hand-written runner for the visual checks       |
 
 ### Evaluated and declined
 
@@ -37,7 +38,6 @@ The rule: adopt when the library is the standard answer in this stack and remove
 | postprocessing (pmndrs) | The tilt-shift blur           | Tried behind a flag. Its blur was not the look. Removed the same day |
 | troika-three-text       | Canvas text on signs          | Open. Decide by eye which signs would move                           |
 | Partytown               | Analytics off the main thread | Not needed. The tag never loads for most visitors                    |
-| @playwright/test        | The check runner              | Only if the checks grow                                              |
 
 ### Considered, not used
 
