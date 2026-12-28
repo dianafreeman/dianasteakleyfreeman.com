@@ -1,6 +1,7 @@
 [
 	{
 		"id": "home",
+		"path": "about",
 		"accent": "#4f6b5c",
 		"nav": "Home",
 		"stage": "launch",
@@ -19,6 +20,7 @@
 	},
 	{
 		"id": "services",
+		"path": "info",
 		"accent": "#2e5f8a",
 		"nav": "City Hall",
 		"stage": "launch",
@@ -38,6 +40,7 @@
 	},
 	{
 		"id": "workshop",
+		"path": "projects",
 		"accent": "#2f5d8a",
 		"nav": "Workshop",
 		"stage": "launch",
@@ -56,6 +59,7 @@
 	},
 	{
 		"id": "library",
+		"path": "writing",
 		"accent": "#8a3b2f",
 		"nav": "Library",
 		"stage": "launch",
@@ -74,6 +78,7 @@
 	},
 	{
 		"id": "hall",
+		"path": "presentations",
 		"accent": "#7a2f45",
 		"nav": "Theatre",
 		"stage": "launch",
@@ -92,6 +97,7 @@
 	},
 	{
 		"id": "community",
+		"path": "resources",
 		"accent": "#22304a",
 		"nav": "Community Center",
 		"stage": "launch",
@@ -110,6 +116,7 @@
 	},
 	{
 		"id": "gallery",
+		"path": "art",
 		"nav": "Studio",
 		"stage": "later",
 		"district": "society",

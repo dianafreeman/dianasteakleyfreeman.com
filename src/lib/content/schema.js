@@ -60,9 +60,11 @@ const Entry = v.strictObject({
  * @property {string} id what frontmatter's `kind` says
  * @property {string} label shown in the rail and on the page
  * @property {string} verb the button's label ("Read the essay"); {n} is the entry's order
- * @property {string} place the place whose room holds entries of this kind
+ * @property {string} place the place whose room shows entries of this kind
  * @property {boolean} top entries are served at /<slug>, with no index page
- * @property {string} [path] the first segment of entries' URLs and the index page's address
+ * @property {boolean} index the entry is its place's own text, at the section's address
+ * @property {string} [section] the first segment of entries' URLs, when not the place's path
+ * @property {string} [path] a segment under the section, for entries' URLs and the index page
  * @property {string} [name] the index page's title
  * @property {string} [summary] the index page's description
  * @property {string} [schema] the schema.org type for the page's JSON-LD
@@ -73,6 +75,8 @@ const Kind = v.strictObject({
 	verb: line,
 	place: slug,
 	top: v.optional(v.boolean('true or false'), false),
+	index: v.optional(v.boolean('true or false'), false),
+	section: v.optional(slug),
 	path: v.optional(slug),
 	name: v.optional(line),
 	summary: v.optional(line),
@@ -82,6 +86,7 @@ const Kind = v.strictObject({
 /**
  * @typedef {object} Place
  * @property {string} id
+ * @property {string} [path] the section it shows, by its address (/about); needed once it opens
  * @property {string} nav the rail label
  * @property {'launch'|'talks'|'later'} stage places not open yet stay dark and unlisted
  * @property {string} district
@@ -101,6 +106,7 @@ const Kind = v.strictObject({
  */
 const Place = v.looseObject({
 	id: slug,
+	path: v.optional(slug),
 	nav: line,
 	stage: v.picklist(['launch', 'talks', 'later'], 'launch, talks or later'),
 	district: slug,
