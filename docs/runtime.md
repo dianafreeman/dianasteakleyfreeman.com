@@ -77,7 +77,7 @@ The rail becomes a bottom sheet of swipeable cards. The centered card drives the
 
 ### First visit and loading
 
-- A first visit gets the intro: it opens close on Home's lit window and pulls back to the whole city. It is skipped on return (localStorage `dsf-welcomed`).
+- A first visit gets the intro: it opens close on the Apartment's lit window and pulls back to the whole city. It is skipped on return (localStorage `dsf-welcomed`).
 - The loading cover is up from the first paint. It lifts once frames come steadily, or after 10 frames or 8 seconds. Only then does the intro start, or the deep link's place open.
 - Without WebGL, or if the city fails to load, the cover goes and the pages stay as documents beside the rail.
 

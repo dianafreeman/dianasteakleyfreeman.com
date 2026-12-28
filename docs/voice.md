@@ -48,7 +48,7 @@ The rail shows "Step inside" for every place. The place's own invitation shows u
 
 | Place            | Invitation             | Arrival announcement                              |
 | ---------------- | ---------------------- | ------------------------------------------------- |
-| Home             | Come on in             | You let yourself in.                              |
+| Apartment        | Come on in             | You let yourself in.                              |
 | Workshop         | Have a look around     | You step into the workshop. The server rack hums. |
 | Library          | Step inside            | You step into the reading room.                   |
 | Theatre          | Take your seat         | You find your seat as the house lights dim.       |
@@ -75,13 +75,13 @@ Opening announces "Opened [title]". Framing an item without opening it says "Loo
 
 ### Leaving
 
-| Moment         | Label                                                                  | Announcement                     |
-| -------------- | ---------------------------------------------------------------------- | -------------------------------- |
-| Closing a page | Back to the [place]. Home: "Back home". City Hall: "Back to City Hall" |                                  |
-| Leaving a room | The city                                                               | You step back out onto [street]. |
-| Overview       | See the whole city                                                     | The city spreads out below you.  |
+| Moment         | Label                                               | Announcement                     |
+| -------------- | --------------------------------------------------- | -------------------------------- |
+| Closing a page | Back to the [place]. City Hall: "Back to City Hall" |                                  |
+| Leaving a room | The city                                            | You step back out onto [street]. |
+| Overview       | See the whole city                                  | The city spreads out below you.  |
 
-Streets: Home and Community Center lead onto Cermak Road, everything else onto Randolph Street.
+Streets: the Apartment and Community Center lead onto Cermak Road, everything else onto Randolph Street.
 
 ## Everywhere else
 

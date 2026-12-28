@@ -22,7 +22,7 @@ A place is a building. Each has a folder of markdown under `src/content/`, and s
 
 | id        | Rail label       | Section          | Holds                                           | Stage  |
 | --------- | ---------------- | ---------------- | ----------------------------------------------- | ------ |
-| home      | Home             | `/about`         | The bio, career chapters, contact               | launch |
+| home      | Apartment        | `/about`         | The bio, career chapters, contact               | launch |
 | workshop  | Workshop         | `/projects`      | Case studies                                    | launch |
 | services  | City Hall        | `/info`          | Privacy, accessibility, feedback, configuration | launch |
 | library   | Library          | `/writing`       | Research, essays, poems                         | launch |
@@ -55,7 +55,7 @@ A kind says what an entry is. It decides which place shows it, where its URL is,
 - `section` names another section instead. This lets poems move to the Coffee shop and stay at `/writing/<slug>`.
 - `path` adds a segment under the section, and gives the kind an index page there. Career chapters live at `/about/career/<slug>`, and the list of them is at `/about/career`.
 - `top: true` puts entries at `/<slug>`, for pages people expect at the top level: contact and the City Hall pages.
-- `index: true` makes the entry its place's own text, at the section's address. The bio is Home's: it is the page at `/about`, it leads the rail inside Home, and it is not an object in the room.
+- `index: true` makes the entry its place's own text, at the section's address. The bio is the Apartment's: it is the page at `/about`, it leads the rail inside the Apartment, and it is not an object in the room.
 - `schema` is the schema.org type for search engines.
 
 ## Writing an entry
@@ -115,18 +115,18 @@ Edit wording there, never in a component. The wording rules are in [voice.md](vo
 
 A URL says what the content is, never which building shows it. That reads well in a search result and never has to change later, even if a building does.
 
-| URL                          | The page                                 | What the city does                     |
-| ---------------------------- | ---------------------------------------- | -------------------------------------- |
-| `/`                          | The rail                                 | Shows the whole city                   |
-| `/writing`                   | A section: its description and contents  | Enters the Library                     |
-| `/writing/digital-self-care` | One entry                                | Enters the Library and opens the entry |
-| `/about`                     | Home's section, which is the bio         | Enters Home                            |
-| `/about/career`              | Every career chapter, with a description | Enters Home                            |
-| `/about/career/ascent`       | One chapter                              | Enters Home and opens the chapter      |
-| `/contact`                   | A top-level entry                        | Enters Home and opens the letter       |
-| `/info`                      | City Hall's section                      | Enters City Hall                       |
-| `/privacy`, `/configuration` | Top-level entries                        | Enters City Hall and opens the window  |
-| `/directory`                 | Every place and entry as plain text      | Shows the city behind, nothing else    |
+| URL                          | The page                                  | What the city does                         |
+| ---------------------------- | ----------------------------------------- | ------------------------------------------ |
+| `/`                          | The rail                                  | Shows the whole city                       |
+| `/writing`                   | A section: its description and contents   | Enters the Library                         |
+| `/writing/digital-self-care` | One entry                                 | Enters the Library and opens the entry     |
+| `/about`                     | The Apartment's section, which is the bio | Enters the Apartment                       |
+| `/about/career`              | Every career chapter, with a description  | Enters the Apartment                       |
+| `/about/career/ascent`       | One chapter                               | Enters the Apartment and opens the chapter |
+| `/contact`                   | A top-level entry                         | Enters the Apartment and opens the letter  |
+| `/info`                      | City Hall's section                       | Enters City Hall                           |
+| `/privacy`, `/configuration` | Top-level entries                         | Enters City Hall and opens the window      |
+| `/directory`                 | Every place and entry as plain text       | Shows the city behind, nothing else        |
 
 One route file, `src/routes/[...path]`, serves every page but the home page and the directory, at any depth. It asks the content layer what the address means, and lists every page for prerendering. Adding content adds pages. The route does not change.
 

@@ -12,10 +12,10 @@ export default {
 };
 
 const place = (name) => ({ render: kitStage(({ buildings }) => buildings.place(name)) });
-const [Home, CityHall, Workshop, Library, Theatre, CommunityCenter] = placeNames.map(place);
+const [Apartment, CityHall, Workshop, Library, Theatre, CommunityCenter] = placeNames.map(place);
 CityHall.name = 'City Hall';
 CommunityCenter.name = 'Community Center';
-export { Home, CityHall, Workshop, Library, Theatre, CommunityCenter };
+export { Apartment, CityHall, Workshop, Library, Theatre, CommunityCenter };
 
 export const Ordinary = {
 	render: kitStage(({ buildings }, o) => buildings.ordinary(o)),

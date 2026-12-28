@@ -281,7 +281,7 @@ const CHAPTER = {
 
 const ABOUT = {
 	room: 'home',
-	kicker: 'Home',
+	kicker: 'Apartment',
 	title: 'Who I am',
 	dek: "I'm an engineer and social scientist. I build technology that serves people, and I treat accessibility and humane design as architectural requirements, not features.",
 	kind: 'About',
@@ -297,7 +297,7 @@ const ABOUT = {
 
 const CONTACT = {
 	room: 'home',
-	kicker: 'Home',
+	kicker: 'Apartment',
 	title: 'Get in touch',
 	dek: 'A note here reaches me. LinkedIn works too.',
 	kind: 'Contact',

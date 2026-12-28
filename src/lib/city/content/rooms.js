@@ -20,7 +20,7 @@ const shaped = (place, types, more = () => ({})) =>
 		listed: true
 	}));
 
-// Home knows its three pages by id, and a chapter's year apart from its name: the content has
+// The Apartment knows its three pages by id, and a chapter's year apart from its name: the content has
 // them as one title, "2019 · Ascent".
 const HOME_IDS = { about: 'bio', resume: 'resume', contact: 'contact' };
 const home = () =>

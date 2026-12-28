@@ -4,7 +4,7 @@
 
 	// A list of entries with a description, on the reading surface: a kind's index page
 	// (/about/career) or a place's page (/writing), where the list is grouped by kind. A place
-	// with its own text (Home's bio, at /about) passes it as children, shown above the list.
+	// with its own text (the Apartment's bio, at /about) passes it as children, shown above the list.
 	let { title, intro, entries, kicker = null, byKind = false, children = undefined } = $props();
 	const groups = $derived(
 		byKind

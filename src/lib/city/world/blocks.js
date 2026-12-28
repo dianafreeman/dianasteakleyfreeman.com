@@ -139,8 +139,8 @@ const blocks = (ctx, { pads, places, kit, scenery }) => {
 			grounds(p);
 		});
 	// A yard block on a lawn, landscaped like the Library grounds: two houses side by side at the
-	// north end, turned to face the street behind them, and Home (content/places.json) staggered
-	// in front of the slot east of them, facing south. They are Home's size, so Home is no bigger
+	// north end, turned to face the street behind them, and the Apartment (content/places.json) staggered
+	// in front of the slot east of them, facing south. They are the Apartment's size, so it is no bigger
 	// than its neighbors.
 	pads
 		.filter((p) => p.kind === 'yard')

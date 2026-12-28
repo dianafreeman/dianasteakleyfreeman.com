@@ -118,7 +118,7 @@ const pickPlace = (id) => {
 	startPreview(id, true);
 	centerCard(placeCard(id));
 };
-// Pointing does nothing during the intro, so the view pulling back from Home isn't interrupted.
+// Pointing does nothing during the intro, so the view pulling back from the Apartment isn't interrupted.
 const pointPlace = (id) => {
 	if (ui.focus || ui.riding || ui.introOn) return;
 	ui.hoverPin = id;

@@ -33,7 +33,7 @@ export default {
 	parameters: { layout: 'fullscreen' }
 };
 
-export const Home = { render: () => stage('home') };
+export const Apartment = { render: () => stage('home') };
 
 export const CityHall = { name: 'City Hall', render: () => stage('services') };
 

@@ -55,11 +55,13 @@ const directory = () =>
 		g.fillText('Directory', w / 2, 86);
 		g.fillRect(44, 116, w - 88, 6);
 		g.textAlign = 'left';
-		['Home', 'Workshop', 'Library', 'Theatre', 'Community Center', 'City Hall'].forEach((t, i) => {
-			g.fillStyle = i === 5 ? '#E8B865' : P.cream;
-			g.font = `700 51px ${SANS}`;
-			g.fillText(t, 48, 220 + i * 132);
-		});
+		['Apartment', 'Workshop', 'Library', 'Theatre', 'Community Center', 'City Hall'].forEach(
+			(t, i) => {
+				g.fillStyle = i === 5 ? '#E8B865' : P.cream;
+				g.font = `700 51px ${SANS}`;
+				g.fillText(t, 48, 220 + i * 132);
+			}
+		);
 	});
 const notice = (t, c) =>
 	tex(320, 420, (g, w, h) => {

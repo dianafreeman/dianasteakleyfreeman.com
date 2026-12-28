@@ -96,7 +96,7 @@ const ground = (ctx, scenery) => {
 		pad(a, b, -12.4, -4.7, i === 2 ? 'park' : 'walk');
 	});
 	// Across the South Branch: the West Loop (Systems) to the north with its rail yard, and to the
-	// south Home and two two-flats on a lawn.
+	// south the Apartment and two two-flats on a lawn.
 	pad(...WEST_LOOP, -12.4, -6.6, 'rail');
 	pad(...WEST_LOOP, -6.4, -2.8, 'loft');
 	pad(...WEST_LOOP, -1.6, 2.9, 'loft');

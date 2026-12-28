@@ -87,7 +87,6 @@
 	},
 	"room": {
 		"fallback": "room",
-		"backHome": "Back home",
 		"backHall": "Back to City Hall",
 		"backTo": "Back to the {place}",
 		"backToRoom": "Back to the room",
@@ -121,7 +120,6 @@
 			"exit": "Stop driving",
 			"door": "Step inside the {name}",
 			"doors": {
-				"home": "Go home",
 				"services": "Step inside City Hall"
 			},
 			"stopLabel": "{door} →"

@@ -55,7 +55,7 @@ const buildRoom = async (id) => {
 		id,
 		url: c.url,
 		where: c.where,
-		desc: intro(id)?.summary ?? c.desc, // a place with its own text (Home's bio) leads with it
+		desc: intro(id)?.summary ?? c.desc, // a place with its own text (the Apartment's bio) leads with it
 		items: listed.map((it) => ({
 			title: it.data.title,
 			kind: it.data.label,

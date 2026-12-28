@@ -8,13 +8,9 @@ import { S, say } from '$lib/city/core/copy.js';
 // Lost & Found, the home page). The directory and the Lost & Found are City Hall's.
 const HALL = 'services';
 
-/** The way back from a room, worded for it: "Back home", "Back to City Hall", "Back to the library". */
+/** The way back from a room, worded for it: "Back to City Hall", "Back to the library". */
 const backLabel = (p) =>
-	p.id === 'home'
-		? S.room.backHome
-		: p.id === HALL
-			? S.room.backHall
-			: say(S.room.backTo, { place: p.where.toLowerCase() });
+	p.id === HALL ? S.room.backHall : say(S.room.backTo, { place: p.where.toLowerCase() });
 
 /**
  * @param {object} data the route's data

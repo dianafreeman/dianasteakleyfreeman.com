@@ -10,7 +10,7 @@ import { Entry, Kind, Place, check } from './schema.js';
 // all read from here, so one list feeds all three.
 //
 // URLs say what the content is, never which building shows it. Each open place shows a section
-// (its `path`: Home shows /about, the Library /writing), and a kind's entries live under its
+// (its `path`: the Apartment shows /about, the Library /writing), and a kind's entries live under its
 // section (its place's, unless the kind names another), below the kind's own `path` if it has
 // one (/about/career/<slug>). A kind with `top: true` serves its entries at /<slug> instead,
 // and a kind with `index: true` is its place's own text, at the section's address (the bio at
@@ -137,7 +137,7 @@ const kind = (id) => kindOf.get(id);
  */
 const entries = ({ kind: k, place: p } = {}) =>
 	ITEMS.filter((e) => (!k || e.kind === k) && (!p || e.place === p));
-/** A place's own text (the bio is Home's), published, or undefined. */
+/** A place's own text (the bio is the Apartment's), published, or undefined. */
 const intro = (id) => LIVE.find((e) => e.place === id && kindOf.get(e.kind).index);
 /** One published entry by its URL. */
 const entry = (url) => LIVE.find((e) => e.url === url);

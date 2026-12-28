@@ -121,10 +121,10 @@ export const RIG = {
 
 // Where the camera goes. The overview looks at overviewTarget from the starting place, pulled in
 // by overviewZoom so the in-focus middle of the blur fills more of the screen. The opening is the
-// intro's close view of Home's lit window. preview is each place's view when pointed at, as a
+// intro's close view of the Apartment's lit window. preview is each place's view when pointed at, as a
 // direction [dx, dy, dz] from the place and a distance: the Library sits behind the L on Cermak,
 // so its view looks down over the track; City Hall faces east onto its street, so its view comes
-// from that side; Home, across the river and back from the street on its lawn, needs less height.
+// from that side; the Apartment, across the river and back from the street on its lawn, needs less height.
 export const POSES = {
 	overviewTarget: [-6.0, 0.5, 0],
 	overviewZoom: 0.8,

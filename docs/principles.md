@@ -6,7 +6,7 @@ The standards every change is held to. Read this before changing anything visibl
 
 "The city is made of ordinary people."
 
-Downtown is the institutions: the Theatre, the Library, the Workshop, offices, and two towers that stand in for the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary buildings. Home is a small house on a lawn across the river, next to two others the same size. Only its colors and lit windows set it apart.
+Downtown is the institutions: the Theatre, the Library, the Workshop, offices, and two towers that stand in for the Sears and Hancock towers. In front of downtown is a neighborhood of ordinary buildings. The Apartment is a small two-flat on a lawn across the river, next to two others the same size. Only its colors and lit windows set it apart.
 
 Never make the house bigger, grander or louder than its neighbors. That contrast is the point.
 
