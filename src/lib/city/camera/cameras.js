@@ -1,7 +1,8 @@
 import { Box3, MathUtils, PerspectiveCamera, Scene } from '../core/three.js';
 import { V, reduce } from '../core/env.js';
-import { camera, renderer, scene } from '../core/renderer.js';
-import { roomLights } from '../core/scene.js';
+import { camera, renderer } from '../core/renderer.js';
+import { createRoomLights } from '../build/room-kit/roomLook.js';
+import { FOV as ROOM_FOV, VIEWS, orbit } from '../build/room-kit/roomCameras.js';
 import { CAMERA, POSES, RIG } from '../look.js';
 import { isMobile } from '../ui/breakpoints.js';
 import { ui } from '../run/state.svelte.js';
@@ -42,29 +43,31 @@ const fitOverview = () => {
 };
 const atOpening = () => city.set(OPENING.p, OPENING.t);
 
-// The room camera and scene. Inside, the visitor can turn and zoom within the room's open front,
-// but not pan.
+// The room camera and scene, under the room kit's own lights and night sky
+// (build/room-kit/roomLook.js). Inside, the visitor can turn and zoom within the room's open
+// front, but not pan.
 const roomScene = new Scene();
-roomScene.background = scene.background;
 const roomCam = new PerspectiveCamera(
-	CAMERA.room.fov,
+	ROOM_FOV,
 	innerWidth / innerHeight,
 	CAMERA.room.near,
 	CAMERA.room.far
 );
 const room = rig(roomCam, renderer.domElement, { ...RIG.room });
-roomLights(roomScene);
+createRoomLights({ scene: roomScene, renderer });
 const sph = (az, pol, r, t) =>
 	V(
 		t.x + Math.sin(az) * Math.sin(pol) * r,
 		t.y + Math.cos(pol) * r,
 		t.z + Math.cos(az) * Math.sin(pol) * r
 	);
-// The view of a room from its open front.
-const roomHome = () => ({
-	p: sph(0.78, 0.98, isMobile() ? 18 : 14.5, V(0, 1.0, 0)),
-	t: V(0, 1.0, 0)
-});
+// The view of a room from its open front: the kit's desktop view, or on a phone its view above
+// the closed tray. The rail's room is made beside it by viewOffset(), not by the kit's shift.
+const roomView = () => (isMobile() ? VIEWS.phoneTrayClosed : VIEWS.desktop);
+const roomHome = () => {
+	const v = roomView();
+	return { p: orbit(v), t: V(...v.t) };
+};
 
 // Rides (run/rides/) take over the city camera: ride.step runs each frame in place of the
 // controls, and ride.fov is their lens while one is on.
@@ -84,7 +87,6 @@ const resize = () => {
 	camera.aspect = innerWidth / innerHeight;
 	lens();
 	roomCam.aspect = camera.aspect;
-	roomCam.fov = camera.aspect < CAMERA.tallBelow ? CAMERA.room.fovTall : CAMERA.room.fov;
 	roomCam.updateProjectionMatrix();
 	fitOverview();
 	const m = isMobile();
@@ -94,6 +96,8 @@ const resize = () => {
 	city.cc.minPolarAngle = m ? RIG.phoneTilt : RIG.city.minPolarAngle;
 	city.cc.maxPolarAngle = m ? RIG.phoneTilt : RIG.city.maxPolarAngle;
 	room.inputs({ rotate: !m, zoom: !m });
+	// The phone's view is further out than a desktop visitor may zoom.
+	room.cc.maxDistance = m ? roomView().r : RIG.room.maxDistance;
 	ui.mobile = m;
 };
 addEventListener('resize', resize);

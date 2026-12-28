@@ -8,12 +8,14 @@
 	// What can be pointed at: each open place's building (its signs are part of it) in the city,
 	// each item in a room. The objects stay where the city put them (attach={false}); this only
 	// gives them pointer events. Only the nearest thing under the pointer counts
-	// (stopPropagation). run/preview.js and run/room.js decide what pointing and clicking do.
+	// (stopPropagation). A room item may be more than one object (Feedback's booth and ballot box);
+	// each answers for the item. run/preview.js and run/room.js decide what pointing and clicking do.
 	const places = CONTENT.filter(active).map((c) => ({ id: c.id, o: H.places.get(c.id).g }));
 	// A click that hits none of the places. Every place not under the pointer hears about a click
 	// it missed, so one listener is enough, and it checks that nothing was hit.
 	const hits = useInteractivity();
 	const missed = (e) => hits.initialHits.length === 0 && act.missPlace?.(e);
+	const objects = $derived(world.roomItems.flatMap((it) => it.groups.map((g) => ({ it, g }))));
 </script>
 
 {#if ui.mode === 'city'}
@@ -35,9 +37,9 @@
 		/>
 	{/each}
 {:else}
-	{#each world.roomItems as it (it.g.uuid)}
+	{#each objects as { it, g } (g.uuid)}
 		<T
-			is={it.g}
+			is={g}
 			attach={false}
 			dispose={false}
 			onclick={(e) => {

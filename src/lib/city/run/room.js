@@ -1,20 +1,20 @@
 import { goto } from '$app/navigation';
-import { Box3, Group, MathUtils } from '../core/three.js';
-import { C, V, reduce, say } from '../core/env.js';
+import { Box3 } from '../core/three.js';
+import { V, reduce, say } from '../core/env.js';
 import { CONTENT } from '../content/places.js';
-import { entries, intro } from '$lib/content';
-import { loadRoom, roomShadows } from '../build/rooms/index.js';
-import { H } from '../threlte/handles.js';
+import { roomFor } from '../content/rooms.js';
+import { intro } from '$lib/content';
+import { focusView } from '../build/room-kit/roomCameras.js';
 import { S } from '../core/copy.js';
 import { cursor, room, roomCam, roomHome } from '../camera/cameras.js';
 import { ui, world } from './state.svelte.js';
 
-// Inside a place: building the room (its builder loads on first entry) and throwing it away,
-// its items (the place's entries, from the content layer), pointing at them, framing one from
-// the rail, and opening one as the page that grows out of it.
+// Inside a place: building the room (the room kit, build/room-kit, loads on first entry) and
+// throwing it away, its items (the place's entries, from the content layer, content/rooms.js),
+// pointing at them, framing one from the rail, and opening one as the page that grows out of it.
 
 const roomState = {
-	group: null, // the room being visited
+	built: null, // the room being visited, as the kit built it
 	focusItem: null, // the room item open as a page
 	preview: null, // the room item framed from the rail
 	leaveT: null,
@@ -22,46 +22,41 @@ const roomState = {
 };
 const items = () => world.roomItems;
 
-// A room owns its materials, its own pictures, and any geometry that isn't a shared box. Boxes it
-// added to the shared cache (rooms pick some sizes at random) go with it. The pictures every room
-// shares (the skyline, the city's textures) are marked shared.
-const disposeRoom = (g) => {
-	const { geoCache, tex } = H.ctx;
-	g.userData.ownKeys.forEach((k) => geoCache.delete(k));
-	const sharedMaps = new Set(Object.values(tex).map((t) => t.map)),
-		sharedGeos = new Set(geoCache.values());
-	g.traverse((o) => {
-		if (o.geometry && !sharedGeos.has(o.geometry)) o.geometry.dispose();
-		[].concat(o.material || []).forEach((m) => {
-			if (m.map && !sharedMaps.has(m.map) && !m.map.userData.shared) m.map.dispose();
-			m.dispose();
-		});
-	});
-};
-// A room is built from its own random stream with its own materials (core/context.js), so it
-// looks the same on each visit and can be thrown away whole on leaving. Its builder gets the
-// place's published entries in room order and decides which kind becomes which object.
+// The kit loads its fonts before it builds a room, so it is made once, on the first entry.
+let kit = null;
+const loadKit = () =>
+	(kit ??= import('../build/room-kit/roomKit.js').then((m) => m.createRoomKit()));
+
+// The kit builds the room from the place's content, in the same pose on each visit; the last
+// room is thrown away whole. Each item is one entry: g is the object it grows out of (the first
+// of its groups: Feedback is a booth and a ballot box) and data the entry. The rail lists the
+// entries first, in room order, so an item's index is its row; the pages only the room shows
+// (City Hall's Directory and Lost & Found) come after. An entry past what the room shows has no
+// object: it is in the rail and opens straight to its page.
 const buildRoom = async (id) => {
-	const build = await loadRoom(id);
-	if (roomState.group) disposeRoom(roomState.group);
-	const { geoCache } = H.ctx,
-		roomCtx = H.ctx.rng('room:' + id).own(),
-		g = new Group();
-	roomState.group = g;
-	const keysBefore = new Set(geoCache.keys());
-	build(roomCtx, g, entries({ place: id }));
-	g.userData.ownKeys = [...geoCache.keys()].filter((k) => !keysBefore.has(k));
-	roomShadows(g);
-	const list = g.userData.items || [];
-	world.roomGroup = g; // threlte/World.svelte mounts it in roomScene
-	world.roomItems = list;
+	const { room: build } = await loadKit(),
+		{ room: kitId, content } = roomFor(id);
+	roomState.built?.dispose();
+	const built = build(kitId, content);
+	roomState.built = built;
+	const item = (c) => {
+		const groups = built.items.get(c.id) ?? [];
+		return { id: c.id, g: groups[0] ?? null, groups, data: c.data };
+	};
+	const listed = content.filter((c) => c.listed).map(item),
+		unlisted = content
+			.filter((c) => !c.listed)
+			.map(item)
+			.filter((it) => it.g);
+	world.roomGroup = built.group; // threlte/World.svelte mounts it in roomScene
+	world.roomItems = [...listed, ...unlisted];
 	const c = CONTENT.find((q) => q.id === id);
 	ui.room = {
 		id,
 		url: c.url,
 		where: c.where,
 		desc: intro(id)?.summary ?? c.desc, // a place with its own text (Home's bio) leads with it
-		items: list.map((it) => ({
+		items: listed.map((it) => ({
 			title: it.data.title,
 			kind: it.data.label,
 			cta: it.data.verb,
@@ -72,29 +67,11 @@ const buildRoom = async (id) => {
 	ui.hoverItem = -1;
 };
 
-// Where an item is on the screen, for a page to grow out of: its monitor's face, or its box.
-const screenRect = (scr) => {
-	scr.updateWorldMatrix(true, false);
-	const g = scr.geometry.parameters,
-		pts = [
-			[-g.width / 2, -g.height / 2],
-			[g.width / 2, -g.height / 2],
-			[g.width / 2, g.height / 2],
-			[-g.width / 2, g.height / 2]
-		]
-			.map(([x, y]) => V(x, y, 0).applyMatrix4(scr.matrixWorld).project(roomCam))
-			.map((v) => [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight]);
-	const xs = pts.map((q) => q[0]),
-		ys = pts.map((q) => q[1]);
-	return {
-		left: Math.min(...xs),
-		top: Math.min(...ys),
-		width: Math.max(...xs) - Math.min(...xs),
-		height: Math.max(...ys) - Math.min(...ys)
-	};
-};
-const boxRect = (obj) => {
-	const b = new Box3().setFromObject(obj),
+// Where an item is on the screen, for a page to grow out of: its object's box, or for an entry
+// with no object, a point in the middle.
+const itemRect = (it) => {
+	if (!it.g) return { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
+	const b = new Box3().setFromObject(it.g),
 		pts = [];
 	[b.min.x, b.max.x].forEach((x) =>
 		[b.min.y, b.max.y].forEach((y) =>
@@ -110,42 +87,20 @@ const boxRect = (obj) => {
 		height: Math.max(...ys) - Math.min(...ys)
 	};
 };
-const itemRect = (it) => (it.g.userData.screen ? screenRect(it.g.userData.screen) : boxRect(it.g));
-// The view that frames an item.
+// The kit's close-up of an item: its object filling most of the picture, seen from the way it
+// faces.
 const itemPose = (it) => {
-	const box = new Box3().setFromObject(it.g),
-		c = box.getCenter(V(0, 0, 0)),
-		size = box.getSize(V(0, 0, 0)).length();
-	const dist = Math.max(3.2, size * 2.8),
-		dir = V(0.55, 0.45, 1).normalize();
-	if (c.x < -3.5) dir.set(1, 0.4, 0.35).normalize();
-	return { p: c.clone().add(dir.multiplyScalar(dist)), t: c.clone() };
+	const { position, target } = focusView(it.g, { aspect: roomCam.aspect });
+	return { p: position, t: target };
 };
 
-// Pointing at an item lights it up.
+// Pointing at an item lights it up: all of its objects, in the kit's highlight. In the Theatre
+// it also puts that talk on the screen.
 const setHover = (it) => {
 	if (roomState.hover === it) return;
-	const paint = (x, v) =>
-		x &&
-		x.g.traverse((o) => {
-			if (!o.isMesh || !o.material || !o.material.emissive || o.material.isMeshBasicMaterial)
-				return;
-			const m = o.material;
-			if (o.userData.e === undefined) o.userData.e = [m.emissive.getHex(), m.emissiveIntensity];
-			if (v) {
-				if (o.userData.e[0] === 0) {
-					m.emissive.copy(C('#ffcf87'));
-					m.emissiveIntensity = 0.22;
-				} else m.emissiveIntensity = o.userData.e[1] + 0.35;
-			} else {
-				m.emissive.setHex(o.userData.e[0]);
-				m.emissiveIntensity = o.userData.e[1];
-			}
-		});
-	paint(roomState.hover, false);
 	roomState.hover = it;
 	ui.hoverItem = it ? items().indexOf(it) : -1;
-	paint(it, true);
+	roomState.built?.highlight(it?.id ?? null);
 };
 const setRoomPreview = (it) => {
 	roomState.preview = it;
@@ -157,7 +112,7 @@ const startRoomPreview = (it) => {
 	clearTimeout(roomState.leaveT);
 	setRoomPreview(it);
 	setHover(it);
-	if (reduce) return;
+	if (reduce || !it.g) return;
 	room.enabled = false;
 	const pz = itemPose(it);
 	room.fly(pz.p, pz.t, 1000);
@@ -177,28 +132,14 @@ const endRoomPreview = () => {
 	}, 260);
 };
 
-// An item opens as the page that grows out of it (a monitor's screen, or the object itself): the
-// camera moves up to it, the page starts on its outline and fills the window. The page's words
+// An item opens as the page that grows out of its object: the camera moves up to it, the page
+// starts on its outline and fills the window. An entry with no object opens where the camera is. The page's words
 // are the entry's own route, rendered by the layout into ui/Page.svelte, which takes the focus;
 // this only frames it. instant (a page opened by its address) shows it full at once.
 const focusItem = (it, instant = false) => {
 	roomState.focusItem = it;
 	setHover(null);
 	room.enabled = false;
-	const scr = it.g.userData.screen;
-	let pos, tgt;
-	if (scr) {
-		const c = scr.getWorldPosition(V(0, 0, 0));
-		const vf = MathUtils.degToRad(roomCam.fov) / 2,
-			hf = Math.atan(Math.tan(vf) * roomCam.aspect);
-		const dist = Math.max(0.225 / Math.tan(vf), 0.37 / Math.tan(hf)) / 0.62;
-		pos = c.clone().add(V(0, 0, dist));
-		tgt = c.clone();
-	} else {
-		const pz = itemPose(it);
-		pos = pz.p;
-		tgt = pz.t;
-	}
 	const show = () => {
 		ui.page = { rect: itemRect(it), full: instant, closing: false };
 		if (instant) ui.covered = true;
@@ -212,10 +153,12 @@ const focusItem = (it, instant = false) => {
 			);
 		ui.live = say(S.room.opened, { title: it.data.title });
 	};
+	if (!it.g) return show();
+	const { p, t } = itemPose(it);
 	if (instant) {
-		room.set(pos, tgt);
+		room.set(p, t);
 		show();
-	} else room.fly(pos, tgt, 1500, show);
+	} else room.fly(p, t, 1500, show);
 };
 // The page shrinks back onto its object and the camera returns to the room's view; then() runs
 // once it is there.
@@ -259,20 +202,16 @@ const leaveItem = (it) => {
 	ui.tip = null;
 	cursor(false);
 };
-// Each frame inside a room: the camera, and the blinking lights a room may have.
+// Each frame inside a room: the camera.
 const roomStep = (now, dt) => {
 	room.advance(now);
 	room.update(dt);
-	const g = roomState.group;
-	if (g && g.userData.leds && !reduce)
-		g.userData.leds.forEach((l, i) => {
-			l.visible = Math.sin(now * 0.004 + i * 1.7) > -0.6;
-		});
 };
 
 export {
 	roomState,
 	items,
+	loadKit,
 	buildRoom,
 	setHover,
 	setRoomPreview,

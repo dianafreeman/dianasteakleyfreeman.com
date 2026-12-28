@@ -41,7 +41,7 @@ export const ui = $state({
 // The city's Three.js objects that the components need. Fields are $state.raw, so the objects
 // themselves are never wrapped in proxies.
 class World {
-	roomItems = $state.raw([]); // [{ g, data }]
+	roomItems = $state.raw([]); // [{ id, g, groups, data }] (run/room.js)
 	roomGroup = $state.raw(null);
 	labels = $state.raw(null); // the element the place signs are placed in (ui/CityUI.svelte)
 }

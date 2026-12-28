@@ -6,8 +6,15 @@ import { S } from '../core/copy.js';
 import { city, room, roomHome, sph } from '../camera/cameras.js';
 import { cubicInOut as ease } from 'svelte/easing';
 import { ui } from './state.svelte.js';
-import { loadRoom } from '../build/rooms/index.js';
-import { buildRoom, focusItem, items, roomState, setHover, setRoomPreview } from './room.js';
+import {
+	buildRoom,
+	focusItem,
+	items,
+	loadKit,
+	roomState,
+	setHover,
+	setRoomPreview
+} from './room.js';
 
 // Going in and out of a place: the flight to its door, the door opening, the veil, the room
 // appearing (run/room.js builds it), and coming back out to the city. The rail's room title takes
@@ -26,7 +33,7 @@ const veil = (on) => {
 // the room. instant (a page opened by its address) skips the waits and the flight.
 const goInside = (id, instant = false) => {
 	veil(true);
-	loadRoom(id).catch(() => {}); // the room's module loads on first entry: start now, behind the veil
+	loadKit().catch(() => {}); // the room kit loads on first entry: start now, behind the veil
 	const quick = instant || reduce;
 	setTimeout(
 		async () => {

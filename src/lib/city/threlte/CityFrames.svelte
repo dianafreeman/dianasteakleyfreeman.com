@@ -38,8 +38,6 @@
 		]);
 		setHandles(
 			createCity({
-				renderer,
-				background: scene.background,
 				content: { places: CONTENT },
 				kit,
 				scenery
@@ -70,7 +68,8 @@
 	useTask(
 		() => {
 			if (!draw) return;
-			if (post.city && draw[0] === scene) post.city(...draw);
+			const through = draw[0] === scene ? post.city : post.room;
+			if (through) through();
 			else renderer.render(...draw);
 		},
 		{ stage: renderStage, autoInvalidate: false }

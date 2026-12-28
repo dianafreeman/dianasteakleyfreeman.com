@@ -16,9 +16,8 @@ import { spotlights } from './world/spotlights.js';
 //
 // content is { places } (content/places.js). kit is the building kit (build/buildings.js) and
 // scenery the scenery kit (build/scenery.js), made first since their sign font has to load.
-// renderer and background bake the environment map the shiny surfaces reflect (core/scene.js).
-const createCity = ({ renderer, background, content, kit, scenery }) => {
-	const ctx = createContext({ renderer, background });
+const createCity = ({ content, kit, scenery }) => {
+	const ctx = createContext();
 	const land = ground(ctx.rng('ground'), scenery);
 	const town = blocks(ctx.rng('blocks'), { pads: land.pads, places: content.places, kit, scenery });
 	const rail = elevated(ctx.rng('elevated'), scenery);
@@ -69,8 +68,6 @@ const createCity = ({ renderer, background, content, kit, scenery }) => {
 			STATIONS: rail.STATIONS,
 			lpath: rail.lpath,
 			cab: rail.cab,
-			env: ctx.env,
-			glowMats: ctx.glowMats,
 			trees: town.trees,
 			people: life.people
 		}

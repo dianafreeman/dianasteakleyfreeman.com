@@ -5,28 +5,6 @@
 // is plan.js, not here. Colors are hex strings (sRGB); the code wraps them with C(). Light
 // intensities are physical: point and spot lights fall off with the square of distance.
 
-// Indoors: a warm room light and one key light through the open front, fitted to the rooms'
-// shared footprint (see rooms/kit.js). horizon is what shiny surfaces (the water) reflect besides
-// the sky: a few warm and cool glows, [x, y, z, color, radius]. The city's own lights are
-// core/lighting.js.
-export const LIGHTS = {
-	room: {
-		sky: { color: '#ffe9d2', ground: '#4a3a40', intensity: 1.88 },
-		key: {
-			color: '#ffe4c4',
-			intensity: 2.83,
-			position: [7, 11, 8],
-			shadow: { size: 2048, box: 8, near: 1, far: 40, bias: -0.0008, normalBias: 0.04 }
-		}
-	},
-	horizon: [
-		[-25, 6, -30, '#ffcf87', 3],
-		[12, 5, -36, '#ffd9b0', 2.5],
-		[34, 3, -8, '#b9c6ff', 3],
-		[-34, 4, 10, '#ffcf87', 2]
-	]
-};
-
 // A highlighted place (pointed at, in view, or being entered) is lit up and night falls on the
 // rest of the city (run/highlight.js): the city's lights dim to NIGHT, the other places' windows,
 // signs and entrance pools go out, the highlighted place keeps its glow, its spotlight comes on,
@@ -93,8 +71,9 @@ export const SPOT = {
 // kit's units; the theatre's marquee pushes its pool further out.
 export const POOL = { theatre: 5.3, default: 4.6 };
 
-// The cameras: the city's and a room's field of view (wider on a tall screen), their clipping
-// planes, the city camera's starting place, the ride views' fields of view as [wide, tall], and
+// The cameras: the city's field of view (wider on a tall screen), the city's and a room's clipping
+// planes (a room's field of view is the room kit's, build/room-kit/roomCameras.js), the city
+// camera's starting place, the ride views' fields of view as [wide, tall], and
 // the cap on device pixels drawn per CSS pixel (sharpness against speed; ?dpr= overrides it),
 // lower on a phone (ui/breakpoints.js), whose screen is dense and whose graphics are slower.
 export const CAMERA = {
@@ -104,7 +83,7 @@ export const CAMERA = {
 	near: 1,
 	far: 400,
 	start: [-4.1, 52.9, 65.6],
-	room: { fov: 30, fovTall: 44, near: 0.3, far: 120 },
+	room: { near: 0.3, far: 120 },
 	ride: { cab: [60, 74], out: [50, 66] },
 	dprCap: 1.5,
 	dprCapPhone: 1.25
@@ -133,8 +112,8 @@ export const RIG = {
 		maxPolarAngle: 1.12,
 		minAzimuthAngle: 0.12,
 		maxAzimuthAngle: 1.42,
-		minDistance: 9,
-		maxDistance: 19,
+		minDistance: 14, // the room kit's desktop view is 23.6 away; a phone's is set in camera/cameras.js
+		maxDistance: 30,
 		azimuthRotateSpeed: 0.45,
 		polarRotateSpeed: 0.45
 	}

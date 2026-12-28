@@ -39,9 +39,9 @@ scene.background = skyTexture();
 const camera = new PerspectiveCamera(CAMERA.fov, innerWidth / innerHeight, CAMERA.near, CAMERA.far);
 camera.position.set(...CAMERA.start);
 
-// How the city's frames are drawn (threlte/CityFrames.svelte): straight to the screen until
-// run/post.js sets post.city, which draws the city scene through its passes (occlusion, bloom, the
-// tilt-shift blur and tone mapping). Rooms always draw straight.
-const post = { city: null };
+// How frames are drawn (threlte/CityFrames.svelte): straight to the screen until run/post.js sets
+// post.city, which draws the city scene through its passes (occlusion, bloom, the tilt-shift blur
+// and tone mapping), and post.room, which draws a room through the room kit's.
+const post = { city: null, room: null };
 
 export { renderer, makeRenderer, DPR_CAP, DPR_DEFAULT, scene, camera, lights, post };

@@ -71,17 +71,16 @@ yarn build-storybook    # static build in storybook-static/
 
 Stories live in `stories/`, a tree that mirrors `src/`. Story args are the model's options, so the controls edit them.
 
-| Group               | Shows                                                                                        |
-| ------------------- | -------------------------------------------------------------------------------------------- |
-| Buildings           | The six places, the ordinary buildings and the two towers                                    |
-| Buildings/Rooms     | Each room                                                                                    |
-| Buildings/New rooms | The room kit's rooms, which are to replace them. Drag, right-drag and scroll move the camera |
-| Scenery             | The scenery sets, then each piece                                                            |
-| Moments             | The real page, opened on one moment                                                          |
-| Reading/Pages       | One sample page per kind of content, built from blocks                                       |
-| Reading/Blocks      | Each block on its own                                                                        |
-| Reading/Lists       | The index, place, directory and Lost & Found pages with real content                         |
-| Reading/Entries     | Every published entry from its own markdown                                                  |
+| Group           | Shows                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Buildings       | The six places, the ordinary buildings and the two towers                                                                        |
+| Buildings/Rooms | Each room, filled as the city fills it, with controls for how many entries it shows. Drag, right-drag and scroll move the camera |
+| Scenery         | The scenery sets, then each piece                                                                                                |
+| Moments         | The real page, opened on one moment                                                                                              |
+| Reading/Pages   | One sample page per kind of content, built from blocks                                                                           |
+| Reading/Blocks  | Each block on its own                                                                                                            |
+| Reading/Lists   | The index, place, directory and Lost & Found pages with real content                                                             |
+| Reading/Entries | Every published entry from its own markdown                                                                                      |
 
 A model story stands on a stage that lights it with the city's lights and sky, stands it on its floor, and draws only when something changes. A kit builder gets both kits. Storybook serves `static/`, so sample pictures show.
 

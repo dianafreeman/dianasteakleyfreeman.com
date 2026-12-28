@@ -199,7 +199,6 @@ const haloTex = (() => {
 			g.fillRect(0, 0, 64, 64);
 		}));
 })();
-export const halos = [];
 export const halo = (g, s, x, y, z, o = 0.42) => {
 	const p = new THREE.Sprite(
 		new THREE.SpriteMaterial({
@@ -215,7 +214,6 @@ export const halo = (g, s, x, y, z, o = 0.42) => {
 	p.userData.halo = true;
 	p.position.set(x, y, z);
 	g.add(p);
-	halos.push(p);
 	return p;
 };
 export const pool = (g, x, y, z, i = 4, d = 5) => {

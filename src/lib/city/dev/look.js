@@ -9,7 +9,6 @@ import {
 } from '../core/three.js';
 import { C } from '../core/env.js';
 import { lights, renderer, scene } from '../core/renderer.js';
-import { H } from '../threlte/handles.js';
 import { roomScene } from '../camera/cameras.js';
 import { EVENING, HL, NIGHT, repaint } from '../run/highlight.js';
 import { MODES, TILT, setTilt } from '../run/tiltshift.js';
@@ -37,7 +36,6 @@ const recompile = () =>
 			})
 		)
 	);
-const state = { glow: 1 };
 // The lights' and lit windows' brightness at evening: run/highlight.js figures night from them.
 const evening = (id) => ({
 	get: () => EVENING[id],
@@ -92,25 +90,7 @@ const GROUPS = [
 			{ id: 'env', label: 'Reflections', min: 0, max: 1, ...evening('env') }
 		]
 	],
-	[
-		'Glow',
-		[
-			{ id: 'ordinary', label: 'Ordinary windows', min: 0, max: 2, ...evening('ordinary') },
-			{
-				id: 'glow',
-				label: 'Lamps & panes',
-				min: 0,
-				max: 2,
-				get: () => state.glow,
-				set: (v) => {
-					state.glow = v;
-					H.glowMats.forEach((m) => {
-						m.emissiveIntensity = m.userData.glow * v;
-					});
-				}
-			}
-		]
-	],
+	['Glow', [{ id: 'ordinary', label: 'Ordinary windows', min: 0, max: 2, ...evening('ordinary') }]],
 	[
 		'Post',
 		[

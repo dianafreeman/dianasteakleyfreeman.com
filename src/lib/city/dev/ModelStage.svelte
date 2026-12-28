@@ -14,7 +14,6 @@
 		Vector3,
 		WebGLRenderer
 	} from '$lib/city/core/three.js';
-	import { roomLights } from '$lib/city/core/scene.js';
 	import {
 		configureRenderer,
 		createCityComposer,
@@ -38,19 +37,11 @@
 	// kit builder instead, (kits, options) => Group, given the building kit and the scenery kit
 	// (build/buildings.js, build/scenery.js) as { buildings, scenery }, made once the sign font
 	// has loaded. A model built on the board's surface says how high that is in userData.base,
-	// and the stage stands it on its floor. lights is 'city' or 'room'; sky is 'night' (the city's)
-	// or 'sunset', the handoff's two skies, with the city's table shadow under the model; ground
-	// is the floor's color (the lawn), or null for no floor (a set brings its own ground, and so
-	// does a room). The key light's shadow is fitted to the model. It draws only when something
-	// changes.
-	let {
-		build = null,
-		model = null,
-		options = {},
-		ground = colors.lawn,
-		lights = 'city',
-		sky = 'night'
-	} = $props();
+	// and the stage stands it on its floor. sky is 'night' (the city's) or 'sunset', the
+	// handoff's two skies, with the city's table shadow under the model; ground is the floor's
+	// color (the lawn), or null for no floor (a set brings its own ground). The key light's shadow
+	// is fitted to the model. It draws only when something changes.
+	let { build = null, model = null, options = {}, ground = colors.lawn, sky = 'night' } = $props();
 
 	let host = $state(),
 		draw = () => {},
@@ -69,9 +60,8 @@
 		};
 		setSky(sky);
 		// Outdoors the key light keeps the city's direction, with its shadow fitted to the model.
-		const key = lights === 'room' ? null : createCityLights({ scene, renderer }).key;
-		if (lights === 'room') roomLights(scene);
-		else scene.add(createTableShadow());
+		const { key } = createCityLights({ scene, renderer });
+		scene.add(createTableShadow());
 		const keyDir = new Vector3(-9, 16, 20).normalize();
 		const fitShadow = (s) => {
 			const half = Math.max(s.radius * 1.2, 0.4),
@@ -161,7 +151,7 @@
 			if (made) current = made;
 			else {
 				// A fresh context each time: the same model built twice is the same model.
-				ctx = createContext({ renderer, background: scene.background });
+				ctx = createContext();
 				current = ctx.place(b(ctx, o));
 				ctx.add(current);
 				ctx.parts.list.forEach((p) => p !== current && current.add(p));
@@ -169,7 +159,7 @@
 			current.position.y = -(current.userData.base ?? 0);
 			scene.add(current);
 			box.setFromObject(current).getBoundingSphere(sphere);
-			if (key) fitShadow(sphere);
+			fitShadow(sphere);
 			floor.visible = gr != null;
 			if (floor.visible) floor.material.color.set(gr);
 			floor.scale.setScalar(Math.max(3, sphere.radius * 1.6));

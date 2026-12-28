@@ -92,7 +92,10 @@
 		"backTo": "Back to the {place}",
 		"backToRoom": "Back to the room",
 		"opened": "Opened {title}",
-		"looking": "Looking at {title}"
+		"looking": "Looking at {title}",
+		"signs": {
+			"community": "Bring what you can. Take what you need"
+		}
 	},
 	"boot": {
 		"building": "Building the city…",

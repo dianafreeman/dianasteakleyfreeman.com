@@ -12,14 +12,15 @@ How the 3D city is built. The code is `src/lib/city/`.
 | What is built, and in what order                   | `index.js`                           |
 | A building's shape                                 | `build/buildings.js` (ask first)     |
 | A scenery piece: trees, lamps, people, cars, boats | `build/scenery.js`, `build/parts.js` |
-| A room's interior                                  | `build/rooms/<place>.js`             |
+| A room's interior                                  | `build/room-kit/<room>.js`           |
+| Which entries a room shows, and as what            | `content/rooms.js`                   |
 | How pieces are placed on the board                 | `world/*.js`                         |
 | City lights, shadows and post-processing           | `core/lighting.js`                   |
 
 ## Three files hold every number
 
 - **`plan.js` is the board.** The land, the lake, the river and its South Branch, the street grid, the blocks, the L loop and its stations, the bridges. Every module that places something reads its coordinates here. Move a street and its markings, its signs, its lanes and the L above it all move.
-- **`look.js` is the look.** Room and horizon lights, the highlight and night values, shadow frequency, the tilt-shift blur, the spotlight, the camera's limits and poses, the idle turn. The dev panel edits these live and copies them out as code.
+- **`look.js` is the look.** The highlight and night values, shadow frequency, the tilt-shift blur, the spotlight, the camera's limits and poses, the idle turn. The dev panel edits these live and copies them out as code.
 - **`theme.js` is the paint.** The approved palette: roads, walks, lawns, water, ordinary buildings, and each place's wall and base colors.
 
 Units are the city's own. A building storey is about 1. x runs east and z runs south. The lake fills the east edge.
@@ -83,11 +84,11 @@ The ordinary buildings on the blocks and the two towers come from the same kit a
 
 ## Rooms
 
-A room is built the first time its door is entered and thrown away on leaving, so memory does not grow with visits. Its builder is loaded on demand, so rooms are not in the main bundle.
+Rooms come from the room kit in `build/room-kit/`: one file per room, the shapes, paint and printed text they share (`kit.js`), their lights and post-processing (`roomLook.js`) and their camera views and close-ups (`roomCameras.js`). The kit loads the first time a door is entered, so rooms are not in the main bundle. A room is thrown away when the next one is built, so memory does not grow with visits.
 
-Each room asks the content layer for its place's entries and gives each kind a prop: books for research, manuscripts for essays, screens for case studies. The number of objects comes from the content, not the builder.
+`content/rooms.js` gives each room its place's entries in the shape the kit reads: books for research, manuscripts for essays, screens for case studies. The number of objects comes from the content, up to what each room can hold. An entry past that is still in the rail and opens straight to its page.
 
-All rooms share a shell, lights and props from `build/rooms/kit.js`, and draw their text textures with `build/rooms/textures.js`.
+Rooms have their own lights, night sky and post-processing (occlusion and bloom), not the city's, because the room's left wall would block the city's key light.
 
 ## Adding a model
 

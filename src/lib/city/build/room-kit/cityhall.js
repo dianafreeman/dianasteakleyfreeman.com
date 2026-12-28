@@ -25,7 +25,6 @@ import {
 	tex,
 	tiles,
 	torus,
-	tube,
 	wrap
 } from './kit.js';
 
@@ -47,7 +46,7 @@ const win = (n, t) =>
 		fitLine(g, t, 134, h / 2 + 4, w - 150, { size: 62, min: 28 });
 	});
 const directory = () =>
-	tex(560, 700, (g, w, h) => {
+	tex(560, 980, (g, w, h) => {
 		g.fillStyle = P.ink;
 		g.fillRect(0, 0, w, h);
 		g.fillStyle = P.cream;
@@ -58,8 +57,8 @@ const directory = () =>
 		g.textAlign = 'left';
 		['Home', 'Workshop', 'Library', 'Theatre', 'Community Center', 'City Hall'].forEach((t, i) => {
 			g.fillStyle = i === 5 ? '#E8B865' : P.cream;
-			g.font = `700 48px ${SANS}`;
-			g.fillText(t, 48, 196 + i * 88);
+			g.font = `700 51px ${SANS}`;
+			g.fillText(t, 48, 220 + i * 132);
 		});
 	});
 const notice = (t, c) =>
@@ -89,18 +88,6 @@ const plaque = () =>
 		g.font = `700 34px ${SANS}`;
 		g.fillText('MMXXVI', w / 2, 242);
 	});
-const serving = () =>
-	tex(330, 130, (g, w, h) => {
-		g.fillStyle = P.ink;
-		g.fillRect(0, 0, w, h);
-		g.fillStyle = P.cream;
-		g.font = `700 32px ${SANS}`;
-		g.fillText('Now', 24, 54);
-		g.fillText('serving', 24, 92);
-		g.fillStyle = '#ffb548';
-		g.font = `700 104px ${SANS}`;
-		g.fillText('01', 178, 102);
-	});
 const clock = () =>
 	tex(256, 256, (g, w) => {
 		g.fillStyle = P.paper;
@@ -123,7 +110,7 @@ const clock = () =>
 		g.lineTo(118, 44);
 		g.stroke();
 	});
-export const flagTex = () =>
+const flagTex = () =>
 	tex(420, 260, (g, w, h) => {
 		g.fillStyle = '#efe8da';
 		g.fillRect(0, 0, w, h);
@@ -156,32 +143,37 @@ export const build = (g, { content, item }) => {
 		if (i) return;
 		box(g, 0.16, 2.95, 0.5, P.cream, LEFT + 0.06, 0.2, z - 0.75, 0.05);
 	});
-	// service counter with three windows
-	const cx = -0.83,
-		cw = 4.9,
+	// service counter with two windows
+	const cx = -1.66,
+		cw = 3.24,
+		pitch = 1.62,
+		ww = 1.3,
 		cz = BACK + 0.6,
 		wd = P.walnutLight;
 	box(g, cw, 1.0, 0.72, wd, cx, 0, cz, 0.05);
-	for (let i = 0; i < 6; i++)
-		box(g, 0.66, 0.62, 0.06, P.walnut, cx - 2.02 + i * 0.81, 0.2, cz + 0.36, 0.035);
+	for (let i = 0, n = 4; i < n; i++)
+		box(g, 0.66, 0.62, 0.06, P.walnut, cx + (i - (n - 1) / 2) * 0.81, 0.2, cz + 0.36, 0.035);
 	box(g, cw + 0.16, 0.13, 0.92, P.cream, cx, 1.0, cz + 0.04, 0.05);
 	box(g, cw, 1.25, 0.1, '#3a281f', cx, 1.1, cz - 0.42, 0.02);
 	box(g, cw, 0.62, 0.3, wd, cx, 2.28, cz - 0.06, 0.06);
 	[
 		['1', 'accessibility'],
-		['2', 'privacy-settings'],
-		['3', 'feedback']
+		['2', 'privacy-settings']
 	].forEach(([n, id], i) => {
 		const e = byId(content, id),
-			t = e?.short ?? e?.title ?? '';
-		const wg = item(e, g);
-		const x = cx + (i - 1) * 1.62,
+			t = e?.short ?? e?.title ?? '',
+			wg = item(e, g);
+		const x = cx + (i - 0.5) * pitch,
 			z = cz + 0.02;
-		box(wg, 1.3, 1.1, 0.05, glow('#ffae4a', 0.5), x, 1.14, cz - 0.34, 0.01).castShadow = false;
+		box(wg, ww, 1.1, 0.05, glow('#ffae4a', 0.5), x, 1.14, cz - 0.34, 0.01).castShadow = false;
 		box(wg, 0.5, 0.5, 0.06, P.walnut, x + 0.3, 1.14, cz - 0.28, 0.03);
-		[-1, 1].forEach((k) => box(wg, 0.14, 1.18, 0.18, P.cream, x + k * 0.73, 1.12, z, 0.05));
-		for (let b = 0; b < 5; b++) cyl(wg, 0.022, 0.022, 0.5, br, x - 0.46 + b * 0.23, 1.78, z);
-		const ra = cyl(wg, 0.028, 0.028, 1.32, br, x - 0.66, 1.78, z);
+		[-1, 1].forEach((k) =>
+			box(wg, 0.14, 1.18, 0.18, P.cream, x + k * (ww / 2 + 0.08), 1.12, z, 0.05)
+		);
+		const bars = 5;
+		for (let b = 0; b < bars; b++)
+			cyl(wg, 0.022, 0.022, 0.5, br, x + (b - (bars - 1) / 2) * 0.23, 1.78, z);
+		const ra = cyl(wg, 0.028, 0.028, ww + 0.02, br, x - ww / 2 - 0.01, 1.78, z);
 		ra.rotation.z = -Math.PI / 2;
 		box(wg, 1.52, 0.42, 0.07, P.cream, x, 2.38, z + 0.11, 0.05);
 		print(wg, 1.42, 0.33, win(n, t), x, 2.59, z + 0.15, { lit: 0.14 });
@@ -192,8 +184,8 @@ export const build = (g, { content, item }) => {
 		ball(wg, 0.02, br, bx, 1.255, bz);
 		pool(wg, x, 1.7, cz + 0.75, 0.8, 2);
 	});
-	// clock, now serving
-	const ck = cyl(g, 0.31, 0.31, 0.1, br, cx - 0.81, 3.06, BACK + 0.32, 0.03);
+	// clock
+	const ck = cyl(g, 0.31, 0.31, 0.1, br, cx, 3.06, BACK + 0.32, 0.03);
 	ck.rotation.x = Math.PI / 2;
 	const cf = new THREE.Mesh(
 		new THREE.CircleGeometry(0.255, 40),
@@ -205,60 +197,9 @@ export const build = (g, { content, item }) => {
 			emissiveIntensity: 0.12
 		})
 	);
-	cf.position.set(cx - 0.81, 3.06, BACK + 0.425);
+	cf.position.set(cx, 3.06, BACK + 0.425);
 	g.add(cf);
 	ck.position.y = 3.06;
-	box(g, 0.95, 0.4, 0.12, P.ink, cx + 0.81, 2.94, BACK + 0.36, 0.04);
-	print(g, 0.88, 0.34, serving(), cx + 0.81, 3.14, BACK + 0.425, { lit: 0.6 });
-	// suggestion box
-	const sb = item(byId(content, 'feedback'), g, 1.95, 0, -1.15, { ry: -0.2 });
-	cyl(sb, 0.27, 0.3, 0.08, P.ink, 0, 0, 0);
-	cyl(sb, 0.07, 0.07, 0.95, P.ink, 0, 0, 0);
-	box(sb, 0.74, 0.58, 0.5, P.navy, 0, 0.95, 0, 0.07);
-	box(sb, 0.42, 0.03, 0.1, P.ink, 0, 1.515, 0, 0.01);
-	box(sb, 0.3, 0.2, 0.02, P.paper, 0.02, 1.48, 0, 0.005);
-	print(
-		sb,
-		0.64,
-		0.2,
-		sign('Suggestions', { bg: P.cream, fg: '#2a1a10', w: 420, h: 130, size: 62, sp: 0 }),
-		0,
-		1.27,
-		0.256
-	);
-	// queue posts, number dispenser
-	const q = [
-		[-1.95, -1.25],
-		[-1.95, -0.2],
-		[-0.35, -0.2]
-	];
-	q.forEach(([x, z]) => {
-		cyl(g, 0.17, 0.2, 0.07, br, x, 0, z);
-		cyl(g, 0.04, 0.04, 0.9, br, x, 0.05, z);
-		ball(g, 0.075, br, x, 0.98, z);
-	});
-	[
-		[0, 1],
-		[1, 2]
-	].forEach(([a, b]) => {
-		const [p, r] = [q[a], q[b]];
-		tube(
-			g,
-			[
-				[p[0], 0.88, p[1]],
-				[(p[0] * 3 + r[0]) / 4, 0.7, (p[1] * 3 + r[1]) / 4],
-				[(p[0] + r[0]) / 2, 0.64, (p[1] + r[1]) / 2],
-				[(p[0] + r[0] * 3) / 4, 0.7, (p[1] + r[1] * 3) / 4],
-				[r[0], 0.88, r[1]]
-			],
-			0.04,
-			paint(P.crimson, 'matte')
-		);
-	});
-	cyl(g, 0.2, 0.23, 0.07, P.ink, 0.62, 0, -0.95);
-	cyl(g, 0.05, 0.05, 0.85, P.ink, 0.62, 0, -0.95);
-	box(g, 0.34, 0.42, 0.26, paint(P.crimson, 'gloss'), 0.62, 0.82, -0.95, 0.09);
-	box(g, 0.13, 0.15, 0.02, P.paper, 0.62, 0.8, -0.8, 0.005);
 	// left wall: notices and cornerstone plaque
 	const wl = grp(g, LEFT, 0, 0, Math.PI / 2);
 	const nb = item(byId(content, 'privacy-policy'), wl, 0, 0, 0, { face: FACE.left });
@@ -274,18 +215,14 @@ export const build = (g, { content, item }) => {
 		p.castShadow = true;
 		ball(nb, 0.042, i ? P.brass : P.crimson, x, 2.24 - (i % 2) * 0.05, 0.19);
 	});
-	const pq = item(byId(content, 'about-this-site'), wl, 0, 0, 0, { face: [1, 0.15, -0.7] }); // seen from behind the directory sign
+	const pq = item(byId(content, 'about-this-site'), wl, 0, 0, 0, { face: FACE.left });
 	box(pq, 1.15, 0.84, 0.1, br, -2.0, 1.28, 0.05, 0.05);
 	print(pq, 1.02, 0.71, plaque(), -2.0, 1.7, 0.105);
-	// directory board
-	const di = item(byId(content, 'directory'), g, -1.75, 0, 2.15, {
-		ry: 0.72,
-		face: [0.66, 0, 0.75]
-	});
-	box(di, 1.36, 0.1, 0.6, P.ink, 0, 0, 0, 0.04);
-	[-0.5, 0.5].forEach((x) => box(di, 0.1, 0.8, 0.1, br, x, 0.05, 0, 0.03));
-	box(di, 1.36, 1.66, 0.13, P.cream, 0, 0.62, 0, 0.07);
-	print(di, 1.2, 1.5, directory(), 0, 1.45, 0.07, { lit: 0.12 });
+	// directory, built into the wall beside the counter
+	const d = item(byId(content, 'directory'), g, 0.8, 0, BACK + 0.42);
+	box(d, 1.5, 2.9, 0.62, wd, 0, 0, 0, 0.07);
+	box(d, 1.36, 2.3, 0.08, P.cream, 0, 0.45, 0.3, 0.06);
+	print(d, 1.2, 2.1, directory(), 0, 1.6, 0.345, { lit: 0.22 });
 	// flag
 	cyl(g, 0.24, 0.28, 0.1, br, -3.6, 0, -0.1 - 1.9 + 0.35);
 	cyl(g, 0.04, 0.04, 2.55, br, -3.6, 0, -1.65);
@@ -360,19 +297,7 @@ export const build = (g, { content, item }) => {
 	const bk = ball(dk, 0.05, P.terracotta, -0.245, 0.27, 0);
 	bk.scale.set(1.1, 0.45, 0.9);
 	[-0.05, 0.05].forEach((z) => ball(dk, 0.017, P.ink, -0.195, 0.315, z + 0.01));
-	// benches, plant, sconces
-	[
-		[0.55, 1.35],
-		[2.6, 1.35]
-	].forEach(([x, z]) => {
-		const b = grp(g, x, 0, z);
-		[-0.12, 0.1].forEach((d) => box(b, 1.7, 0.1, 0.2, wd, 0, 0.42, d, 0.04));
-		[0.62, 0.84].forEach((y) => box(b, 1.7, 0.17, 0.09, wd, 0, y, -0.24, 0.04));
-		[-0.7, 0.7].forEach((e) => {
-			box(b, 0.12, 0.44, 0.5, P.ink, e, 0, -0.02, 0.04);
-			box(b, 0.12, 0.6, 0.1, P.ink, e, 0.42, -0.29, 0.04);
-		});
-	});
+	// light, plant and sconce
 	pool(g, -0.8, 2.9, 0.2, 3.2, 6);
 	pool(g, 2.6, 2.8, 0.4, 2.2, 5);
 	plant(g, -3.45, 0.75, 1.0, P.navy);
