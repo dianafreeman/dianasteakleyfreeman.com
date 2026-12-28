@@ -3,7 +3,6 @@ import { Box3 } from '../core/three.js';
 import { V, reduce, say } from '../core/env.js';
 import { CONTENT } from '../content/places.js';
 import { roomFor } from '../content/rooms.js';
-import { intro } from '$lib/content';
 import { focusView } from '../build/room-kit/roomCameras.js';
 import { S } from '../core/copy.js';
 import { cursor, room, roomCam, roomHome } from '../camera/cameras.js';
@@ -30,8 +29,8 @@ const loadKit = () =>
 // The kit builds the room from the place's content, in the same pose on each visit; the last
 // room is thrown away whole. Each item is one entry: g is the object it grows out of (the first
 // of its groups: Feedback is a booth and a ballot box) and data the entry. The rail lists the
-// entries first, in room order, so an item's index is its row; the pages only the room shows
-// (City Hall's Directory and Lost & Found) come after. An entry past what the room shows has no
+// entries first, in room order, so an item's index is its row; what only the room shows (the
+// Apartment's chapter cards, City Hall's Directory and Lost & Found) comes after. An entry past what the room shows has no
 // object: it is in the rail and opens straight to its page.
 const buildRoom = async (id) => {
 	const { room: build } = await loadKit(),
@@ -55,7 +54,7 @@ const buildRoom = async (id) => {
 		id,
 		url: c.url,
 		where: c.where,
-		desc: intro(id)?.summary ?? c.desc, // a place with its own text (the Apartment's bio) leads with it
+		desc: c.desc,
 		items: listed.map((it) => ({
 			title: it.data.title,
 			kind: it.data.label,
@@ -66,6 +65,9 @@ const buildRoom = async (id) => {
 	ui.roomPreview = -1;
 	ui.hoverItem = -1;
 };
+
+// Where closing the open item goes: to the entry that lists it (a chapter's résumé), or the room.
+const backUrl = () => roomState.focusItem?.data.parent?.url ?? ui.room.url;
 
 // Where an item is on the screen, for a page to grow out of: its object's box, or for an entry
 // with no object, a point in the middle.
@@ -209,6 +211,7 @@ const roomStep = (now, dt) => {
 };
 
 export {
+	backUrl,
 	roomState,
 	items,
 	loadKit,

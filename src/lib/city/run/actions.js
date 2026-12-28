@@ -12,7 +12,15 @@ import {
 	startPreview,
 	toOverview
 } from './preview.js';
-import { endRoomPreview, items, leaveItem, pickItem, pointItem, startRoomPreview } from './room.js';
+import {
+	backUrl,
+	endRoomPreview,
+	items,
+	leaveItem,
+	pickItem,
+	pointItem,
+	startRoomPreview
+} from './room.js';
 import { closeWelcome, replayIntro } from './welcome.js';
 import { sync } from './route.js';
 import { closeAsk, decline, lastHop } from './rides/offer.js';
@@ -35,7 +43,7 @@ const brand = () => {
 Object.assign(act, {
 	route: sync,
 	visit: (id) => goto(place(id).url),
-	closeItem: () => ui.room && goto(ui.room.url),
+	closeItem: () => ui.room && goto(backUrl()),
 	out: () => goto('/'),
 	startPreview,
 	endPreview,

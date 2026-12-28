@@ -9,7 +9,7 @@
 	const seo = $derived(page.data.seo ?? {});
 	const title = $derived(seo.title ? say(S.meta.pageTitle, { title: seo.title }) : S.meta.title);
 	const description = $derived(seo.description || S.meta.description);
-	const url = $derived(S.meta.url + page.url.pathname);
+	const url = $derived(S.meta.url + (seo.canonical ?? page.url.pathname));
 	const jsonLd = $derived(
 		seo.jsonLd
 			? '<script type="application/ld+json">' + JSON.stringify(seo.jsonLd) + '<' + '/script>'

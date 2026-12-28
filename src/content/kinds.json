@@ -1,10 +1,10 @@
 [
 	{
 		"id": "about",
-		"label": "About",
+		"label": "Bio",
 		"verb": "Read about me",
 		"place": "home",
-		"index": true,
+		"intro": true,
 		"schema": "Person"
 	},
 	{
@@ -12,9 +12,14 @@
 		"path": "career",
 		"label": "Career chapter",
 		"verb": "Read the chapter",
+		"place": "home"
+	},
+	{
+		"id": "resume",
+		"label": "Résumé",
+		"verb": "Read my résumé",
 		"place": "home",
-		"name": "Career",
-		"summary": "Where I have worked, chapter by chapter."
+		"lists": "chapter"
 	},
 	{
 		"id": "contact",

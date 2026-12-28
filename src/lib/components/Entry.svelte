@@ -7,7 +7,7 @@
 	import Head from './reading/Head.svelte';
 	import Prose from './reading/Prose.svelte';
 	import Video from './reading/Video.svelte';
-	import { backLabel } from './reading/where.js';
+	import { backFrom } from './reading/where.js';
 	import { minutes, wordsOf } from './reading/words.js';
 
 	// An entry as a page, on the reading surface (./reading/): the head from its frontmatter
@@ -25,7 +25,7 @@
 	const year = $derived(entry.date?.slice(0, 4));
 	const byline = $derived(k?.schema ? S.identity.name : null);
 	const r = $derived(room !== undefined ? room : placeOf(entry.place));
-	const group = $derived(k?.path ? k.name : (r?.where ?? entry.label));
+	const group = $derived(entry.parent?.title ?? (k?.path ? k.name : (r?.where ?? entry.label)));
 	const after = $derived.by(() => {
 		if (next !== undefined) return next;
 		const list = entries({ kind: entry.kind }),
@@ -75,7 +75,7 @@
 			title: after.title,
 			href: after.url
 		}}
-		back={r && { label: backLabel(r), href: r.url }}
+		back={r && backFrom(entry, r)}
 	/>
 </article>
 

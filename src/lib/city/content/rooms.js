@@ -15,23 +15,23 @@ const shaped = (place, types, more = () => ({})) =>
 		id: e.slug,
 		type: types[e.kind],
 		title: e.title,
+		listed: true,
 		...more(e),
-		data: e,
-		listed: true
+		data: e
 	}));
 
-// The Apartment knows its three pages by id, and a chapter's year apart from its name: the content has
-// them as one title, "2019 · Ascent".
-const HOME_IDS = { about: 'bio', resume: 'resume', contact: 'contact' };
+// The Apartment's rail is the bio, the résumé and the contact letter, found by their slugs (bio,
+// resume, contact). The chapters are parts of the résumé: cards on its pinboard that open their
+// pages, but not rows in the rail (the résumé's page links them). A chapter's year is apart from
+// its name on its card: the content has them as one title, "2019 · Ascent".
 const home = () =>
 	shaped(
 		'home',
 		{ about: 'bio', resume: 'resume', contact: 'contact', chapter: 'chapter' },
 		(e) => {
+			if (e.kind !== 'chapter') return {};
 			const [year, name] = e.title.split(' · ');
-			return e.kind === 'chapter' && name
-				? { year, title: name }
-				: { id: HOME_IDS[e.kind] ?? e.slug };
+			return { ...(name && { year, title: name }), listed: false };
 		}
 	);
 

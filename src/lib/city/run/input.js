@@ -4,7 +4,7 @@ import { typing } from '../core/env.js';
 import { renderer } from '../core/renderer.js';
 import { input, ui } from './state.svelte.js';
 import { DIRS, canHop, endPreview, hop } from './preview.js';
-import { roomState } from './room.js';
+import { backUrl, roomState } from './room.js';
 
 // The keyboard and the pointer, apart from what the scene's objects get through Threlte
 // (threlte/Picking.svelte): how the visitor last pointed, Escape, Enter and the arrow keys, and a
@@ -33,7 +33,7 @@ addEventListener('keydown', (e) => {
 		endPreview(true);
 		return;
 	}
-	if (roomState.focusItem) goto(ui.room.url);
+	if (roomState.focusItem) goto(backUrl());
 	else if (ui.mode === 'room') goto('/');
 });
 // Enter goes into the focused place, like the pad's OK button (unless a button has the focus,

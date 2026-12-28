@@ -11,6 +11,14 @@ const HALL = 'services';
 /** The way back from a room, worded for it: "Back to City Hall", "Back to the library". */
 const backLabel = (p) =>
 	p.id === HALL ? S.room.backHall : say(S.room.backTo, { place: p.where.toLowerCase() });
+/** The way back from an entry: to the entry that lists it (a chapter's résumé), or its room. */
+const backFrom = (entry, room) =>
+	entry.parent
+		? {
+				label: say(S.room.backTo, { place: entry.parent.title.toLowerCase() }),
+				href: entry.parent.url
+			}
+		: { label: backLabel(room), href: room.url };
 
 /**
  * @param {object} data the route's data
@@ -25,18 +33,16 @@ const where = (data, { inCity }) => {
 		view === 'entry' || view === 'kind' || view === 'place' ? place(data.place) : place(HALL);
 	const crumb = [{ label: room.where, href: room.url }];
 	if (view === 'entry') {
-		const k = kind(data.entry.kind);
-		if (k.path) crumb.push({ label: k.name, href: k.url });
+		const k = kind(data.entry.kind),
+			up = data.entry.parent;
+		if (up) crumb.push({ label: up.title, href: up.url });
+		else if (k.path) crumb.push({ label: k.name, href: k.url });
 	} else if (view === 'kind') crumb.push({ label: data.kind.name });
 	else if (view === 'directory') crumb.push({ label: S.directory.title });
 	else if (view !== 'place') crumb.push({ label: S.lost.title });
-	const close =
-		view === 'entry'
-			? inCity
-				? { label: backLabel(room) }
-				: { label: backLabel(room), href: room.url }
-			: { label: S.lost.city, href: '/' };
+	const back = view === 'entry' && backFrom(data.entry, room);
+	const close = back ? (inCity ? { label: back.label } : back) : { label: S.lost.city, href: '/' };
 	return { room, crumb, close };
 };
 
-export { backLabel, where };
+export { backFrom, backLabel, where };

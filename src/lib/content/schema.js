@@ -66,7 +66,9 @@ const Entry = v.strictObject({
  * @property {string} verb the button's label ("Read the essay"); {n} is the entry's order
  * @property {string} place the place whose room shows entries of this kind
  * @property {boolean} top entries are served at /<slug>, with no index page
- * @property {boolean} index the entry is its place's own text, at the section's address
+ * @property {boolean} intro the entry also leads its place's page (the bio, on /about)
+ * @property {string} [lists] a kind with a path whose entries this one lists: the entry is at that
+ *   kind's address in place of its index page, and those entries come back to it (the résumé)
  * @property {string} [section] the first segment of entries' URLs, when not the place's path
  * @property {string} [path] a segment under the section, for entries' URLs and the index page
  * @property {string} [name] the index page's title
@@ -79,7 +81,8 @@ const Kind = v.strictObject({
 	verb: line,
 	place: slug,
 	top: v.optional(v.boolean('true or false'), false),
-	index: v.optional(v.boolean('true or false'), false),
+	intro: v.optional(v.boolean('true or false'), false),
+	lists: v.optional(slug),
 	section: v.optional(slug),
 	path: v.optional(slug),
 	name: v.optional(line),

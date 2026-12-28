@@ -12,9 +12,10 @@ import { Entry, Kind, Place, check } from './schema.js';
 // URLs say what the content is, never which building shows it. Each open place shows a section
 // (its `path`: the Apartment shows /about, the Library /writing), and a kind's entries live under its
 // section (its place's, unless the kind names another), below the kind's own `path` if it has
-// one (/about/career/<slug>). A kind with `top: true` serves its entries at /<slug> instead,
-// and a kind with `index: true` is its place's own text, at the section's address (the bio at
-// /about) rather than an object in the room.
+// one (/about/career/<slug>). A kind with `top: true` serves its entries at /<slug> instead. A
+// kind that `lists` another is at that kind's address in place of its index page, and the listed
+// entries are its children: the résumé is /about/career, and each chapter under it comes back to
+// it. A kind with `intro: true` also leads its place's page (the bio, on /about).
 //
 // The frontmatter of every file is read with mdsvex's ?metadata import (no body is compiled or
 // bundled for a list); an entry's body, a Svelte component, loads on demand with body().
@@ -23,8 +24,9 @@ import { Entry, Kind, Place, check } from './schema.js';
 /** @typedef {import('./schema.js').Place & { url: string | null }} Place url: its section's address */
 /**
  * @typedef {import('./schema.js').Frontmatter & {
- *   slug: string, file: string, place: string, label: string, verb: string, url: string
- * }} Entry
+ *   slug: string, file: string, place: string, label: string, verb: string, url: string,
+ *   parent: { title: string, url: string } | null
+ * }} Entry parent: the entry that lists it (a chapter's résumé)
  */
 
 // Places open in stages; the ones not open yet stay dark and unlisted, and their entries have no
@@ -50,13 +52,19 @@ const KINDS = kindsJson.map((k, i) => {
 	const section = c.section ?? home.path;
 	if (!c.top && !section)
 		throw new Error(`kinds.json: ${c.id} needs a section: its place has no path`);
-	if (c.index && (c.top || c.path || section !== home.path))
-		throw new Error(
-			`kinds.json: ${c.id} is its place's own page, so it takes no top, path or section`
-		);
 	return { ...c, section, url: c.top ? null : `/${[section, c.path].filter(Boolean).join('/')}` };
 });
 const kindOf = new Map(KINDS.map((k) => [k.id, k]));
+KINDS.forEach((k) => {
+	if (!k.lists) return;
+	const of = kindOf.get(k.lists);
+	if (!of?.path) throw new Error(`kinds.json: ${k.id} lists ${k.lists}, which needs a path`);
+	if (k.top || k.path)
+		throw new Error(
+			`kinds.json: ${k.id} is at the address of ${k.lists}, so it takes no top or path`
+		);
+	of.listedBy = k.id;
+});
 const open = (e) => active(placeOf.get(e.place));
 
 const metas = import.meta.glob('/src/content/*/*.md', {
@@ -74,7 +82,11 @@ const ALL = Object.entries(metas)
 		const kind = kindOf.get(fm.kind);
 		if (kind.place !== folder)
 			throw new Error(`${file}: kind ${fm.kind} belongs in ${kind.place}/, not ${folder}/`);
-		const url = kind.top ? `/${slug}` : kind.index ? kind.url : `${kind.url}/${slug}`;
+		const url = kind.top
+			? `/${slug}`
+			: kind.lists
+				? kindOf.get(kind.lists).url
+				: `${kind.url}/${slug}`;
 		return {
 			...fm,
 			slug,
@@ -82,7 +94,8 @@ const ALL = Object.entries(metas)
 			place: kind.place,
 			label: fm.category ? S.categories[fm.category] : kind.label, // an organization says its category
 			verb: say(kind.verb, { n: fm.order }),
-			url
+			url,
+			parent: null
 		};
 	})
 	.sort(
@@ -93,7 +106,7 @@ const ALL = Object.entries(metas)
 	);
 {
 	// One address per thing: a section, a kind's index, an entry and the directory never share a
-	// URL. A place's own text shares its section's address on purpose, so it claims its place.
+	// URL, and a place has one intro and a listed kind one entry listing it.
 	const seen = new Map();
 	const claim = (what, by) => {
 		if (seen.has(what)) throw new Error(`${by} and ${seen.get(what)} both want ${what}`);
@@ -101,15 +114,20 @@ const ALL = Object.entries(metas)
 	};
 	claim('/directory', 'the directory');
 	PLACES.forEach((p) => p.url && claim(p.url, `places.json ${p.id}`));
-	KINDS.forEach((k) => k.path && claim(k.url, `kinds.json ${k.id}`));
-	ALL.forEach((e) =>
-		kindOf.get(e.kind).index ? claim(`the text of ${e.place}`, e.file) : claim(e.url, e.file)
-	);
+	KINDS.forEach((k) => k.path && !k.listedBy && claim(k.url, `kinds.json ${k.id}`));
+	ALL.forEach((e) => {
+		claim(e.url, e.file);
+		if (kindOf.get(e.kind).intro) claim(`the intro of ${e.place}`, e.file);
+	});
 }
 /** @type {Entry[]} what is published: no drafts */
 const LIVE = ALL.filter((e) => !e.draft);
-/** @type {Entry[]} what is published and shown as an object in a room: not a place's own text */
-const ITEMS = LIVE.filter((e) => !kindOf.get(e.kind).index);
+// Each listed entry knows the published entry that lists it.
+LIVE.forEach((e) => {
+	const by = kindOf.get(e.kind).listedBy,
+		p = by && LIVE.find((q) => q.kind === by);
+	if (p) e.parent = { title: p.title, url: p.url };
+});
 
 /** Every place, in the order of places.json (the city builds from this). */
 const allPlaces = () => PLACES;
@@ -124,21 +142,23 @@ const places = () => {
 const place = (id) => placeOf.get(id);
 /** The kinds, each with its place. */
 const kinds = () => KINDS;
-// A kind has an index page when it has a path of its own, its place is open and it has something
-// published; a place has a page when it is open. Nothing is shown empty.
+// A kind has an index page when it has a path of its own, no entry lists it, its place is open and
+// it has something published; a place has a page when it is open. Nothing is shown empty.
 const listed = (k) =>
-	!!k.path && active(placeOf.get(k.place)) && LIVE.some((e) => e.kind === k.id && open(e));
+	!!k.path &&
+	!k.listedBy &&
+	active(placeOf.get(k.place)) &&
+	LIVE.some((e) => e.kind === k.id && open(e));
 const kind = (id) => kindOf.get(id);
 /**
  * Published entries, in room order (`order`, then newest first). By kind, by place, or all.
- * A room asks for its place's entries; a kind's index page asks for its kind's. A place's own
- * text is not among them (see intro()).
+ * A room asks for its place's entries; a kind's index page asks for its kind's.
  * @param {{ kind?: string, place?: string }} [by]
  */
 const entries = ({ kind: k, place: p } = {}) =>
-	ITEMS.filter((e) => (!k || e.kind === k) && (!p || e.place === p));
-/** A place's own text (the bio is the Apartment's), published, or undefined. */
-const intro = (id) => LIVE.find((e) => e.place === id && kindOf.get(e.kind).index);
+	LIVE.filter((e) => (!k || e.kind === k) && (!p || e.place === p));
+/** The entry that leads a place's page (the Apartment's bio), published, or undefined. */
+const intro = (id) => LIVE.find((e) => e.place === id && kindOf.get(e.kind).intro);
 /** One published entry by its URL. */
 const entry = (url) => LIVE.find((e) => e.url === url);
 /** An entry's body: the Svelte component mdsvex compiled from its markdown. */
@@ -146,19 +166,28 @@ const body = (e) => bodies[e.file]().then((m) => m.default ?? m);
 
 /**
  * Every page but the home page and the directory, by its address: a place's section, a kind's
- * index, or an entry.
+ * index, or an entry. A place's page lists its entries but its intro, which leads it, and the
+ * entries another lists (the chapters are on the résumé).
  * @type {Map<string, { view: 'place', place: Place, intro: Entry | undefined, entries: Entry[] } | { view: 'kind', kind: Kind, entries: Entry[] } | { view: 'entry', entry: Entry }>}
  */
 const PAGES = new Map([
-	...places().map((p) => [
-		p.url,
-		{ view: 'place', place: p, intro: intro(p.id), entries: entries({ place: p.id }) }
-	]),
+	...places().map((p) => {
+		const i = intro(p.id);
+		return [
+			p.url,
+			{
+				view: 'place',
+				place: p,
+				intro: i,
+				entries: entries({ place: p.id }).filter((e) => e !== i && !e.parent)
+			}
+		];
+	}),
 	...KINDS.filter(listed).map((k) => [
 		k.url,
 		{ view: 'kind', kind: k, entries: entries({ kind: k.id }) }
 	]),
-	...ITEMS.filter(open).map((e) => [e.url, { view: 'entry', entry: e }])
+	...LIVE.filter(open).map((e) => [e.url, { view: 'entry', entry: e }])
 ]);
 /** What an address stands for (see PAGES), or null when there is no such page. */
 const resolve = (url) => PAGES.get(url) ?? null;
@@ -167,8 +196,7 @@ const resolve = (url) => PAGES.get(url) ?? null;
 const MOVED = [
 	['/blog', '/writing'],
 	['/projects/science', '/writing'],
-	['/projects/art-and-design', '/art'],
-	['/resume', '/about/career']
+	['/projects/art-and-design', '/art']
 ];
 /**
  * Every page to prerender and list in the sitemap, and the redirects from former addresses.
