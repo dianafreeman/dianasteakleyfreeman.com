@@ -20,7 +20,7 @@ Unfortunately, they're often long, complicated, and stuffed with legalese. The s
 
 Not this time.
 
-I'm going to tell you what I do, what I don't do, and what choices you have. In plain English. With a little personality. Because apparently that's allowed.
+I'm going to tell you what I do, what I don't do, and what choices you have. In plain English.
 
 Here's the short version:
 
@@ -30,11 +30,11 @@ But I ask before I count you. Until you say yes, the answer is "no, you can't co
 
 If you say no, I don't count you. The site still works exactly the same way. No punishment, no missing features, no passive-aggressive pop-ups.
 
-I don't collect personal facts about you, and I don't sell personal facts about you. I don't show ads. I don't follow you around the internet like a particularly creepy ex.
+I don't collect personal facts about you, and I don't sell personal facts about you. I don't show ads. I don't follow you around the internet like a creepy ex.
 
 That's it. That's the policy.
 
-The rest of this page is for the curious, the cautious, and anyone who's been burned by a privacy policy before. I see you. Let's get into it.
+The rest of this page is for the curious, the cautious, and anyone who's been burned by a privacy policy before. I see you, comrade. Let's get into it.
 
 ## What I count
 
@@ -159,8 +159,6 @@ Let's be clear about what I'm not doing:
 If you send me a message, I get whatever information you put in it. I use it to read your message and respond.
 
 That's the deal.
-
-You don't need to hand over your life story to read a webpage.
 
 ## Who helps me
 
