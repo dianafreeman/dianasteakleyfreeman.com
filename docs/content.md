@@ -8,7 +8,7 @@ Everything the site says comes from `src/content/`. The city reads it and never 
 | ---------------------------------------- | ------------------------------------------------- |
 | An essay, article, project, talk or page | The markdown file under `src/content/<place>/`    |
 | Which places exist, and where they stand | `src/content/places.json`                         |
-| The kinds of entry and their URL paths   | `src/content/kinds.json`                          |
+| The kinds of entry and where they live   | `src/content/kinds.json`                          |
 | The districts and their colors           | `src/content/districts.json`                      |
 | Any button label, hint or announcement   | `src/content/strings.json`                        |
 | What frontmatter is allowed              | `src/lib/content/schema.js`                       |
@@ -18,31 +18,30 @@ Everything the site says comes from `src/content/`. The city reads it and never 
 
 ## Places
 
-A place is a building. Each has a folder of markdown under `src/content/`.
+A place is a building. Each has a folder of markdown under `src/content/`, and shows one section of the site: its `path` in `places.json`. The building is only how the section looks. The URL comes from the section.
 
-| id        | Rail label       | Holds                                           | Stage  |
-| --------- | ---------------- | ----------------------------------------------- | ------ |
-| home      | Home             | About, career chapters, résumé, contact         | launch |
-| workshop  | Workshop         | Case studies                                    | launch |
-| services  | City Hall        | Privacy, accessibility, feedback, configuration | launch |
-| library   | Library          | Research, essays, poems                         | launch |
-| hall      | Theatre          | Talks                                           | launch |
-| community | Community Center | Resources                                       | launch |
-| gallery   | Studio           | Art                                             | later  |
-| coffee    | Coffee shop      | Poems                                           | later  |
+| id        | Rail label       | Section          | Holds                                           | Stage  |
+| --------- | ---------------- | ---------------- | ----------------------------------------------- | ------ |
+| home      | Home             | `/about`         | The bio, career chapters, contact               | launch |
+| workshop  | Workshop         | `/projects`      | Case studies                                    | launch |
+| services  | City Hall        | `/info`          | Privacy, accessibility, feedback, configuration | launch |
+| library   | Library          | `/writing`       | Research, essays, poems                         | launch |
+| hall      | Theatre          | `/presentations` | Talks                                           | launch |
+| community | Community Center | `/resources`     | Resources                                       | launch |
+| gallery   | Studio           | `/art`           | Art                                             | later  |
+| coffee    | Coffee shop      | none yet         | Poems                                           | later  |
 
-Places open in stages. Only places at the current stage or earlier are built, listed and given pages. The current stage is `STAGE` in `src/lib/content/index.js`. A place that is not open stays dark in the city and its entries have no pages.
+Places open in stages. Only places at the current stage or earlier are built, listed and given pages. The current stage is `STAGE` in `src/lib/content/index.js`. A place that is not open stays dark in the city and its entries have no pages. An open place needs a `path`, or the build fails.
 
 Each place in `places.json` also carries its position and size on the board, its colors, which way its front faces, and an optional `accent` color its pages use.
 
 ## Kinds
 
-A kind says what an entry is. It decides which place holds it, the first part of its URL, the label in lists and the verb on its button.
+A kind says what an entry is. It decides which place shows it, where its URL is, the label in lists and the verb on its button.
 
 ```json
 {
 	"id": "essay",
-	"path": "essays",
 	"label": "Essay",
 	"verb": "Read the essay",
 	"place": "library",
@@ -52,8 +51,11 @@ A kind says what an entry is. It decides which place holds it, the first part of
 }
 ```
 
-- `path` is the URL segment. Entries live at `/essays/<slug>` and the index page at `/essays`.
-- A kind with `top: true` instead of a path puts its entries at `/<slug>`. About, résumé, contact and the City Hall pages work this way.
+- Entries live under their section: the place's `path`, so an essay is at `/writing/<slug>`.
+- `section` names another section instead. This lets poems move to the Coffee shop and stay at `/writing/<slug>`.
+- `path` adds a segment under the section, and gives the kind an index page there. Career chapters live at `/about/career/<slug>`, and the list of them is at `/about/career`.
+- `top: true` puts entries at `/<slug>`, for pages people expect at the top level: contact and the City Hall pages.
+- `index: true` makes the entry its place's own text, at the section's address. The bio is Home's: it is the page at `/about`, it leads the rail inside Home, and it is not an object in the room.
 - `schema` is the schema.org type for search engines.
 
 ## Writing an entry
@@ -110,19 +112,22 @@ Edit wording there, never in a component. The wording rules are in [voice.md](vo
 
 ## URLs
 
-The first part of a URL says what the content is, never which building holds it. That reads well in a search result and never has to change later.
+A URL says what the content is, never which building shows it. That reads well in a search result and never has to change later, even if a building does.
 
-| URL                             | The page                                | What the city does                     |
-| ------------------------------- | --------------------------------------- | -------------------------------------- |
-| `/`                             | The rail                                | Shows the whole city                   |
-| `/essays/digital-self-care`     | One entry                               | Enters the Library and opens the entry |
-| `/essays`                       | Every essay, with a description         | Enters the Library                     |
-| `/library`                      | The place: its description and contents | Enters the room                        |
-| `/about`, `/resume`, `/contact` | Top-level entries                       | Enters Home and opens the item         |
-| `/privacy`, `/configuration`    | Top-level entries                       | Enters City Hall and opens the window  |
-| `/directory`                    | Every place and entry as plain text     | Shows the city behind, nothing else    |
+| URL                          | The page                                 | What the city does                     |
+| ---------------------------- | ---------------------------------------- | -------------------------------------- |
+| `/`                          | The rail                                 | Shows the whole city                   |
+| `/writing`                   | A section: its description and contents  | Enters the Library                     |
+| `/writing/digital-self-care` | One entry                                | Enters the Library and opens the entry |
+| `/about`                     | Home's section, which is the bio         | Enters Home                            |
+| `/about/career`              | Every career chapter, with a description | Enters Home                            |
+| `/about/career/ascent`       | One chapter                              | Enters Home and opens the chapter      |
+| `/contact`                   | A top-level entry                        | Enters Home and opens the letter       |
+| `/info`                      | City Hall's section                      | Enters City Hall                       |
+| `/privacy`, `/configuration` | Top-level entries                        | Enters City Hall and opens the window  |
+| `/directory`                 | Every place and entry as plain text      | Shows the city behind, nothing else    |
 
-Two route files serve all of these. One handles a single segment (a kind's index, a place, or a top-level entry). The other handles an entry under its kind. Both ask the content layer what the address means and list their own pages for prerendering. Adding content adds pages. The routes do not change.
+One route file, `src/routes/[...path]`, serves every page but the home page and the directory, at any depth. It asks the content layer what the address means, and lists every page for prerendering. Adding content adds pages. The route does not change.
 
 A kind has an index page only when it has published entries. Nothing is shown empty.
 

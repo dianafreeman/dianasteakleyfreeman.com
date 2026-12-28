@@ -67,9 +67,7 @@ The verb is the kind's `verb` in `kinds.json`.
 | Talk           | Watch the talk        |
 | Poem           | Watch the poem        |
 | Art            | See the work          |
-| Résumé         | Read my résumé        |
 | Contact        | Write to me           |
-| About          | Read about me         |
 | Site page      | Go to Window 1 (2, 3) |
 | Career chapter | Read the chapter      |
 
