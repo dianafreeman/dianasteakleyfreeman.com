@@ -75,7 +75,7 @@
 			title: after.title,
 			href: after.url
 		}}
-		back={r && { label: backLabel(r), href: `/${r.id}` }}
+		back={r && { label: backLabel(r), href: r.url }}
 	/>
 </article>
 

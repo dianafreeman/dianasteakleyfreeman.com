@@ -45,7 +45,10 @@ const seoFor = (r) => {
 		};
 	}
 	if (r.view === 'kind') return { title: r.kind.name, description: r.kind.summary };
-	if (r.view === 'place') return { title: r.place.name, description: r.place.desc };
+	if (r.view === 'place')
+		return r.intro
+			? seoFor({ view: 'entry', entry: r.intro })
+			: { title: r.place.name, description: r.place.desc };
 	return {};
 };
 

@@ -27,10 +27,10 @@ const where = (data, { inCity }) => {
 	if (view === 'city') return { room: null, crumb: [], close: null };
 	const room =
 		view === 'entry' || view === 'kind' || view === 'place' ? place(data.place) : place(HALL);
-	const crumb = [{ label: room.where, href: `/${room.id}` }];
+	const crumb = [{ label: room.where, href: room.url }];
 	if (view === 'entry') {
 		const k = kind(data.entry.kind);
-		if (k.path) crumb.push({ label: k.name, href: `/${k.path}` });
+		if (k.path) crumb.push({ label: k.name, href: k.url });
 	} else if (view === 'kind') crumb.push({ label: data.kind.name });
 	else if (view === 'directory') crumb.push({ label: S.directory.title });
 	else if (view !== 'place') crumb.push({ label: S.lost.title });
@@ -38,7 +38,7 @@ const where = (data, { inCity }) => {
 		view === 'entry'
 			? inCity
 				? { label: backLabel(room) }
-				: { label: backLabel(room), href: `/${room.id}` }
+				: { label: backLabel(room), href: room.url }
 			: { label: S.lost.city, href: '/' };
 	return { room, crumb, close };
 };

@@ -5,12 +5,12 @@
 		"redirects": [
 			{
 				"source": "/blog",
-				"destination": "/essays",
+				"destination": "/writing",
 				"type": 301
 			},
 			{
 				"source": "/projects/science",
-				"destination": "/research",
+				"destination": "/writing",
 				"type": 301
 			},
 			{
@@ -20,27 +20,27 @@
 			},
 			{
 				"source": "/posts/user-misdirection",
-				"destination": "/essays/user-misdirection",
+				"destination": "/writing/user-misdirection",
 				"type": 301
 			},
 			{
 				"source": "/posts/eliza-therapeutic-ai",
-				"destination": "/essays/eliza-therapeutic-ai",
+				"destination": "/writing/eliza-therapeutic-ai",
 				"type": 301
 			},
 			{
 				"source": "/posts/digital-self-care",
-				"destination": "/essays/digital-self-care",
+				"destination": "/writing/digital-self-care",
 				"type": 301
 			},
 			{
 				"source": "/posts/steakleyfreeman-et-al-agression-self-awareness-deception",
-				"destination": "/research/deceptive-reporting",
+				"destination": "/writing/deceptive-reporting",
 				"type": 301
 			},
 			{
 				"source": "/posts/mood-and-false-memory",
-				"destination": "/research/mood-and-false-memory",
+				"destination": "/writing/mood-and-false-memory",
 				"type": 301
 			}
 		]

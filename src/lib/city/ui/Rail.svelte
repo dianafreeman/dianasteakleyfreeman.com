@@ -133,7 +133,7 @@
 								onpointerleave: cancel,
 								onfocus: peek(() => act.startPreview?.(c.id))
 							},
-							'/' + c.id
+							c.url
 						)}
 					</li>
 				{/each}

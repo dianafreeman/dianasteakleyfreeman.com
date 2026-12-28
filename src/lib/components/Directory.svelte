@@ -12,7 +12,7 @@
 	<Head title={S.directory.title} dek={S.directory.intro} />
 	{#each sections as { place, entries } (place.id)}
 		<section>
-			<h2><a href="/{place.id}">{place.name}</a></h2>
+			<h2><a href={place.url}>{place.name}</a></h2>
 			<p class="desc">{place.desc}</p>
 			<EntryList {entries} />
 		</section>

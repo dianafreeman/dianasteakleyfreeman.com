@@ -3,8 +3,9 @@
 	import Head from './reading/Head.svelte';
 
 	// A list of entries with a description, on the reading surface: a kind's index page
-	// (/essays) or a place's page (/library), where the list is grouped by kind.
-	let { title, intro, entries, kicker = null, byKind = false } = $props();
+	// (/about/career) or a place's page (/writing), where the list is grouped by kind. A place
+	// with its own text (Home's bio, at /about) passes it as children, shown above the list.
+	let { title, intro, entries, kicker = null, byKind = false, children = undefined } = $props();
 	const groups = $derived(
 		byKind
 			? [...new Set(entries.map((e) => e.label))].map((label) => ({
@@ -17,6 +18,7 @@
 
 <article class="listing">
 	<Head {kicker} {title} dek={intro} />
+	{@render children?.()}
 	{#each groups as g (g.label)}
 		{#if g.label}<h2>{g.label}</h2>{/if}
 		<EntryList entries={g.entries} kinds={!g.label} />
