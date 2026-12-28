@@ -375,20 +375,13 @@ export const build = (g, { content, item }) => {
 		);
 		b.scale.y = 0.5;
 	});
-	// desk: résumé and the "Say hello" letter
+	// desk: the "Say hello" letter, under the résumé's pinboard
 	const d = grp(g, 2.75, 0, BACK + 0.58);
 	box(d, 2.3, 0.13, 0.95, P.walnutLight, 0, 0.78, 0, 0.05);
 	legs(d, 2.2, 0.9, 0.8, P.walnut, 0.13);
 	box(d, 0.62, 0.3, 0.8, P.walnut, 0.68, 0.5, 0.02, 0.05);
 	ball(d, 0.045, paint(P.brass, 'metal'), 0.68, 0.65, 0.44);
-	const ho = item(byId(content, 'resume'), d, -0.62, 0.92, 0.12, {
-		ry: 0.12,
-		rx: -0.5,
-		face: FACE.desk
-	});
-	box(ho, 0.6, 0.74, 0.05, P.walnut, 0, 0, 0, 0.02);
-	box(ho, 0.6, 0.06, 0.12, P.walnut, 0, 0, 0.05, 0.02);
-	print(ho, 0.5, 0.64, resume(), 0, 0.39, 0.028);
+	mug(d, -0.62, 0.91, 0.12, P.navy);
 	box(d, 0.6, 0.12, 0.22, P.plumDark, 0.12, 0.9, 0.12, 0.04);
 	const en = item(byId(content, 'contact'), d, 0.12, 0.95, 0.13, { rx: -0.14, face: FACE.desk });
 	box(en, 0.58, 0.38, 0.035, '#f1e7d2', 0, 0, 0, 0.012);
@@ -399,22 +392,47 @@ export const build = (g, { content, item }) => {
 	halo(d, 1.0, 0.8, 1.38, 0, 0.36);
 	pool(d, 0.75, 1.7, 0.75, 0.6, 3);
 	chair(g, 2.65, -1.35, Math.PI + 0.3, P.walnut, P.plumDark);
-	// career wall
+	// the résumé's pinboard over the desk: the résumé pinned on the left, and its chapters pinned
+	// beside it in order, oldest first, each tied back to it with red thread
+	const pw = 2.7,
+		ph = 1.4,
+		px = 2.35,
+		py = 2.3,
+		face = BACK + 0.075;
+	box(g, pw + 0.1, ph + 0.1, 0.04, P.walnut, px, py - ph / 2 - 0.05, BACK + 0.02, 0.02);
+	box(g, pw, ph, 0.04, paint('#b78a5c', 'matte'), px, py - ph / 2, BACK + 0.04, 0.01);
+	const pin = (parent, x, y) =>
+		(ball(parent, 0.02, paint(P.crimson, 'gloss'), x, y, 0.012).castShadow = false);
+	const rx = px - pw / 2 + 0.42,
+		sheet = item(byId(content, 'resume'), g, rx, py, face);
+	box(sheet, 0.62, 0.82, 0.006, P.paper, 0, -0.41, -0.004, 0.003);
+	print(sheet, 0.6, 0.79, resume(), 0, 0, 0.003);
+	pin(sheet, 0, 0.36);
 	const chapters = ofType(content, 'chapter').slice(0, 5),
-		hue = [P.copper, P.navy, P.terracotta, P.plumDark, P.brassDark];
+		hue = [P.copper, P.navy, P.terracotta, P.plumDark, P.brassDark],
+		thread = paint(P.crimson, 'matte'),
+		from = [rx + 0.31, py + 0.26, face + 0.012];
 	[
-		[1.25, 2.72],
-		[2.35, 2.72],
-		[3.45, 2.72],
-		[1.8, 1.86],
-		[2.9, 1.86]
+		[px - 0.2, py + 0.33],
+		[px + 0.4, py + 0.33],
+		[px + 1.0, py + 0.33],
+		[px + 0.1, py - 0.29],
+		[px + 0.7, py - 0.29]
 	]
 		.slice(0, chapters.length)
-		.forEach(([x, y], i) =>
-			frame(item(chapters[i], g, x, y, BACK), 0.82, 0.62, chapter(chapters[i], hue[i]), 0, 0, 0, {
-				b: 0.065
-			})
-		);
+		.forEach(([x, y], i) => {
+			const card = item(chapters[i], g, x, y, face, { ry: (i % 2 ? 1 : -1) * 0.04 });
+			box(card, 0.5, 0.41, 0.006, P.paper, 0, -0.205, -0.004, 0.003);
+			print(card, 0.5, 0.403, chapter(chapters[i], hue[i]), 0, 0, 0.003);
+			pin(card, -0.2, 0.17);
+			const to = [x - 0.2, y + 0.17, face + 0.012];
+			tube(
+				g,
+				[from, [(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - 0.05, face + 0.014], to],
+				0.005,
+				thread
+			).castShadow = false;
+		});
 	// leash by the door end, bowls
 	cyl(g, 0.05, 0.05, 0.14, paint(P.brass, 'metal'), 3.93, 1.72, BACK + 0.02).rotation.x =
 		Math.PI / 2;
