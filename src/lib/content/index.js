@@ -1,7 +1,7 @@
 import placesJson from '$content/places.json';
 import districts from '$content/districts.json';
 import kindsJson from '$content/kinds.json';
-import { say } from '$lib/city/core/copy.js';
+import { S, say } from '$lib/city/core/copy.js';
 import { Entry, Kind, Place, check } from './schema.js';
 
 // The content layer: the only module that reads the markdown under src/content. Each place has a
@@ -80,7 +80,7 @@ const ALL = Object.entries(metas)
 			slug,
 			file,
 			place: kind.place,
-			label: kind.label,
+			label: fm.category ? S.categories[fm.category] : kind.label, // an organization says its category
 			verb: say(kind.verb, { n: fm.order }),
 			url
 		};

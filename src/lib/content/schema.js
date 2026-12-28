@@ -30,6 +30,7 @@ const path = v.pipe(v.string('must be text'), v.startsWith('/', 'must start with
  * @property {string} [citation] how to cite it (APA), copied by the page's button
  * @property {string} [video] a recording on YouTube or Vimeo, by its URL; the page shows it behind a facade
  * @property {string} [note] a closing line under the body (where it first ran, a disclaimer)
+ * @property {'cause'|'community'|'resource'} [category] an organization's color and icon at the Community Center, and its label in the rail, tray and page
  */
 const Entry = v.strictObject({
 	title: line,
@@ -52,7 +53,10 @@ const Entry = v.strictObject({
 	doi: v.optional(line),
 	citation: v.optional(line),
 	video: v.optional(v.pipe(v.string('must be text'), v.url('a full URL'))),
-	note: v.optional(line)
+	note: v.optional(line),
+	category: v.optional(
+		v.picklist(['cause', 'community', 'resource'], 'cause, community or resource')
+	)
 });
 
 /**

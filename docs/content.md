@@ -76,23 +76,24 @@ tags:
 ---
 ```
 
-| Field      | Required | What it does                                                                                        |
-| ---------- | -------- | --------------------------------------------------------------------------------------------------- |
-| `title`    | yes      | The title                                                                                           |
-| `kind`     | yes      | One of the ids in `kinds.json`                                                                      |
-| `summary`  | yes      | One or two sentences, at most 300 characters. Shown in the rail, the card, the page head and search |
-| `date`     | no       | `YYYY-MM-DD`                                                                                        |
-| `order`    | no       | A whole number. Ordered entries come first in the room. The rest follow, newest first               |
-| `draft`    | no       | `true` hides the entry everywhere                                                                   |
-| `image`    | no       | A file in `static/images/`. The social preview picture                                              |
-| `link`     | no       | A full URL, when the work itself lives elsewhere                                                    |
-| `was`      | no       | One or more old paths that redirect here                                                            |
-| `tags`     | no       | A list of words                                                                                     |
-| `venue`    | no       | Where it was published or given                                                                     |
-| `doi`      | no       | A research article's DOI                                                                            |
-| `citation` | no       | How to cite it. The page has a copy button                                                          |
-| `video`    | no       | A YouTube or Vimeo URL. The page shows it behind a facade                                           |
-| `note`     | no       | A closing line under the body                                                                       |
+| Field      | Required | What it does                                                                                                                                                          |
+| ---------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`    | yes      | The title                                                                                                                                                             |
+| `kind`     | yes      | One of the ids in `kinds.json`                                                                                                                                        |
+| `summary`  | yes      | One or two sentences, at most 300 characters. Shown in the rail, the card, the page head and search                                                                   |
+| `date`     | no       | `YYYY-MM-DD`                                                                                                                                                          |
+| `order`    | no       | A whole number. Ordered entries come first in the room. The rest follow, newest first                                                                                 |
+| `draft`    | no       | `true` hides the entry everywhere                                                                                                                                     |
+| `image`    | no       | A file in `static/images/`. The social preview picture                                                                                                                |
+| `link`     | no       | A full URL, when the work itself lives elsewhere                                                                                                                      |
+| `was`      | no       | One or more old paths that redirect here                                                                                                                              |
+| `tags`     | no       | A list of words                                                                                                                                                       |
+| `venue`    | no       | Where it was published or given                                                                                                                                       |
+| `doi`      | no       | A research article's DOI                                                                                                                                              |
+| `citation` | no       | How to cite it. The page has a copy button                                                                                                                            |
+| `video`    | no       | A YouTube or Vimeo URL. The page shows it behind a facade                                                                                                             |
+| `note`     | no       | A closing line under the body                                                                                                                                         |
+| `category` | no       | An organization's `cause`, `community` or `resource`: its color and icon at the Community Center, and its label (Cause, Community or Resource) in place of the kind's |
 
 Every field is checked at build time. A wrong value fails the build with a message naming the file and the field.
 

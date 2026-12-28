@@ -146,6 +146,11 @@
 		"title": "Directory",
 		"intro": "Every place in the city and what is in it, as plain text."
 	},
+	"categories": {
+		"cause": "Cause",
+		"community": "Community",
+		"resource": "Resource"
+	},
 	"listing": {
 		"inPlace": "In the {place}"
 	},
