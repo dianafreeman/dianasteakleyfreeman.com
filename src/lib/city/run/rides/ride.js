@@ -5,6 +5,7 @@ import { city, lens, ride } from '../../camera/cameras.js';
 import { ui } from '../state.svelte.js';
 import { drift, resetPreview } from '../preview.js';
 import { goto } from '$app/navigation';
+import { place } from '$lib/content';
 import { enter, veil, visit } from '../enter.js';
 
 // What the rides share: taking the city camera over and giving it back, the screens (the HUD and
@@ -97,7 +98,7 @@ const rideInto = (id, close, back) => {
 	city.set(close.p, close.t);
 	enter(id);
 	visit.saved = { p: back.p.clone(), t: back.t.clone() };
-	goto('/' + id); // the address follows; run/route.js sees the place is already being entered
+	goto(place(id).url); // the address follows; run/route.js sees the place is already being entered
 };
 
 // Starts a ride behind the veil: setup(back) makes the ride object from the view to come back to.

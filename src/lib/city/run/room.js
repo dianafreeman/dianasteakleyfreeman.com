@@ -2,7 +2,7 @@ import { goto } from '$app/navigation';
 import { Box3, Group, MathUtils } from '../core/three.js';
 import { C, V, reduce, say } from '../core/env.js';
 import { CONTENT } from '../content/places.js';
-import { entries } from '$lib/content';
+import { entries, intro } from '$lib/content';
 import { loadRoom, roomShadows } from '../build/rooms/index.js';
 import { H } from '../threlte/handles.js';
 import { S } from '../core/copy.js';
@@ -58,8 +58,9 @@ const buildRoom = async (id) => {
 	const c = CONTENT.find((q) => q.id === id);
 	ui.room = {
 		id,
+		url: c.url,
 		where: c.where,
-		desc: c.desc,
+		desc: intro(id)?.summary ?? c.desc, // a place with its own text (Home's bio) leads with it
 		items: list.map((it) => ({
 			title: it.data.title,
 			kind: it.data.label,

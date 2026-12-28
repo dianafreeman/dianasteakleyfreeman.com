@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { place } from '$lib/content';
 import { typing } from '../core/env.js';
 import { renderer } from '../core/renderer.js';
 import { input, ui } from './state.svelte.js';
@@ -32,7 +33,7 @@ addEventListener('keydown', (e) => {
 		endPreview(true);
 		return;
 	}
-	if (roomState.focusItem) goto('/' + ui.room.id);
+	if (roomState.focusItem) goto(ui.room.url);
 	else if (ui.mode === 'room') goto('/');
 });
 // Enter goes into the focused place, like the pad's OK button (unless a button has the focus,
@@ -41,7 +42,7 @@ addEventListener('keydown', (e) => {
 	if (e.key !== 'Enter' || !ui.sticky || !canHop() || typing(e)) return;
 	if (e.target.closest && e.target.closest('button, a, [tabindex]')) return;
 	e.preventDefault();
-	goto('/' + ui.previewId);
+	goto(place(ui.previewId).url);
 });
 // The arrow keys hop between places while one is focused.
 addEventListener('keydown', (e) => {

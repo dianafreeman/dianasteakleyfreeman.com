@@ -1,4 +1,5 @@
 import { goto } from '$app/navigation';
+import { place } from '$lib/content';
 import { act, input, ui } from './state.svelte.js';
 import './input.js';
 import {
@@ -33,8 +34,8 @@ const brand = () => {
 
 Object.assign(act, {
 	route: sync,
-	visit: (id) => goto('/' + id),
-	closeItem: () => ui.room && goto('/' + ui.room.id),
+	visit: (id) => goto(place(id).url),
+	closeItem: () => ui.room && goto(ui.room.url),
 	out: () => goto('/'),
 	startPreview,
 	endPreview,
