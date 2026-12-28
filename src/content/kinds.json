@@ -17,13 +17,6 @@
 		"summary": "Where I have worked, chapter by chapter."
 	},
 	{
-		"id": "resume",
-		"label": "Résumé",
-		"verb": "Read my résumé",
-		"place": "home",
-		"top": true
-	},
-	{
 		"id": "contact",
 		"label": "Contact",
 		"verb": "Write to me",

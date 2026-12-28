@@ -167,7 +167,8 @@ const resolve = (url) => PAGES.get(url) ?? null;
 const MOVED = [
 	['/blog', '/writing'],
 	['/projects/science', '/writing'],
-	['/projects/art-and-design', '/art']
+	['/projects/art-and-design', '/art'],
+	['/resume', '/about/career']
 ];
 /**
  * Every page to prerender and list in the sitemap, and the redirects from former addresses.

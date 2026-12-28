@@ -1,13 +1,12 @@
 import { ConeGeometry, CylinderGeometry, DoubleSide, Mesh } from '../../core/three.js';
-import { basicPlane, cardTex, photoTex } from './textures.js';
+import { basicPlane, photoTex } from './textures.js';
 import { itemGroup, lampLight, plant, shell, windowOnLeft } from './kit.js';
 
-// Home holds the About, Résumé and Contact entries (one each) and the career chapters, newest
-// last along the back wall. Each kind gets its own prop; a kind with no entry has no prop.
+// Home holds the Contact entry and the career chapters, newest last along the back wall. Each
+// kind gets its own prop; a kind with no entry has no prop. The bio is Home's own text (the rail
+// and the page at /about), so it is not among the room's entries.
 const homeRoom = (ctx, g, entries) => {
 	const one = (k) => entries.find((e) => e.kind === k),
-		bio = one('about'),
-		resume = one('resume'),
 		contact = one('contact'),
 		chapters = entries.filter((e) => e.kind === 'chapter');
 	shell(ctx, g, '#b48a64', 'planks', '#e9ddd0', 'plaster');
@@ -49,27 +48,6 @@ const homeRoom = (ctx, g, entries) => {
 	);
 	ctx.box(0.5, 0.45, 0.5, ctx.mat('#c9583e'), 2.0, 0, -1.65, g, 0.08);
 	ctx.box(0.5, 0.5, 0.08, ctx.mat('#c9583e'), 2.0, 0.45, -1.42, g, 0.04);
-	if (bio) {
-		const ig = itemGroup(g, bio);
-		ctx.box(1.2, 1.5, 0.08, ctx.mat('#3b2f2a'), -3.92, 1.0, -1.9, ig, 0.03).rotation.y =
-			Math.PI / 2;
-		basicPlane(
-			1.0,
-			1.3,
-			photoTex('Hi.', 'About me', ['#c9583e', '#e3a98f']),
-			ig,
-			-3.87,
-			1.75,
-			-1.9,
-			Math.PI / 2
-		);
-	}
-	if (resume) {
-		const ig = itemGroup(g, resume);
-		const pmesh = basicPlane(0.42, 0.56, cardTex('Résumé'), ig, 1.75, 0.865, -2.4, 0, -Math.PI / 2);
-		pmesh.rotation.z = 0.12;
-		ctx.box(0.6, 0.03, 0.42, ctx.mat('#2f3346'), 2.55, 0.86, -2.55, ig, 0.02);
-	}
 	if (contact) {
 		const ig = itemGroup(g, contact);
 		ctx.box(0.36, 0.04, 0.26, ctx.mat('#f4ede2'), 2.85, 0.86, -2.2, ig, 0.01);
