@@ -17,7 +17,8 @@ const roomState = {
 	focusItem: null, // the room item open as a page
 	preview: null, // the room item framed from the rail
 	leaveT: null,
-	hover: null // the room item pointed at
+	hover: null, // the room item pointed at
+	reshadow: false // a highlight moved something, so the shadows are drawn again
 };
 const items = () => world.roomItems;
 
@@ -103,6 +104,7 @@ const setHover = (it) => {
 	roomState.hover = it;
 	ui.hoverItem = it ? items().indexOf(it) : -1;
 	roomState.built?.highlight(it?.id ?? null);
+	if (roomState.built?.moves) roomState.reshadow = true;
 };
 const setRoomPreview = (it) => {
 	roomState.preview = it;
@@ -204,6 +206,17 @@ const leaveItem = (it) => {
 	ui.tip = null;
 	cursor(false);
 };
+// Nothing in a room moves on its own, so its shadow map is drawn once the room is in its scene
+// (threlte/World.svelte mounts it a frame or so after it is built), and again only when a
+// highlight moved something. run/frame.js asks each frame inside a room.
+let shadowed = null;
+const roomShadowsNow = () => {
+	const g = world.roomGroup?.parent ? world.roomGroup : null;
+	if (g === shadowed && !roomState.reshadow) return false;
+	shadowed = g;
+	roomState.reshadow = false;
+	return true;
+};
 // Each frame inside a room: the camera.
 const roomStep = (now, dt) => {
 	room.advance(now);
@@ -225,5 +238,6 @@ export {
 	pickItem,
 	pointItem,
 	leaveItem,
+	roomShadowsNow,
 	roomStep
 };

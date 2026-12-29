@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { merge } from '../../core/merge.js';
 import { itemRegistry, reseed } from './kit.js';
 import { build as home } from './home.js';
 import { build as library } from './library.js';
@@ -28,24 +29,50 @@ export const loadRoomFonts = async () => {
 const HOVER = new THREE.Color('#ffcf87');
 
 // Give each item its own copies of its materials, so lighting one item never lights the others.
-const ownMaterials = (groups) =>
+// The item's meshes that shared a material share its copy, so they can still merge into one.
+const copies = new WeakSet();
+const ownMaterials = (groups) => {
+	const mine = new Map();
 	groups.forEach((g) =>
 		g.traverse((o) => {
-			if (!o.isMesh || o.userData.ownMat) return;
-			o.material = o.material.clone();
-			o.userData.ownMat = true;
-			o.userData.baseEmissive = o.material.emissive?.clone();
-			o.userData.baseIntensity = o.material.emissiveIntensity;
+			if (!o.isMesh || copies.has(o.material)) return;
+			if (!mine.has(o.material)) {
+				const m = o.material.clone();
+				m.userData.baseEmissive = m.emissive?.clone();
+				m.userData.baseIntensity = m.emissiveIntensity;
+				copies.add(m);
+				mine.set(o.material, m);
+			}
+			o.material = mine.get(o.material);
 		})
 	);
+};
 
+// Lights only the item's own copies: printed and glowing parts are left alone, and so is a shared
+// material a room swaps in later (the Theatre's lit poster frame), which would light every piece
+// that uses it.
 const setHover = (group, on) =>
 	group.traverse((o) => {
 		const m = o.material;
-		if (!o.isMesh || !m.emissive || m.emissiveMap || o.userData.baseIntensity > 0.2) return; // leave printed and glowing parts alone
-		m.emissive.copy(on ? HOVER : o.userData.baseEmissive);
-		m.emissiveIntensity = on ? 0.14 : o.userData.baseIntensity;
+		if (!o.isMesh || !copies.has(m) || !m.emissive || m.emissiveMap) return;
+		if (m.userData.baseIntensity > 0.2) return;
+		m.emissive.copy(on ? HOVER : m.userData.baseEmissive);
+		m.emissiveIntensity = on ? 0.14 : m.userData.baseIntensity;
 	});
+
+// The builders make one mesh per box: a room has hundreds, each a draw. Once it is built, meshes
+// that share a material fold into one (core/merge.js), inside each item, so pointing at, lighting
+// and framing an item still work, and across the rest of the room. What a room changes after it is
+// built (the Theatre's poster frames, marked userData.keep) is left as it is. Every piece keeps its
+// shadow: a room's shadows are drawn once (run/frame.js) and seen close up.
+const mergeRoom = (group, items) => {
+	const keep = [];
+	group.traverse((o) => o.userData.keep && keep.push(o));
+	merge(
+		{ parts: { list: [group], add: (statics) => group.add(statics) } },
+		{ roots: items, skip: keep, flat: 0, tiny: 0 }
+	);
+};
 
 export const disposeObject = (root) =>
 	root.traverse((o) => {
@@ -69,7 +96,8 @@ export const createRoomKit = async () => {
 		group.name = `room:${id}`;
 		const { items, item } = itemRegistry();
 		const extra = BUILDERS[id](group, { content, item, selected }) ?? {};
-		ownMaterials([...items.values()].flat());
+		items.forEach(ownMaterials);
+		mergeRoom(group, [...items.values()].flat());
 		let hovered = null;
 		return {
 			group,
@@ -87,6 +115,7 @@ export const createRoomKit = async () => {
 			},
 			focusTarget: (id) => (items.get(id) ?? [])[0] ?? null, // pass to focusView() for the desktop close-up
 			select: extra.select ?? (() => {}), // the Theatre's screen; a no-op elsewhere
+			moves: !!extra.select, // highlighting moves something (the Theatre's posters step forward)
 			dispose: () => disposeObject(group)
 		};
 	};

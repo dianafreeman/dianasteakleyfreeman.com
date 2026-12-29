@@ -9,8 +9,13 @@ import { Box3, Group, Matrix4, Mesh, Vector3, mergeGeometries } from '../core/th
 // each building that can be clicked; each merges inside itself, so moving, picking and hiding
 // them still work. skip: left alone (the lake, animated vertex by vertex); instanced meshes and
 // anything hidden are skipped too. The window halos (userData.isHalo, build/buildings.js) merge
-// with each other and keep their flag, so the occlusion pass can still hide them.
-const merge = (ctx, { skip: skipList = [], roots: rootList = [] } = {}) => {
+// with each other and keep their flag, so the occlusion pass can still hide them. flat and tiny
+// are the sizes below which a piece stops casting a shadow (see below); a room passes 0 for both,
+// since its shadows are drawn once and seen close up.
+const merge = (
+	ctx,
+	{ skip: skipList = [], roots: rootList = [], flat: FLAT = 0.04, tiny: TINY = 0.12 } = {}
+) => {
 	const parts = ctx.parts,
 		skip = new Set(skipList),
 		roots = new Set(rootList);
@@ -34,8 +39,6 @@ const merge = (ctx, { skip: skipList = [], roots: rootList = [] } = {}) => {
 	// groups pieces by whether they cast to begin with, and a merged mesh stops casting only when
 	// every piece in it is flat or tiny: splitting groups further would cost more draws than it
 	// saves. Sizes are in world units; a building storey is about 1.
-	const FLAT = 0.04,
-		TINY = 0.12;
 	const box = new Box3(),
 		size = new Vector3();
 	let uncast = 0;

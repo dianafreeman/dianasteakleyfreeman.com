@@ -6,7 +6,7 @@ import { city, ride, roomCam, roomScene, viewOffset } from '../camera/cameras.js
 import { moment, ui } from './state.svelte.js';
 import { highlight } from './highlight.js';
 import { doorStep, visit } from './enter.js';
-import { items, roomState, roomStep } from './room.js';
+import { items, roomShadowsNow, roomState, roomStep } from './room.js';
 import { driftStep, updatePad } from './preview.js';
 import { SHADOWS } from '../look.js';
 
@@ -20,7 +20,8 @@ let worldNow = 0;
 // moves, so rarely. While the camera flies (the pull-back from the intro, a hop to a place) the
 // map is held: frames with a shadow pass between frames without made the flight uneven, and
 // shadows a little behind the traffic don't show while the view is sweeping. It is drawn again
-// as the flight ends.
+// as the flight ends. A room stands still, so its map is drawn only when it changes
+// (roomShadowsNow in run/room.js).
 let shadowTick = 0,
 	shadowMode = null,
 	wasFlying = false;
@@ -28,6 +29,7 @@ const shadowsNow = (mode) => {
 	const flying = city.flying,
 		landed = wasFlying && !flying;
 	wasFlying = flying;
+	if (mode === 'room') return roomShadowsNow() || shadowMode !== mode;
 	if (shadowMode !== mode || landed) return true;
 	if (flying) return false;
 	return shadowTick++ % (reduce ? SHADOWS.everyStill : SHADOWS.every) === 0;
@@ -93,7 +95,10 @@ const frame = (now) => {
 	const wnow = worldNow;
 	if (ui.covered) return null;
 	const mode = ui.mode;
-	renderer.shadowMap.needsUpdate = shadowsNow(mode);
+	// A request stands until a frame is drawn (the renderer clears it then): with reduced motion a
+	// frame that changes nothing isn't drawn, and a room's map is asked for only once.
+	const shadows = shadowsNow(mode);
+	renderer.shadowMap.needsUpdate ||= shadows;
 	shadowMode = mode;
 	city.advance(now);
 	doorStep(now);

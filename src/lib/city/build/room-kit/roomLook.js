@@ -1,10 +1,6 @@
 import * as THREE from 'three';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { createCityComposer } from '../../core/lighting.js';
 
 // The light, tone mapping and post-processing the approved room images were made with.
 // Use these for rooms instead of the city's lights: indoors the key comes from the front right,
@@ -51,36 +47,17 @@ export const createRoomLights = ({ scene, renderer }) => {
 	return { key, rim, fill };
 };
 
-// Ambient occlusion must not see the glow halos, or lit windows and lamps get dark squares.
-export const createRoomComposer = ({ renderer, scene, camera, width, height }) => {
-	const composer = new EffectComposer(
+// Drawn as the city is (core/lighting.js): the scene once, multisampled, then occlusion worked out
+// from its depth at half size, bloom and tone mapping. The glow halos don't write depth, so lit
+// windows and lamps get no dark squares. The occlusion's reach is the room kit's own: the handoff
+// drew it at full size with 24 samples and a second drawing of the scene for its normals, which
+// cost more than the rest of the frame.
+export const createRoomComposer = ({ renderer, scene, camera, width, height }) =>
+	createCityComposer({
 		renderer,
-		new THREE.WebGLRenderTarget(width, height, { type: THREE.HalfFloatType, samples: 4 })
-	);
-	composer.addPass(new RenderPass(scene, camera));
-	const ao = new GTAOPass(scene, camera, width, height);
-	ao.updateGtaoMaterial({
-		radius: 0.5,
-		distanceExponent: 1.4,
-		thickness: 1,
-		scale: 1.2,
-		samples: 24
-	});
-	ao.blendIntensity = 0.9;
-	const drawAo = ao.render.bind(ao);
-	ao.render = (...args) => {
-		const halos = [];
-		scene.traverse((o) => o.userData.halo && o.visible && halos.push(o));
-		halos.forEach((h) => {
-			h.visible = false;
-		});
-		drawAo(...args);
-		halos.forEach((h) => {
-			h.visible = true;
-		});
-	};
-	composer.addPass(ao);
-	composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 0.26, 0.55, 0.92));
-	composer.addPass(new OutputPass());
-	return composer;
-};
+		scene,
+		camera,
+		width,
+		height,
+		occlusion: { radius: 0.5, distanceExponent: 1.4, thickness: 1, scale: 1.2 }
+	}).composer;

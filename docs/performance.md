@@ -30,22 +30,38 @@ The toy look is made of light: a shadow map, ambient occlusion, bloom and the ti
 - **Shadows held while the camera flies.** Frames with and without a shadow pass used to alternate during a flight and made it look uneven. The map is held and redrawn as the flight ends.
 - **A lower cap on phones.** 1.25 device pixels per screen point. The dev panel shows the longest recent frame, for catching skips an average hides.
 
+## Third pass, the rooms
+
+The rooms still drew as the room kit's handoff did, with none of the city's savings.
+
+- **Shadows drawn once.** Nothing in a room moves on its own, but its 4096-pixel shadow map was redrawn every other frame, with every piece in it. Now it is drawn when the room is in its scene, and again only when a highlight moves something: the Theatre's posters step forward.
+- **The city's passes.** A room drew the scene into four-sample buffers for every pass, and its occlusion ran at full size with 24 samples and a second drawing of the scene for its normals. It now goes through the city's composer: the scene drawn once with two samples, occlusion from its depth at half size with 8 samples, and the room's own occlusion reach. The glow halos write no depth, so they no longer need hiding from the occlusion every frame.
+- **Fewer, bigger pieces.** Pieces that share a material are joined into one, inside each item and across the rest of the room. An item's pieces now share its copy of each material, so they can join, and lighting an item touches only its own copies.
+- **Fewer triangles in rounded parts.** Gentler than the city's, since a close-up brings an item much nearer: a rounding keeps one to three segments by size instead of four, and small cylinders and balls get 16 or 24 sides instead of 40 and 32.
+
 ## The record
 
 Per frame, desktop overview, including the shadow pass. From the fourth row the shadow pass runs every other frame, so there are two figures: with and without it.
 
-| When                                        | Draw calls | Triangles                  | Geometries | Room draw calls |
-| ------------------------------------------- | ---------- | -------------------------- | ---------- | --------------- |
-| Three.js 0.128, before any performance work | 3,429      | 860,462                    | 873        | 533             |
-| Bloom and post-processing removed           | 3,416      | 860,916                    | 872        | 519             |
-| Meshes merged by material                   | 934        | 862,320                    | 447        | 519             |
-| One door light, shadows every other frame   | 932 or 577 | 431,568 or 266,228         | 447        | 519             |
-| Three.js 0.187                              | 934 or 576 | 435,216 or 264,308         | 436        | 480             |
-| Flat and tiny pieces stop casting shadows   | 866 or 577 | 396,824 or 266,180         | 436        | 480             |
-| The toy kits, as handed off                 | 453 or 319 | 4,135,868 (no shadow pass) | 161        | 342             |
-| Parts' detail by size, one spotlight        | 453 or 319 | 457,548 (no shadow pass)   | 161        | 342             |
+| When                                        | Draw calls           | Triangles                  | Geometries | Room draw calls |
+| ------------------------------------------- | -------------------- | -------------------------- | ---------- | --------------- |
+| Three.js 0.128, before any performance work | 3,429                | 860,462                    | 873        | 533             |
+| Bloom and post-processing removed           | 3,416                | 860,916                    | 872        | 519             |
+| Meshes merged by material                   | 934                  | 862,320                    | 447        | 519             |
+| One door light, shadows every other frame   | 932 or 577           | 431,568 or 266,228         | 447        | 519             |
+| Three.js 0.187                              | 934 or 576           | 435,216 or 264,308         | 436        | 480             |
+| Flat and tiny pieces stop casting shadows   | 866 or 577           | 396,824 or 266,180         | 436        | 480             |
+| The toy kits, as handed off                 | 453 or 319           | 4,135,868 (no shadow pass) | 161        | 342             |
+| Parts' detail by size, one spotlight        | 453 or 319           | 457,548 (no shadow pass)   | 161        | 342             |
+| The rooms: shadows once, the city's passes  | 173 (no shadow pass) | 228,978 (no shadow pass)   | 156        | 117             |
 
-From the toy kits on, the triangle count includes the occlusion pass, which draws the city a second time. The city itself is 231,000 triangles, against the handoff's 2,070,000.
+From the toy kits on, the triangle count includes the occlusion pass, which draws the city a second time. The city itself is 231,000 triangles, against the handoff's 2,070,000. In the last row the occlusion pass works from the scene's depth and draws nothing again, so the count is the city alone. That row's room is the Library: 168,106 triangles a frame, with no shadow pass after the first.
+
+On a phone (390 by 844), recorded from the rooms pass on.
+
+| When                                       | Draw calls           | Triangles                | Geometries | Room draw calls | Room triangles |
+| ------------------------------------------ | -------------------- | ------------------------ | ---------- | --------------- | -------------- |
+| The rooms: shadows once, the city's passes | 171 (no shadow pass) | 228,602 (no shadow pass) | 156        | 79              | 85,988         |
 
 ## Still on the table
 

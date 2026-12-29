@@ -81,7 +81,8 @@ const scaled = (pass, k) => {
 
 // width and height in device pixels. passes go between the bloom and the output (the city's
 // tilt-shift blur, run/tiltshift.js). The bloom is tuned for the buildings at the kit's own size;
-// scale shrinks the occlusion's reach with them.
+// scale shrinks the occlusion's reach with them. occlusion overrides the occlusion's settings (a
+// room's are the room kit's, build/room-kit/roomLook.js).
 //
 // The scene is drawn once, into a picture of its own with multisampling and a depth texture
 // (`drawn`). Everything after is a flat pass over the whole picture, which needs neither, so the
@@ -99,6 +100,7 @@ export const createCityComposer = ({
 	height,
 	scale = 1,
 	occlusionScale = 0.5,
+	occlusion: occlusionSettings = {},
 	passes = []
 }) => {
 	const drawn = new THREE.WebGLRenderTarget(width, height, {
@@ -134,7 +136,8 @@ export const createCityComposer = ({
 		distanceExponent: 1.4,
 		thickness: 1.5 * scale,
 		scale: 1.25,
-		samples: 8 // the handoff's 16; the denoise pass covers the difference
+		samples: 8, // the handoff's 16; the denoise pass covers the difference
+		...occlusionSettings
 	});
 	occlusion.updatePdMaterial({ samples: 8 }); // the pass's own 16; half the reads per pixel
 	occlusion.blendIntensity = 0.9;

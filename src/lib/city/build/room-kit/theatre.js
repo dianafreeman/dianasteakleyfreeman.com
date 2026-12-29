@@ -239,6 +239,7 @@ export const build = (g, { content, item, selected }) => {
 		const holder = item(e, g, LEFT, y, z, { ry: Math.PI / 2, face: FACE.left });
 		const sub = e.recorded === false ? 'Program' : (e.meta ?? 'Video');
 		const f = frame(holder, W, H, poster(e.title, sub, c, icon(e, i)), 0, 0, 0, { b: 0.08 });
+		f.userData.keep = true; // select() changes its pieces, so they stay as they are (roomKit.js)
 		const h = halo(f, H * 2.1, 0, 0, 0.02, 0.3);
 		h.visible = false;
 		posters.set(e.id, { holder, f, h, c });

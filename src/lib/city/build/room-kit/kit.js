@@ -75,16 +75,25 @@ export const grp = (g, x = 0, y = 0, z = 0, ry = 0, rx = 0) => {
 	g.add(o);
 	return o;
 };
-// Same argument order as rbox() in the site: x and z are centred, y is the underside.
-export const box = (g, w, h, d, m, x = 0, y = 0, z = 0, r = 0.05) =>
-	put(
+// Detail by size. The handoff drew every rounded box with 4 segments on each rounded edge (972
+// triangles), every cylinder with 40 sides and every ball with 32 by 22, down to knobs and
+// picture wire. A close-up brings an item to a few hundred pixels a unit, so a rounding stays
+// rounded, with fewer segments the smaller it is, and small cylinders and balls get fewer sides
+// (the city's, build/parts.js, are cut further: it is never seen this close).
+const segments = (r) => (r < 0.03 ? 1 : r < 0.1 ? 2 : 3);
+const sides = (r) => (r < 0.06 ? 16 : r < 0.2 ? 24 : 32);
+// Same argument order as rbox() in the site: x and z are centered, y is the underside.
+export const box = (g, w, h, d, m, x = 0, y = 0, z = 0, r = 0.05) => {
+	const q = Math.min(r, w / 2.02, h / 2.02, d / 2.02);
+	return put(
 		g,
-		new RoundedBoxGeometry(w, h, d, 4, Math.min(r, w / 2.02, h / 2.02, d / 2.02)),
+		q < 0.005 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, segments(q), q),
 		m,
 		x,
 		y + h / 2,
 		z
 	);
+};
 // Cylinder with softened rims, y is the underside.
 export const cyl = (g, rt, rb, h, m, x = 0, y = 0, z = 0, r = 0.03) => {
 	const q = Math.min(r, h / 2.1, rt / 1.5, rb / 1.5),
@@ -98,9 +107,12 @@ export const cyl = (g, rt, rb, h, m, x = 0, y = 0, z = 0, r = 0.03) => {
 		pts.push(new THREE.Vector2(rt - q + Math.cos(a) * q, h - q + Math.sin(a) * q));
 	}
 	pts.push(new THREE.Vector2(0.0001, h));
-	return put(g, new THREE.LatheGeometry(pts, 40), m, x, y, z);
+	return put(g, new THREE.LatheGeometry(pts, sides(Math.max(rt, rb))), m, x, y, z);
 };
-export const ball = (g, r, m, x, y, z) => put(g, new THREE.SphereGeometry(r, 32, 22), m, x, y, z);
+export const ball = (g, r, m, x, y, z) => {
+	const s = sides(r);
+	return put(g, new THREE.SphereGeometry(r, s, Math.round((s * 2) / 3)), m, x, y, z);
+};
 export const torus = (g, R, r, m, x, y, z, arc = Math.PI * 2) =>
 	put(g, new THREE.TorusGeometry(R, r, 14, 48, arc), m, x, y, z);
 export const tube = (g, pts, r, m) =>
