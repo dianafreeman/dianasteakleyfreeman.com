@@ -66,7 +66,7 @@ Read [docs/principles.md](docs/principles.md) first. It holds the standards ever
 
 ## Checking your work
 
- `yarn dev` with `?dev` opens the dev panel. `yarn test:city` takes screenshots and runs the checks. `yarn lint` must pass. The full list of query strings, checks and Storybook groups is in [docs/testing.md](docs/testing.md).
+`yarn dev` with `?dev` opens the dev panel. `yarn test:city` takes screenshots and runs the checks. `yarn lint` must pass. The full list of query strings, checks and Storybook groups is in [docs/testing.md](docs/testing.md).
 
 ## Deploying
 
